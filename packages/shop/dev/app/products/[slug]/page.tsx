@@ -4,6 +4,7 @@ import { getProduct, productPaths } from "../../../../src/data/catalog";
 import { getReviewAggregate, listReviews } from "../../../../src/data/reviews";
 import { ProductBuySection } from "../../../../src/product/buy-section";
 import { ProductTabs } from "../../../../src/product/product-tabs";
+import { ProductReviewsSection } from "../../../../src/product/product-reviews-section";
 import { OrderInfo } from "../../../../src/product/order-info";
 
 /** Harness route for the whole product page: buy side, tabs and order info. */
@@ -34,11 +35,14 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       <ProductBuySection product={product} reviewAggregate={reviewAggregate} />
 
       <div className="mt-8">
-        <ProductTabs
-          product={product}
-          reviewAggregate={reviewAggregate}
+        <ProductTabs product={product} />
+        <ProductReviewsSection
+          productSlug={product.slug}
+          productName={product.name}
+          hasParameters={product.parameters !== null}
+          aggregate={reviewAggregate}
           initialReviews={reviewPage.items}
-          initialReviewCursor={reviewPage.nextCursor}
+          initialCursor={reviewPage.nextCursor}
         />
       </div>
 

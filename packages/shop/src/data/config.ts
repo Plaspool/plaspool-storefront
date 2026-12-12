@@ -190,5 +190,4 @@ export const PAYMENT_METHODS = [
   "Card",
   "Bank transfer",
   "USSD",
-  "Pay on delivery (Abuja)",
 ] as const;
