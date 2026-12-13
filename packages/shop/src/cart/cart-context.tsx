@@ -360,15 +360,19 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
   }, []);
 
   const add = React.useCallback(
-    (key: CartLineKey, qty: number = 1) => {
+    (key: CartLineKey, qty: number = 1): Promise<CartResult | null> => {
       const variantId = variantFor(key);
       /* A combination with no variant is one that is not for sale — the map only
-         holds priced, active variants. Opening the drawer on nothing would be a
-         worse answer than doing nothing. */
-      if (!variantId) return;
+         holds priced, active variants. It is still something the shopper pressed
+         a button about, so it is answered rather than swallowed, and the caller
+         gets `null` to say nothing was ever sent. */
+      if (!variantId) {
+        setProblem("That item isn't set up to be bought yet, so it didn't go in your cart.");
+        return Promise.resolve(null);
+      }
       const amount = Math.max(1, Math.trunc(qty));
       open();
-      void mutate(async () => {
+      return mutate(async () => {
         /* LAZILY CREATED, on the first add rather than on page load: a cart per
            visitor would set a cookie on people who never touch the shop. A
            second create on an existing cookie is a 200 returning the same

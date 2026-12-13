@@ -1,7 +1,6 @@
 "use client";
 
-import * as React from "react";
-import { Check, ShoppingCart } from "lucide-react";
+import { AlertTriangle, Check, ShoppingCart } from "lucide-react";
 import { Button, cn } from "@plaspool/ui";
 
 /**
@@ -21,7 +20,7 @@ import { Button, cn } from "@plaspool/ui";
  * fill is byte-identical; it is simply no longer this file's opinion.
  */
 
-import { useCart } from "./cart-context";
+import { useAddFeedback } from "./use-add-feedback";
 import type { CartLineKey } from "./types";
 
 /**
@@ -33,7 +32,7 @@ import type { CartLineKey } from "./types";
  * uses for its value — rather than relying on the visible text swap alone.
  */
 
-const CONFIRM_MS = 1800;
+const FAILED_LABEL = "Couldn't add that";
 
 export interface AddToCartButtonProps {
   line: CartLineKey;
@@ -58,10 +57,10 @@ export interface AddToCartButtonProps {
   /**
    * Fired straight after the add is DISPATCHED — not after it lands.
    *
-   * `cart.add` is deliberately fire-and-forget (see its `void mutate(...)`),
-   * so there is no completion to hand back here and this callback must not be
-   * read as one. The product page's add-on intent uses it as a STARTING GUN
-   * and then watches `cart.addOns` for the offer to appear, which is the only
+   * `cart.add` is not awaited here, so there is no completion to hand back and
+   * this callback must not be read as one. The product page's add-on intent
+   * uses it as a STARTING GUN and then watches `cart.addOns` for the offer to
+   * appear, which is the only
    * signal that survives a line merging into an existing row, a `gone` retry,
    * or a rule that declines to offer anything once the real basket is counted.
    */
@@ -81,42 +80,20 @@ export function AddToCartButton({
   className,
 }: AddToCartButtonProps) {
   const name = srLabel ?? label;
-  const cart = useCart();
-  const [justAdded, setJustAdded] = React.useState(false);
-  const timeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { feedbackFor, add } = useAddFeedback();
 
   /*
    * A stale "Added to cart" must not survive a colour or size change on a
    * reused button instance — a buy box keeps the same `AddToCartButton`
-   * mounted while its `line` prop changes under it.
-   *
-   * ADJUSTED DURING RENDER, NOT IN AN EFFECT. This was a `useEffect` that called
-   * `setJustAdded(false)`, which React 19's hook lint rule
-   * (`react-hooks/set-state-in-effect`, new in the plugin Next 16 ships) flags —
-   * correctly, because it paints the stale label once and then corrects it.
-   * Comparing against the previous key during render is React's own documented
-   * pattern for resetting state when a prop changes: the re-render happens
-   * before the browser paints, so the stale label is never visible.
+   * mounted while its `line` prop changes under it. The feedback is therefore
+   * read through the line it belongs to rather than held as a bare flag, so a
+   * write that lands after the shopper moved on cannot paint this row.
    */
-  const lineId = `${line.productSlug}:${line.colourId}:${line.sizeId}`;
-  const [seenLineId, setSeenLineId] = React.useState(lineId);
-  if (seenLineId !== lineId) {
-    setSeenLineId(lineId);
-    setJustAdded(false);
-  }
-
-  React.useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
+  const feedback = feedbackFor(line);
 
   function handleClick() {
-    cart.add(line, qty);
+    add(line, qty);
     onAdded?.();
-    setJustAdded(true);
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => setJustAdded(false), CONFIRM_MS);
   }
 
   return (
@@ -144,10 +121,15 @@ export function AddToCartButton({
           className,
         )}
       >
-        {justAdded ? (
+        {feedback === "added" ? (
           <>
             <Check aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />
             <span className="truncate">{addedLabel}</span>
+          </>
+        ) : feedback === "failed" ? (
+          <>
+            <AlertTriangle aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />
+            <span className="truncate">{FAILED_LABEL}</span>
           </>
         ) : (
           <>
@@ -157,7 +139,11 @@ export function AddToCartButton({
         )}
       </Button>
       <span role="status" aria-live="polite" className="sr-only">
-        {justAdded ? "Added to cart" : ""}
+        {feedback === "added"
+          ? "Added to cart"
+          : feedback === "failed"
+            ? "Couldn't add to cart"
+            : ""}
       </span>
     </>
   );
