@@ -1,12 +1,11 @@
 "use client";
 
-import * as React from "react";
-import { Check, ShoppingCart } from "lucide-react";
+import { AlertTriangle, Check, ShoppingCart } from "lucide-react";
 import { cn } from "@plaspool/ui";
 
 import type { Product } from "../data/types";
 import { cheapestSize, firstInStockColour } from "../data/money";
-import { useCart } from "../cart/cart-context";
+import { useAddFeedback } from "../cart/use-add-feedback";
 import { boxQuickAddSize, isMysteryBox } from "../data/mystery-box";
 import { useBoxAvailability } from "./use-box-availability";
 
@@ -24,10 +23,9 @@ import { useBoxAvailability } from "./use-box-availability";
  * will add while showing only a short label.
  */
 
-const CONFIRM_MS = 1800;
+const FAILED_LABEL = "Couldn't add";
 
 export function CardAddButton({ product }: { product: Product }) {
-  const cart = useCart();
   const colour = firstInStockColour(product);
   /* ═══ THE BOX ADDS A SIZE THAT CAN BE SOLD ═══
      `cheapestSize` may be sold out, or not set up at all, and a quick-add of it
@@ -37,25 +35,14 @@ export function CardAddButton({ product }: { product: Product }) {
   const { availabilityOf } = useBoxAvailability(product, colour.id);
   const boxSize = isBox ? boxQuickAddSize(product.sizes, availabilityOf) : null;
   const size = boxSize ?? cheapestSize(product);
-  const [justAdded, setJustAdded] = React.useState(false);
-  const timeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  React.useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
+  const { feedbackFor, add } = useAddFeedback();
 
   const soldOut = isBox ? boxSize === null : !colour.inStock;
+  const line = { productSlug: product.slug, colourId: colour.id, sizeId: size.id };
+  const feedback = feedbackFor(line);
 
   function handleClick() {
-    cart.add(
-      { productSlug: product.slug, colourId: colour.id, sizeId: size.id },
-      1,
-    );
-    setJustAdded(true);
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => setJustAdded(false), CONFIRM_MS);
+    add(line, 1);
   }
 
   /* A box's colour has no name, so it is filtered out rather than read as ", ,". */
@@ -99,15 +86,29 @@ export function CardAddButton({ product }: { product: Product }) {
           "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100",
         )}
       >
-        {justAdded ? (
+        {feedback === "added" ? (
           <Check aria-hidden="true" className="h-4 w-4" />
+        ) : feedback === "failed" ? (
+          <AlertTriangle aria-hidden="true" className="h-4 w-4" />
         ) : (
           <ShoppingCart aria-hidden="true" className="h-4 w-4" />
         )}
-        <span aria-hidden="true">{justAdded ? "Added" : soldOut ? "Out of stock" : "Add to cart"}</span>
+        <span aria-hidden="true">
+          {feedback === "added"
+            ? "Added"
+            : feedback === "failed"
+              ? FAILED_LABEL
+              : soldOut
+                ? "Out of stock"
+                : "Add to cart"}
+        </span>
       </button>
       <span role="status" aria-live="polite" className="sr-only">
-        {justAdded ? `${product.name} added to cart` : ""}
+        {feedback === "added"
+          ? `${product.name} added to cart`
+          : feedback === "failed"
+            ? `Couldn't add ${product.name} to cart`
+            : ""}
       </span>
     </>
   );
