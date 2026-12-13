@@ -12,7 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@plaspool/ui"
-import { programOffer, programOpening, type RewardsProgram } from "@plaspool/shop"
+import { programOffer, programOpening, ProductGrid, type Product, type RewardsProgram } from "@plaspool/shop"
 import Link from "next/link"
 
 export interface PlaspoolLandingProps {
@@ -33,9 +33,12 @@ export interface PlaspoolLandingProps {
    * outage costs this one card and nothing else on the landing page.
    */
   program?: RewardsProgram | null
+  /** The products to show under the hero, newest first. Empty renders no
+   *  section at all — the same rule the rewards card above follows. */
+  featured?: Product[]
 }
 
-export default function PlaspoolLanding({ program = null }: PlaspoolLandingProps) {
+export default function PlaspoolLanding({ program = null, featured = [] }: PlaspoolLandingProps) {
   return (
     <div className="min-h-screen bg-muted font-mono">
 
@@ -110,6 +113,35 @@ export default function PlaspoolLanding({ program = null }: PlaspoolLandingProps
           </div>
         </div>
       </section>
+
+      {featured.length > 0 && (
+        <section id="featured" className="py-24 bg-muted">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
+              <div className="space-y-4">
+                <Badge
+                  variant="secondary"
+                  className="font-mono text-xs tracking-wider"
+                >
+                  Featured
+                </Badge>
+                <h2 className="text-3xl lg:text-4xl font-bold tracking-tight text-foreground">
+                  Featured Products
+                </h2>
+              </div>
+              <Link
+                href="/store"
+                prefetch={false}
+                className="inline-flex items-center font-mono text-sm font-medium text-brand hover:text-brand-hover"
+              >
+                View all products <ArrowRight className="ml-1 w-4 h-4" />
+              </Link>
+            </div>
+
+            <ProductGrid products={featured} />
+          </div>
+        </section>
+      )}
 
       {/* Who We Are */}
       <section id="about" className="py-24 bg-white">

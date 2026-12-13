@@ -218,7 +218,6 @@ export function BuyBox({
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {product.name}
         </h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">{product.overview}</p>
       </div>
 
       {showRating && (

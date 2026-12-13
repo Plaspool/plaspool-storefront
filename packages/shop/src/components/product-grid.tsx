@@ -40,7 +40,7 @@ export function ProductGrid({ products, emptyState, className }: ProductGridProp
   }
 
   return (
-    <div className={cn("grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4", className)}>
+    <div className={cn("grid grid-cols-2 gap-6 md:grid-cols-3 xl:grid-cols-4 lg:gap-8", className)}>
       {products.map((product) => (
         <ProductCard key={product.slug} product={product} />
       ))}
