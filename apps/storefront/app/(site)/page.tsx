@@ -1,6 +1,7 @@
 import {
   CartDrawer,
   CartProvider,
+  bundleOfferFrom,
   getRewardsProgram,
   listFeaturedProducts,
   type CartCatalogEntry,
@@ -43,7 +44,7 @@ export default async function Home() {
 
   return (
     <CartProvider catalog={catalog}>
-      <PlaspoolLanding program={program} featured={featured} />
+      <PlaspoolLanding program={program} featured={featured} bundle={bundleOfferFrom(featured)} />
       <CartDrawer />
     </CartProvider>
   );

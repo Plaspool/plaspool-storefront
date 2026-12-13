@@ -14,7 +14,7 @@ import { Price } from "../components/price";
 import { ColourSwatches } from "../components/colour-swatches";
 import { RatingStars } from "../components/rating-stars";
 import { QuantityStepper } from "../components/quantity-stepper";
-import { BulkTierTable } from "../components/bulk-tier-table";
+import { BulkTierCards } from "../components/bulk-tier-cards";
 import { NextTierHint } from "./next-tier-hint";
 import { BoxCues, BoxHowItWorks, BoxItemCountLine, BoxSizePicker, MysteryBoxLabel, placeBoxCues } from "./mystery-box";
 import type { BoxSizeChoice } from "./mystery-box";
@@ -339,11 +339,18 @@ export function BuyBox({
       </div>
       )}
 
-      <BulkTierTable
+      {/* A rung the shelf cannot fill still sets the stepper to its ceiling,
+          which is the honest reading: it is the best price this variant can
+          actually be ordered at. Out of stock, the cards go back to quoting the
+          ladder rather than offering it. */}
+      <BulkTierCards
         tiers={product.bulkTiers}
         basePrice={size.priceMinor}
         currency={size.currency}
         quantity={quantity}
+        onQuantityChange={
+          outOfStock ? undefined : (n) => onQuantityChange(Math.min(n, maxQty))
+        }
       />
 
       <FeatureList features={product.features} />
