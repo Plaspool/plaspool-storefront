@@ -91,6 +91,16 @@ export default function PlaspoolLanding({ program = null, featured = [] }: Plasp
                     Shop Filaments <ArrowRight className="ml-2 w-4 h-4" />
                   </Link>
                 </Button>
+                <Button
+                  asChild
+                  size="lg"
+                  variant="ghost"
+                  className="font-mono border border-white/25 text-brand-ink hover:bg-white/10 hover:text-brand-ink"
+                >
+                  <Link href="/contact" prefetch={false}>
+                    Order a Print
+                  </Link>
+                </Button>
               </div>
               
             </div>

@@ -143,7 +143,7 @@ export function StickyBuyBar({
               disabled
               surface="neo"
               aria-label="Out of stock"
-              className="h-12 min-w-0 flex-1 px-3 text-base sm:flex-none sm:px-5"
+              className="h-10 min-w-0 flex-1 px-3 text-sm sm:flex-none sm:px-4"
             >
               Out of stock
             </Button>

@@ -387,7 +387,7 @@ export function BuyBox({
           disabled
           surface="neo"
           aria-label={boxSoldOut ? "Sold out" : "Out of stock"}
-          className="h-12 w-full px-5 text-base"
+          className="h-10 w-full px-4 text-sm"
         >
           {boxSoldOut ? "Sold out" : "Out of stock"}
         </Button>

@@ -97,6 +97,15 @@ export default function Nav() {
                       <Link href="/contact" className="whitespace-nowrap text-muted-foreground hover:text-foreground font-medium tracking-wide">
                         Contact Us
                       </Link>
+                      <Link
+                        href="/contact"
+                        className={cn(
+                          buttonVariants({ variant: "ghost" }),
+                          "whitespace-nowrap text-muted-foreground hover:text-foreground tracking-wide",
+                        )}
+                      >
+                        Order a Print
+                      </Link>
                       {/* buttonVariants on the Link rather than a <Button> inside an <a>:
                           a <button> nested in an anchor is invalid HTML and breaks
                           keyboard activation. */}
@@ -173,6 +182,12 @@ export default function Nav() {
                       className="block px-3 py-2 rounded-md text-base font-medium text-foreground hover:bg-muted"
                     >
                       Contact us
+                    </Link>
+                    <Link onClick={() => setMobileMenuOpen(false)}
+                      href="/contact"
+                      className="block px-3 py-2 rounded-md text-base font-medium text-foreground hover:bg-muted"
+                    >
+                      Order a Print
                     </Link>
                     <Link onClick={() => setMobileMenuOpen(false)}
                       href="/store"
