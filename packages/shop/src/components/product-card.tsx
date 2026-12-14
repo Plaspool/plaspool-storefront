@@ -34,10 +34,13 @@ import { RatingStars } from "./rating-stars";
 
 export interface ProductCardProps {
   product: Product;
+  /** Whether this card's grid shows ratings. `ProductGrid` answers it, because
+   *  the rule is about the grid rather than the card. */
+  showRating?: boolean;
   className?: string;
 }
 
-export function ProductCard({ product, className }: ProductCardProps) {
+export function ProductCard({ product, showRating = true, className }: ProductCardProps) {
   const colour = firstInStockColour(product);
   const size = cheapestSize(product);
   const rating = product.rating;
@@ -86,7 +89,11 @@ export function ProductCard({ product, className }: ProductCardProps) {
           </Badge>
         )}
 
-        <CardAddButton product={product} />
+        {/* A disabled "Out of stock" button under an "Out of stock" badge says
+            the same thing twice, and the badge is the one that is always
+            visible. A box keeps its button: its badge never says sold out, so
+            the disabled control is the only signal there is. */}
+        {!soldOut && <CardAddButton product={product} />}
       </div>
 
       <Link
@@ -110,7 +117,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
           exists. These are real customer ratings now, aggregated by the API in
           one request for the whole grid; the flag that used to suppress
           invented ones is gone with the fixtures that needed it. */}
-      {rating.count > 0 && (
+      {showRating && rating.count > 0 && (
         <RatingStars
           rating={rating.average}
           count={rating.count}

@@ -39,6 +39,7 @@ describe("parseFilters", () => {
       minPrice: null,
       maxPrice: null,
       inStockOnly: false,
+      hasReviews: false,
       query: "",
       sort: "featured",
     });
@@ -92,6 +93,7 @@ describe("serialiseFilters", () => {
       minPrice: 15000,
       maxPrice: 30000,
       inStockOnly: true,
+      hasReviews: true,
       query: "matte",
       sort: "price-asc",
     };
