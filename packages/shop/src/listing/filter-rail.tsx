@@ -15,8 +15,8 @@ import { useDebouncedField } from "./use-debounced-field";
 import { useListingUrl } from "./use-listing-url";
 
 /**
- * The six filter groups, in the spec's order: Material, Colour, Diameter,
- * Weight, Price, Availability.
+ * The seven filter groups, in the spec's order: Material, Colour, Diameter,
+ * Weight, Price, Availability, Reviews.
  *
  * One component, rendered twice — as the `hidden md:block` rail and inside the
  * `md:hidden` drawer. A filter added here cannot appear in one and not the
@@ -155,6 +155,7 @@ export function FilterRail({
                 minPrice: null,
                 maxPrice: null,
                 inStockOnly: false,
+                hasReviews: false,
               })
             }
           >
@@ -289,6 +290,15 @@ export function FilterRail({
           label="In stock only"
           checked={filters.inStockOnly}
           onChange={(next) => patch({ inStockOnly: next })}
+        />
+      </Group>
+
+      <Group title="Reviews">
+        <CheckRow
+          id={`${idPrefix}-reviews`}
+          label="Has reviews"
+          checked={filters.hasReviews}
+          onChange={(next) => patch({ hasReviews: next })}
         />
       </Group>
     </div>

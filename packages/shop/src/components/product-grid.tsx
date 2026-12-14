@@ -31,6 +31,11 @@ export interface ProductGridProps {
 }
 
 export function ProductGrid({ products, emptyState, className }: ProductGridProps) {
+  /* RATINGS ARE ALL OR NOTHING. Stars on some cards and blank space on their
+     neighbours reads as a gap in the listing rather than as information, so the
+     row is drawn only where every product in the grid has been reviewed. */
+  const rated = products.every((product) => product.rating.count > 0);
+
   if (products.length === 0) {
     return (
       <>
@@ -48,7 +53,7 @@ export function ProductGrid({ products, emptyState, className }: ProductGridProp
   return (
     <div className={cn("grid grid-cols-2 gap-6 md:grid-cols-3 lg:gap-8", className)}>
       {products.map((product) => (
-        <ProductCard key={product.slug} product={product} />
+        <ProductCard key={product.slug} product={product} showRating={rated} />
       ))}
     </div>
   );

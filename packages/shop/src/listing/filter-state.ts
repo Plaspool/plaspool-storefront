@@ -22,7 +22,7 @@ function majorOf(product: Parameters<typeof priceFrom>[0]): number {
  * The listing's URL contract, and the only place it is defined.
  *
  *   ?material=PLA,PETG&colour=obsidian-black&diameter=1.75&weight=1000
- *    &min=15000&max=30000&stock=in&q=matte&sort=price-asc
+ *    &min=15000&max=30000&stock=in&reviews=1&q=matte&sort=price-asc
  *
  * Filter state lives in the URL and nowhere else: the grid stays server
  * rendered, a filtered view is shareable, and the back button undoes a filter.
@@ -56,6 +56,7 @@ export interface Filters {
   minPrice: number | null;
   maxPrice: number | null;
   inStockOnly: boolean;
+  hasReviews: boolean;
   query: string;
   sort: SortKey;
 }
@@ -92,6 +93,7 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     minPrice: int("min"),
     maxPrice: int("max"),
     inStockOnly: one("stock") === "in",
+    hasReviews: one("reviews") === "1",
     query: (one("q") ?? "").trim(),
     sort: SORT_KEYS.includes(sort as SortKey) ? (sort as SortKey) : "featured",
   };
@@ -109,6 +111,7 @@ export function serialiseFilters(f: Filters): URLSearchParams {
   if (f.minPrice !== null) params.set("min", String(f.minPrice));
   if (f.maxPrice !== null) params.set("max", String(f.maxPrice));
   if (f.inStockOnly) params.set("stock", "in");
+  if (f.hasReviews) params.set("reviews", "1");
   if (f.query) params.set("q", f.query);
   if (f.sort !== "featured") params.set("sort", f.sort);
   return params;
@@ -124,7 +127,8 @@ export function activeFilterCount(f: Filters): number {
     f.weights.length +
     (f.minPrice !== null ? 1 : 0) +
     (f.maxPrice !== null ? 1 : 0) +
-    (f.inStockOnly ? 1 : 0)
+    (f.inStockOnly ? 1 : 0) +
+    (f.hasReviews ? 1 : 0)
   );
 }
 
@@ -158,6 +162,7 @@ export function applyFilters(products: Product[], f: Filters): Product[] {
     if (f.maxPrice !== null && price > f.maxPrice) return false;
 
     if (f.inStockOnly && !p.colours.some((c) => c.inStock)) return false;
+    if (f.hasReviews && p.rating.count === 0) return false;
 
     if (query) {
       /* `?? ""` and not template interpolation: a null material would stringify
