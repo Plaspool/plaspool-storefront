@@ -19,6 +19,7 @@ import { lineKey } from "./line-key";
 import { EMPTY_VIEW as EMPTY, outcomeOfRead } from "./read-outcome";
 import { partitionLines } from "./sellable";
 import { maxQtyForLine, stockOf } from "./stock";
+import { capOf } from "./cap-report";
 import type { VariantMatch } from "./sellable";
 import type { ApiCartView, CartResult } from "../data/cart-api";
 import type { CartApi, CartLine, CartLineKey, ResolvedLine } from "./types";
@@ -549,8 +550,8 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
    * A LINE THE CATALOGUE NO LONGER EXPLAINS IS NOT DROPPED ANY MORE. The server
    * still holds it and the drawer still cannot draw a row it has no name or
    * colour for — but it can say so and offer to take it out, which is the part
-   * that was missing. `changes` from the API remains where a line the SERVER
-   * removed is reported.
+   * that was missing. A line the SERVER clamped is reported on its own row as
+   * `capped`, joined here from the view's `changes`.
    */
   const split = React.useMemo(
     () => partitionLines(view.lines, byVariant),
@@ -572,6 +573,7 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
         /* THE SERVER'S PRICE, not `size.priceMinor`. The two agree today, and
            when they stop agreeing the server is the one that takes the money. */
         const unitPrice = majorUnits(line.unit);
+        const stock = stockOf(entry, colour.id, size.id);
         const frozen = totals.get(line.variantId);
         /* NO PREVIEW LINE IS THE PRE-BULK WORLD, spelled out rather than faked
            through `bulkOf` with a stand-in line: the defaults are the same ones
@@ -604,10 +606,19 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
              on every cart read; `entry.variantStock` rode in on a catalogue
              response that may be an hour old. Feeding the stale number here
              would cap a shopper against stock that has since been restocked. */
-          maxQty: maxQtyForLine(line.inStock, stockOf(entry, colour.id, size.id)),
+          maxQty: maxQtyForLine(line.inStock, stock),
+          /* THE SHELF ITSELF, which is a different figure from the ceiling above
+             and the only honest thing to print as "how many are left": `maxQty`
+             floors at 1 so the stepper stays coherent, and stands 99 up for a
+             variant nobody counts. A backorder is sold past zero on purpose, so
+             it has no shelf to report either. */
+          remaining: stock?.backorderable ? null : line.inStock,
+          /* JOINED BY VARIANT, because that is the only handle the server's
+             report has and it is already the key this row was found by. */
+          capped: capOf(view.changes, line.variantId),
         };
       });
-  }, [split, view.preview]);
+  }, [split, view.preview, view.changes]);
 
   const lines = React.useMemo<CartLine[]>(
     () =>
@@ -665,7 +676,6 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
       hydrated,
       pending,
       pendingKey,
-      changes: view.changes,
       problem,
       addOns,
       add,
@@ -682,7 +692,6 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
   }, [
     split,
     view.preview,
-    view.changes,
     addOns,
     problem,
     resolved,

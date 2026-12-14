@@ -1,4 +1,11 @@
-import { getRewardsProgram } from "@plaspool/shop";
+import {
+  CartDrawer,
+  CartProvider,
+  bundleOfferFrom,
+  getRewardsProgram,
+  listFeaturedProducts,
+  type CartCatalogEntry,
+} from "@plaspool/shop";
 import { PlaspoolLanding } from "@plaspool/web";
 
 /**
@@ -14,8 +21,33 @@ import { PlaspoolLanding } from "@plaspool/web";
  * nothing else.
  */
 export default async function Home() {
-  const program = await getRewardsProgram();
-  return <PlaspoolLanding program={program} />;
+  const [program, featured] = await Promise.all([
+    getRewardsProgram(),
+    listFeaturedProducts(4),
+  ]);
+
+  /* The cards on this page carry the same add-to-cart control the shop's do,
+     and `CardAddButton` reads `useCart()`, which throws outside a provider.
+     `ShopShell` is the only other place one is mounted, and it builds its
+     catalogue the same way from the products it already has. */
+  const catalog: CartCatalogEntry[] = featured.map((product) => ({
+    slug: product.slug,
+    name: product.name,
+    colours: product.colours,
+    sizes: product.sizes,
+    bulkTiers: product.bulkTiers,
+    coverImageUrl: product.coverImageUrl,
+    variantIds: product.variantIds,
+    variantStock: product.variantStock,
+    boxMode: product.boxMode ?? null,
+  }));
+
+  return (
+    <CartProvider catalog={catalog}>
+      <PlaspoolLanding program={program} featured={featured} bundle={bundleOfferFrom(featured)} />
+      <CartDrawer />
+    </CartProvider>
+  );
 }
 
 // Must match MARKETING_REVALIDATE in packages/shop/src/data/config.ts.

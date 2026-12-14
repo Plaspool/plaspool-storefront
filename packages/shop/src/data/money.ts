@@ -96,8 +96,35 @@ export function firstInStockColour(product: Product): Colour {
  * hidden here that the shopper could have ordered.
  */
 export function availableColours(product: Product): Colour[] {
-  const sellable = product.colours.filter((colour) => colour.inStock);
+  const sellable = sellableColours(product);
   return sellable.length ? sellable : product.colours;
+}
+
+/**
+ * The colours a shopper may order, with no fallback.
+ *
+ * ═══ A CARD SHOWS WHAT IT CAN SELL, OR NOTHING ═══
+ * `availableColours` keeps the struck list when every colour is gone, because a
+ * buy box with no colour control at all reads as "this product has no colours".
+ * A listing card has no such problem to solve: it already wears an "Out of
+ * stock" badge, and a row of slashed discs under it says the same thing twice
+ * in a form that reads as a rendering fault. So the card asks this question
+ * instead, and draws the row only when there is an answer.
+ */
+export function sellableColours(product: Product): Colour[] {
+  return product.colours.filter((colour) => colour.inStock);
+}
+
+/**
+ * The reference the card's "From" figure is reduced from, IN MINOR UNITS.
+ *
+ * THE SAME SIZE `priceFrom` QUOTES, not the cheapest reference on the product.
+ * Pairing a 250 g price with a 1 kg typical is a saving that does not exist, and
+ * the two figures are only comparable because they come off one size — the rule
+ * `cheapestSize` already states about currency.
+ */
+export function typicalFrom(product: Product): number | null {
+  return cheapestSize(product).compareAtMinor;
 }
 
 /**

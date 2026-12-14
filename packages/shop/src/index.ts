@@ -34,6 +34,7 @@ export * from "./components/empty-state";
 export * from "./components/breadcrumb";
 export * from "./components/quantity-stepper";
 export * from "./components/bulk-tier-table";
+export * from "./components/bulk-tier-cards";
 export * from "./components/product-card";
 export * from "./components/product-grid";
 /* The buy box's "leave out the packaging" control. Presentational, so the
@@ -64,6 +65,7 @@ export * from "./chrome/announcement-bar";
 export * from "./chrome/shop-nav";
 export * from "./chrome/shop-footer";
 export * from "./chrome/shop-shell";
+export * from "./chrome/store-maintenance";
 
 // `/store` — the shop home. Six sections between the shell's chrome, plus the
 // metadata the host route re-exports.
@@ -72,6 +74,7 @@ export * from "./home/category-tiles";
 export * from "./home/featured-products";
 export * from "./home/why-shop";
 export * from "./home/bulk-promo";
+export * from "./home/bundle-offer";
 export * from "./home/rewards-band";
 export * from "./home/blog-strip";
 export * from "./home/home-page";

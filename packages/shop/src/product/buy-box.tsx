@@ -14,7 +14,7 @@ import { Price } from "../components/price";
 import { ColourSwatches } from "../components/colour-swatches";
 import { RatingStars } from "../components/rating-stars";
 import { QuantityStepper } from "../components/quantity-stepper";
-import { BulkTierTable } from "../components/bulk-tier-table";
+import { BulkTierCards } from "../components/bulk-tier-cards";
 import { NextTierHint } from "./next-tier-hint";
 import { BoxCues, BoxHowItWorks, BoxItemCountLine, BoxSizePicker, MysteryBoxLabel, placeBoxCues } from "./mystery-box";
 import type { BoxSizeChoice } from "./mystery-box";
@@ -24,7 +24,7 @@ import type { BoxCue } from "../data/mystery-box";
 import { AddToCartButton } from "../cart/add-to-cart";
 import type { CartLineKey } from "../cart/types";
 import { useCart } from "../cart/cart-context";
-import { stockWarning } from "../cart/stock";
+import { StockNotice } from "../cart/stock-notice";
 
 /**
  * Everything you need to decide with, in the order the spec fixes: name,
@@ -115,6 +115,16 @@ export interface BuyBoxProps {
    */
   maxQty: number;
   /**
+   * Units on the shelf for the CHOSEN variant, or null when nothing counts it.
+   *
+   * NOT `maxQty`, which is the same number dressed for a control: it floors at 1
+   * so the stepper stays coherent and stands 99 up for a variant nobody tracks,
+   * either of which would print a stock claim the shop never made. The section
+   * above reads it off `variantStock` and hands it down, so the caption and the
+   * ceiling come from one decision about one variant.
+   */
+  remaining: number | null;
+  /**
    * The "leave out the packaging" control, or null when nothing is offered.
    *
    * A SLOT RATHER THAN A FETCH. The offer depends on the quantity, the choice
@@ -156,6 +166,7 @@ export function BuyBox({
   onSizeChange,
   onQuantityChange,
   maxQty,
+  remaining,
   addOnControl,
   onAdded,
   boxSellable,
@@ -218,7 +229,6 @@ export function BuyBox({
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {product.name}
         </h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">{product.overview}</p>
       </div>
 
       {showRating && (
@@ -326,13 +336,11 @@ export function BuyBox({
           className="mt-2"
         />
         {/* WHY THE PLUS BUTTON STOPPED, in the number that lets them decide
-            what to do about it. Silent above the sanity ceiling, which is not
-            an inventory claim — see `stockWarning`. */}
-        {/* Not on the box: its "Only N left" is the admin's cue, not ours. */}
-        {!isBox && stockWarning(quantity, maxQty) !== null && (
-          <p className="mt-2 font-mono text-xs font-medium text-muted-foreground">
-            {`Only ${maxQty} left`}
-          </p>
+            what to do about it, and how few are left while the shelf is low.
+            Silent above ten, and silent on the box: its "Only N left" is the
+            admin's cue, not ours. */}
+        {!isBox && (
+          <StockNotice remaining={remaining} qty={quantity} className="mt-2" />
         )}
         {/* Computed from `bulkTiers` alone — no request per key press. Renders
             nothing without a ladder or on the top rung. */}
@@ -340,12 +348,20 @@ export function BuyBox({
       </div>
       )}
 
-      <BulkTierTable
-        tiers={product.bulkTiers}
-        basePrice={size.priceMinor}
-        currency={size.currency}
-        quantity={quantity}
-      />
+      {/* A rung the shelf cannot fill still sets the stepper to its ceiling,
+          which is the honest reading: it is the best price this variant can
+          actually be ordered at. But an EMPTY shelf offers no ladder at all —
+          bulk pricing is a promise about buying more of a thing nobody can buy
+          right now, so the cards go with the stock and come back with it. */}
+      {!outOfStock && (
+        <BulkTierCards
+          tiers={product.bulkTiers}
+          basePrice={size.priceMinor}
+          currency={size.currency}
+          quantity={quantity}
+          onQuantityChange={(n) => onQuantityChange(Math.min(n, maxQty))}
+        />
+      )}
 
       <FeatureList features={product.features} />
 
@@ -388,7 +404,7 @@ export function BuyBox({
           disabled
           surface="neo"
           aria-label={boxSoldOut ? "Sold out" : "Out of stock"}
-          className="h-12 w-full px-5 text-base"
+          className="h-10 w-full px-4 text-sm"
         >
           {boxSoldOut ? "Sold out" : "Out of stock"}
         </Button>

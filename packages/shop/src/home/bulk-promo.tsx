@@ -5,7 +5,7 @@ import { listProducts, STANDARD_TIERS } from "../data/catalog";
 import type { CurrencyCode } from "../data/currency-config";
 import { formatMinor } from "../data/format-money";
 import type { SizeOption } from "../data/types";
-import { BulkTierTable } from "../components/bulk-tier-table";
+import { BulkTierCards } from "../components/bulk-tier-cards";
 
 /**
  * The dark band, and the page's one inverted surface.
@@ -20,10 +20,6 @@ import { BulkTierTable } from "../components/bulk-tier-table";
  * deliberately no spool: `SpoolImage` fills its flanges and bore with
  * `hsl(var(--background))`, which on a navy ground would punch two pale holes
  * through the middle of it.
- *
- * `BulkTierTable` is written for the light ground it sits on everywhere else,
- * so the wrapper re-colours it by descendant selector rather than the table
- * growing an `inverted` prop for its one dark usage.
  */
 
 /**
@@ -51,16 +47,7 @@ async function referencePrice(currency?: CurrencyCode): Promise<SizeOption | nul
   return pool.reduce((min, size) => (size.priceMinor < min.priceMinor ? size : min));
 }
 
-/* Descendant overrides, so each beats the table's own single-class utilities
-   on specificity without an `!important` anywhere. */
-const INVERTED_TABLE = cn(
-  "[&_th]:text-brand-ink [&_td]:text-brand-ink",
-  "[&_thead_th]:text-brand-ink/60",
-  /* The discount column recedes; the unit price is the figure the band
-     exists to show, so it stays at full strength. */
-  "[&_tbody_td]:text-brand-ink/70 [&_tbody_td:last-child]:text-brand-ink",
-  "[&_tr]:border-brand-ink/20",
-);
+/* The band's cards carry their own ink; see `tone="invert"` below. */
 
 export async function BulkPromo({ currency }: { currency?: CurrencyCode } = {}) {
   /*
@@ -123,11 +110,13 @@ export async function BulkPromo({ currency }: { currency?: CurrencyCode } = {}) 
               </span>
               .
             </p>
-            <div className={cn("mt-4", INVERTED_TABLE)}>
-              <BulkTierTable
+            <div className="mt-4">
+              <BulkTierCards
                 tiers={STANDARD_TIERS}
                 basePrice={price.priceMinor}
                 currency={price.currency}
+                heading="Unit price at a glance"
+                tone="invert"
               />
             </div>
           </div>

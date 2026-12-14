@@ -12,7 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@plaspool/ui"
-import { programOffer, programOpening, type RewardsProgram } from "@plaspool/shop"
+import { BulkTierCards, programOffer, programOpening, ProductGrid, type BundleOffer, type Product, type RewardsProgram } from "@plaspool/shop"
 import Link from "next/link"
 
 export interface PlaspoolLandingProps {
@@ -33,9 +33,22 @@ export interface PlaspoolLandingProps {
    * outage costs this one card and nothing else on the landing page.
    */
   program?: RewardsProgram | null
+  /** The products to show under the hero, newest first. Empty renders no
+   *  section at all — the same rule the rewards card above follows. */
+  featured?: Product[]
+  /**
+   * The bulk ladder to advertise, or null when the shop is running none.
+   *
+   * A PROP FOR THE SAME REASON AS `program`. THE CARDS ARE LINKS RATHER THAN
+   * SELECTORS BECAUSE THERE IS NO CART ON THIS PAGE TO WRITE A QUANTITY INTO.
+   * The host route derives it from the featured products it has already
+   * fetched; each card sends the shopper to `/store`, where a real product page
+   * can take the order of the rung they tapped.
+   */
+  bundle?: BundleOffer | null
 }
 
-export default function PlaspoolLanding({ program = null }: PlaspoolLandingProps) {
+export default function PlaspoolLanding({ program = null, featured = [], bundle = null }: PlaspoolLandingProps) {
   return (
     <div className="min-h-screen bg-muted font-mono">
 
@@ -88,6 +101,16 @@ export default function PlaspoolLanding({ program = null }: PlaspoolLandingProps
                     Shop Filaments <ArrowRight className="ml-2 w-4 h-4" />
                   </Link>
                 </Button>
+                <Button
+                  asChild
+                  size="lg"
+                  variant="ghost"
+                  className="font-mono border border-white/25 text-brand-ink hover:bg-white/10 hover:text-brand-ink"
+                >
+                  <Link href="/contact" prefetch={false}>
+                    Order a Print
+                  </Link>
+                </Button>
               </div>
               
             </div>
@@ -110,6 +133,35 @@ export default function PlaspoolLanding({ program = null }: PlaspoolLandingProps
           </div>
         </div>
       </section>
+
+      {featured.length > 0 && (
+        <section id="featured" className="py-24 bg-muted">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
+              <div className="space-y-4">
+                <Badge
+                  variant="secondary"
+                  className="font-mono text-xs tracking-wider"
+                >
+                  Featured
+                </Badge>
+                <h2 className="text-3xl lg:text-4xl font-bold tracking-tight text-foreground">
+                  Featured Products
+                </h2>
+              </div>
+              <Link
+                href="/store"
+                prefetch={false}
+                className="inline-flex items-center font-mono text-sm font-medium text-brand hover:text-brand-hover"
+              >
+                View all products <ArrowRight className="ml-1 w-4 h-4" />
+              </Link>
+            </div>
+
+            <ProductGrid products={featured} />
+          </div>
+        </section>
+      )}
 
       {/* Who We Are */}
       <section id="about" className="py-24 bg-white">
@@ -164,6 +216,46 @@ export default function PlaspoolLanding({ program = null }: PlaspoolLandingProps
           </div>
         </div>
       </section>
+
+      {/* Bundle & Save More */}
+      {bundle && (
+        <section id="bundle" className="py-24 bg-brand text-brand-ink">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="space-y-4 mb-12">
+              <Badge
+                variant="outline"
+                className="text-brand-ink border-brand-ink/40 font-mono text-xs tracking-wider"
+              >
+                Bulk pricing
+              </Badge>
+              <h2 className="text-3xl lg:text-4xl font-bold text-brand-ink tracking-tight">
+                Bundle &amp; Save More
+              </h2>
+              <p className="text-lg text-brand-ink/70 max-w-3xl">
+                Buying several? The price per spool drops as the quantity rises — it
+                applies on {bundle.name} as you add spools to the cart.
+              </p>
+            </div>
+
+            <BulkTierCards
+              tiers={bundle.tiers}
+              basePrice={bundle.basePrice}
+              currency={bundle.currency}
+              href="/store"
+              heading={null}
+              tone="invert"
+            />
+
+            <Link
+              href="/store"
+              prefetch={false}
+              className="mt-10 inline-flex items-center font-mono text-sm font-medium text-brand-ink underline-offset-4 hover:underline"
+            >
+              Shop every spool <ArrowRight className="ml-1 w-4 h-4" />
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* What We Do */}
       <section id="products" className="py-24 bg-muted">

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, cn } from "@plaspool/ui";
+import { cn } from "@plaspool/ui";
 
 import type { Colour, Product, SizeOption } from "../data/types";
 import { unitPriceFor } from "../data/money";
@@ -67,6 +67,13 @@ export function StickyBuyBar({
   className,
 }: StickyBuyBarProps) {
   const unavailable = soldOut ?? !colour.inStock;
+
+  /* NO ACTION, NO BAR. Sold out, the only thing left to pin is a disabled
+     button repeating the buy box, over the footer, for the rest of the scroll.
+     Going absent also releases the page's bottom padding, which `ShopShell`
+     reserves through `has-[[data-cta-bar]]`. */
+  if (unavailable) return null;
+
   const unit = unitPriceFor(size.priceMinor, product.bulkTiers, quantity);
   const line: CartLineKey = {
     productSlug: product.slug,
@@ -121,7 +128,6 @@ export function StickyBuyBar({
           amountClassName="text-sm sm:text-base"
         />
 
-        {!unavailable && (
         <QuantityStepper
           value={quantity}
           onChange={onQuantityChange}
@@ -129,7 +135,6 @@ export function StickyBuyBar({
           label={product.name}
           className="hidden shrink-0 sm:inline-flex"
         />
-        )}
 
         {/*
           `flex-1` below sm so the two buttons split the reclaimed width and
@@ -137,39 +142,25 @@ export function StickyBuyBar({
           takes the slack instead and the buttons want their natural width.
         */}
         <div className="flex min-w-0 flex-1 gap-2 sm:ml-0 sm:flex-none sm:shrink-0">
-          {unavailable ? (
-            <Button
-              type="button"
-              disabled
-              surface="neo"
-              aria-label="Out of stock"
-              className="h-12 min-w-0 flex-1 px-3 text-base sm:flex-none sm:px-5"
-            >
-              Out of stock
-            </Button>
-          ) : (
-            <>
-              <AddToCartButton
-                line={line}
-                qty={quantity}
-                /* "Add to cart" plus a cart glyph does not fit a third of a 320px
-                   viewport. The bar uses the short label at every width rather
-                   than swapping at a breakpoint — the compact form is correct
-                   here, and the buy box above still carries the full wording, so
-                   nothing is only ever abbreviated. `srLabel` and `addedLabel`
-                   keep the accessible name and the announcement whole. */
-                label="Add"
-                srLabel="Add to cart"
-                addedLabel="Added"
-                className="min-w-0 flex-1 px-3 sm:flex-none sm:px-5"
-              />
-              <BuyNowButton
-                line={line}
-                qty={quantity}
-                className="min-w-0 flex-1 px-3 sm:flex-none sm:px-5"
-              />
-            </>
-          )}
+          <AddToCartButton
+            line={line}
+            qty={quantity}
+            /* "Add to cart" plus a cart glyph does not fit a third of a 320px
+               viewport. The bar uses the short label at every width rather
+               than swapping at a breakpoint — the compact form is correct
+               here, and the buy box above still carries the full wording, so
+               nothing is only ever abbreviated. `srLabel` and `addedLabel`
+               keep the accessible name and the announcement whole. */
+            label="Add"
+            srLabel="Add to cart"
+            addedLabel="Added"
+            className="min-w-0 flex-1 px-3 sm:flex-none sm:px-5"
+          />
+          <BuyNowButton
+            line={line}
+            qty={quantity}
+            className="min-w-0 flex-1 px-3 sm:flex-none sm:px-5"
+          />
         </div>
       </div>
     </div>

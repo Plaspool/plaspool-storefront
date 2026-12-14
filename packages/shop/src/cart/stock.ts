@@ -111,26 +111,54 @@ export function maxQtyForLine(
   return maxQtyFor({ available: inStock, backorderable: stock?.backorderable ?? false });
 }
 
+/** A shelf at or under this is worth naming on a row, whatever the basket holds.
+ *  A private constant rather than a setting: it is the storefront's copy rule, and
+ *  the shop that wants a different threshold changes this file. */
+const LOW_STOCK = 10;
+/** And at or under this one, worth naming in the shop's warning colour. */
+const SCARCE_STOCK = 2;
+
+export interface StockUrgency {
+  text: string;
+  /** The shelf is close enough to run out that the caption takes the shop's
+   *  warning colour instead of sitting in muted row text. */
+  strong: boolean;
+}
+
 /**
- * Whether a row should say how few are left, and the number to say.
+ * Whether a row should say how few are left, and how loudly.
  *
- * ONLY WHEN THE SHOPPER IS AT OR PAST THE LIMIT. A shop that captions every
- * row with its stock level is a shop shouting scarcity at people who are not
- * near it, and the caption stops being read by the time it matters. `null` is
- * the ordinary case and means "say nothing".
+ * ═══ TWO REASONS TO SPEAK, AND THEY ARE NOT THE SAME ONE ═══
+ * The owner's ask (2026-12-13) was urgency: "2 more left" should read like a
+ * deadline, and "9 more" like a fact. That is the shelf-driven half — a count
+ * at or under `LOW_STOCK` is worth naming whatever is in the basket.
  *
- * ═══ AND ONLY WHEN THE LIMIT IS A SHELF, NOT THE SANITY CEILING ═══
- * `MAX_LINE_QTY` is not an inventory claim, so a shopper who holds the plus key
- * to 99 on an UNTRACKED product must not be told the shop has 99 of it. That
- * number is this file's own invention; presenting it as stock would be the
- * storefront inventing a fact about the warehouse.
+ * The older half stays, because it answers a different question: why the plus
+ * button stopped. A shopper who has taken the whole shelf of twenty-two needs
+ * the number even though twenty-two is not scarce, and `checkout-error-copy.ts`
+ * points at that caption when it tells someone to go back and lower a quantity.
  *
- * The cost is one false negative: a variant with exactly 99 on the shelf is
- * capped correctly and says nothing about why. That is the right way round —
- * a missing caption is a smaller failure than a fabricated one, and it is the
- * only case where the two ceilings are indistinguishable from here.
+ * Above ten and under the ceiling, `null` — "say nothing". A shop that
+ * captions every row with its stock level is a shop shouting scarcity at people
+ * who are not near it, and the caption stops being read by the time it matters.
+ *
+ * ═══ THE INPUT IS THE SHELF, NOT THE STEPPER'S CEILING ═══
+ * `maxQty` cannot carry this: `maxQtyFor` floors at 1 so a control never has a
+ * `max` below its `min`, which would read "Last one" over a variant with
+ * nothing left, and it answers 99 for an UNTRACKED variant, which is this
+ * storefront's own sanity bound rather than a fact about the warehouse. Pass
+ * the count — `line.inStock` on a cart row, `variantStock.available` on a
+ * product page — and pass `null` for anything with no count to report.
  */
-export function stockWarning(qty: number, max: number): number | null {
-  if (max >= MAX_LINE_QTY) return null;
-  return qty >= max ? max : null;
+export function stockUrgency(remaining: number | null, qty: number): StockUrgency | null {
+  if (remaining === null) return null;
+  /* A row can sit at zero and stay buyable — the variant is still listed, so
+     `partitionLines` keeps it and the checkout is what refuses it. The shopper
+     hearing "Only 0 left" would be worse than hearing the truth. */
+  if (remaining <= 0) return { text: "None left", strong: true };
+  if (remaining === 1) return { text: "Last one", strong: true };
+  const text = `Only ${remaining} left`;
+  if (remaining <= SCARCE_STOCK) return { text, strong: true };
+  if (remaining <= LOW_STOCK || qty >= remaining) return { text, strong: false };
+  return null;
 }
