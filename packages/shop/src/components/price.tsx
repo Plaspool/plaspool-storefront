@@ -73,6 +73,15 @@ export interface PriceProps {
   /** Prefixes a sans "From" — for cards, where the figure is the cheapest
    *  size rather than the price of a specific thing. */
   from?: boolean;
+  /**
+   * Stacks the reference price on its own line under the figure, labelled
+   * "Typical Price:", which is how a product card reads it: the number you pay
+   * first, the number you are saved off second.
+   *
+   * Off by default. The buy box keeps the single baseline row, where the struck
+   * figure sits beside the live one and there is room for both.
+   */
+  stacked?: boolean;
   className?: string;
   /**
    * Extra classes for the figure itself.
@@ -95,6 +104,7 @@ export function Price({
   bulkQty = null,
   size = "md",
   from = false,
+  stacked = false,
   className,
   amountClassName,
 }: PriceProps) {
@@ -105,8 +115,8 @@ export function Price({
     bulkQty > 0 &&
     bulkAmount < amount;
 
-  return (
-    <span className={cn("inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5", className)}>
+  const figure = (
+    <span className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
       {from && (
         <span className={cn("text-muted-foreground", SECONDARY[size])}>From</span>
       )}
@@ -119,24 +129,62 @@ export function Price({
       >
         {formatMinor(amount, currency)}
       </span>
+    </span>
+  );
+
+  /* One row, everything on a shared baseline. */
+  if (!stacked) {
+    return (
+      <span
+        className={cn("inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5", className)}
+      >
+        {figure}
+        {showCompare && (
+          <s className={cn("font-mono tabular-nums text-muted-foreground", SECONDARY[size])}>
+            <span className="sr-only">Was </span>
+            {formatMinor(compareAt, currency)}
+          </s>
+        )}
+        {showBulk && <BulkRung bulkAmount={bulkAmount} bulkQty={bulkQty} currency={currency} size={size} />}
+      </span>
+    );
+  }
+
+  return (
+    <span className={cn("inline-flex flex-col items-start gap-y-0.5", className)}>
+      {figure}
       {showCompare && (
         <s className={cn("font-mono tabular-nums text-muted-foreground", SECONDARY[size])}>
-          <span className="sr-only">Was </span>
-          {formatMinor(compareAt, currency)}
+          Typical Price: {formatMinor(compareAt, currency)}
         </s>
       )}
-      {showBulk && (
-        /* NOT STRUCK, and not inside the `<s>` above: this price is not one the
-           shopper has stopped paying, it is one they can reach. */
-        <span className={cn("text-muted-foreground", SECONDARY[size])}>
-          buy{" "}
-          <span className="font-mono tabular-nums">{bulkQty}</span> for{" "}
-          <span className="font-mono font-semibold tabular-nums text-brand">
-            {formatMinor(bulkAmount, currency)}
-          </span>{" "}
-          each
-        </span>
-      )}
+      {showBulk && <BulkRung bulkAmount={bulkAmount} bulkQty={bulkQty} currency={currency} size={size} />}
+    </span>
+  );
+}
+
+/** The rung line, shared by both layouts. */
+function BulkRung({
+  bulkAmount,
+  bulkQty,
+  currency,
+  size,
+}: {
+  bulkAmount: number;
+  bulkQty: number;
+  currency: CurrencyCode;
+  size: NonNullable<PriceProps["size"]>;
+}) {
+  /* NOT STRUCK, and not inside the `<s>` above: this price is not one the
+     shopper has stopped paying, it is one they can reach. */
+  return (
+    <span className={cn("text-muted-foreground", SECONDARY[size])}>
+      buy{" "}
+      <span className="font-mono tabular-nums">{bulkQty}</span> for{" "}
+      <span className="font-mono font-semibold tabular-nums text-brand">
+        {formatMinor(bulkAmount, currency)}
+      </span>{" "}
+      each
     </span>
   );
 }

@@ -13,6 +13,12 @@ import { EmptyState } from "./empty-state";
  * Two columns at 375 px, not one. Filament shopping is comparison shopping,
  * and a single column turns a fourteen-product category into an endless
  * scroll with nothing to compare against.
+ *
+ * THREE ACROSS FROM `md` UP, AND NOT FOUR. A fourth column inside a category —
+ * a 16rem rail plus this column, capped at 1280px — leaves each card about
+ * 208px: too narrow for a colour row that means anything, and too narrow for
+ * the price and its reference to sit on separate lines. Three gives each card
+ * about 288px, which is the size the card was drawn for.
  */
 
 export interface ProductGridProps {
@@ -40,7 +46,7 @@ export function ProductGrid({ products, emptyState, className }: ProductGridProp
   }
 
   return (
-    <div className={cn("grid grid-cols-2 gap-6 md:grid-cols-3 xl:grid-cols-4 lg:gap-8", className)}>
+    <div className={cn("grid grid-cols-2 gap-6 md:grid-cols-3 lg:gap-8", className)}>
       {products.map((product) => (
         <ProductCard key={product.slug} product={product} />
       ))}

@@ -2,7 +2,7 @@ import { Link } from "./link";
 import { Badge, cn } from "@plaspool/ui";
 
 import type { Product } from "../data/types";
-import { availableColours, cheapestSize, firstInStockColour, isProductSoldOut, priceFrom } from "../data/money";
+import { cheapestSize, firstInStockColour, isProductSoldOut, priceFrom, sellableColours, typicalFrom } from "../data/money";
 import { bulkAffordance } from "../data/bulk";
 import { primaryBadge } from "../data/badges";
 import { CardAddButton } from "./card-add-button";
@@ -46,8 +46,11 @@ export function ProductCard({ product, className }: ProductCardProps) {
      nobody can buy is how the grid used to look like a working shop. */
   const soldOut = !isBox && isProductSoldOut(product);
   const badge = soldOut ? "Out of stock" : primaryBadge(product.badges);
-  /* Only colours somebody can order. See `availableColours`. */
-  const colours = availableColours(product);
+  /* Only colours somebody can order, and no fallback: an "Out of stock" card
+     shows no swatch row at all rather than a row of slashed discs. See
+     `sellableColours`. */
+  const colours = sellableColours(product);
+  const bulk = bulkAffordance(product.bulkTiers);
 
   return (
     <div className={cn("group relative flex flex-col", className)}>
@@ -86,30 +89,11 @@ export function ProductCard({ product, className }: ProductCardProps) {
         <CardAddButton product={product} />
       </div>
 
-      {/* The swatch row sits outside the link, so its `sr-only` colour names
-          never join the link's accessible name. */}
-      {/* A BOX HAS NO COLOURS TO SHOW. Its one "colour" is a nameless grey
-          placeholder, so the swatch row would be a single grey dot claiming a
-          colour. The row's slot says what the product is instead, at the same
-          offset so the card's title lines up with its neighbours'. */}
-      {isBox ? (
-        <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Mystery box
-        </p>
-      ) : (
-        <ColourSwatches
-          colours={colours}
-          max={6}
-          className="mt-3"
-          label={`Colours available for ${product.name}`}
-        />
-      )}
-
       <Link
         href={`/store/products/${product.slug}`}
         aria-label={product.name}
         className={cn(
-          "mt-2 rounded-sm text-sm font-semibold leading-snug text-foreground",
+          "mt-3 rounded-sm text-sm font-semibold leading-snug text-foreground",
           "transition-colors hover:text-brand motion-reduce:transition-none",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           /* Stretches the link's hit area over the whole card. The image well
@@ -134,25 +118,59 @@ export function ProductCard({ product, className }: ProductCardProps) {
         />
       )}
 
+      {/* What the shelf costs first, and what it is reduced from second. The
+          figure takes the commerce orange; the reference stays grey and struck
+          so the two never read as two prices a shopper has to choose between.
+          `typicalFrom` answers null when the quoted size has no reference, and
+          `Price` hides a reference that does not beat the figure, so a card
+          with nothing to compare shows one line. */}
       <Price
         from
+        stacked
         amount={priceFrom(product)}
+        compareAt={typicalFrom(product)}
         /* `priceFrom` is the CHEAPEST size's figure, so the currency that
            denominates it is that same size's — read together, never assumed.
            See `priceFrom`'s own comment. */
         currency={cheapestSize(product).currency}
         size="sm"
+        amountClassName="text-sale"
         className="mt-1.5"
       />
 
-      {/* THE LADDER'S BEST OFFER, or nothing. A listing has no quantity to
-          reason about, so `bulkAffordance` names the deepest rung and what
-          reaches it rather than saying "bulk discount available" — which names
-          neither a saving nor a quantity and so changes nobody's basket. */}
-      {bulkAffordance(product.bulkTiers) && (
-        <p className="mt-1 text-xs text-brand">
-          {bulkAffordance(product.bulkTiers)}
+      {/* THE LADDER'S BEST OFFER, or nothing. The tag is the shape a shopper
+          scans; the sentence beside it is the part they can act on, because a
+          bare "Bulk Sale" names neither a saving nor a quantity. */}
+      {bulk && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Badge
+            variant="outline"
+            className="rounded border-transparent bg-bulk-soft px-2 font-semibold text-bulk"
+          >
+            Bulk Sale
+          </Badge>
+          <p className="text-xs text-muted-foreground">{bulk}</p>
+        </div>
+      )}
+
+      {/* A BOX HAS NO COLOURS TO SHOW. Its one "colour" is a nameless grey
+          placeholder, so the swatch row would be a single grey dot claiming a
+          colour. The row's slot says what the product is instead. It also sits
+          outside the link, so its `sr-only` colour names never join the link's
+          accessible name. */}
+      {isBox ? (
+        <p className="mt-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Mystery box
         </p>
+      ) : (
+        colours.length > 0 && (
+          <ColourSwatches
+            colours={colours}
+            max={10}
+            className="mt-2.5"
+            label={`Colours available for ${product.name}`}
+          />
+        )
       )}
     </div>
   );
