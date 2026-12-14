@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_LINE_QTY, maxQtyFor, maxQtyForLine, stockOf, stockWarning } from "./stock";
+import { MAX_LINE_QTY, maxQtyFor, maxQtyForLine, stockOf, stockUrgency } from "./stock";
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -99,32 +99,54 @@ describe("stockOf", () => {
   });
 });
 
-describe("stockWarning", () => {
-  it("says nothing while the shopper is under the limit", () => {
-    expect(stockWarning(2, 4)).toBeNull();
+/* THE OWNER'S RULE (2026-12-13): show the shelf when it is running out, so a
+   shopper in the cart can see they are near the end of a batch. The old helper
+   spoke only once the shopper had already hit the ceiling, which explains a
+   stopped button but creates no urgency at nine. */
+describe("stockUrgency", () => {
+  /* `MAX_LINE_QTY` is this storefront's own invention, not a fact about the
+     warehouse, and an untracked or backorderable variant has no shelf to
+     report. `null` is how those arrive, and the answer is silence — naming
+     their floored `maxQty` of 1 would print "Last one" over a spool the shop
+     has never counted. */
+  it("says nothing when there is no shelf count", () => {
+    expect(stockUrgency(null, 1)).toBeNull();
   });
 
-  it("names the number once they have reached it", () => {
-    expect(stockWarning(4, 4)).toBe(4);
+  it("says nothing while the shelf is comfortable", () => {
+    expect(stockUrgency(11, 1)).toBeNull();
+    expect(stockUrgency(4000, 2)).toBeNull();
   });
 
-  /* Reaching the ceiling from above: a basket built before stock moved. The
-     row must still explain itself rather than going quiet at the worst moment. */
-  it("still names it when the basket is already over", () => {
-    expect(stockWarning(9, 4)).toBe(4);
+  it("names the number from ten down", () => {
+    expect(stockUrgency(10, 1)).toEqual({ text: "Only 10 left", strong: false });
+    expect(stockUrgency(9, 3)).toEqual({ text: "Only 9 left", strong: false });
   });
 
-  /* THE ONE THAT WOULD HAVE SHIPPED A LIE. `MAX_LINE_QTY` is this storefront's
-     own invention, not a fact about the warehouse — so a shopper who holds the
-     plus key to 99 on an untracked product must not be told there are 99 left.
-     The first cut of this returned the cap unconditionally and did exactly
-     that. */
-  it("says nothing at the sanity ceiling of an untracked variant", () => {
-    expect(stockWarning(MAX_LINE_QTY, maxQtyFor(null))).toBeNull();
-    expect(stockWarning(MAX_LINE_QTY, maxQtyFor({ available: null, backorderable: false }))).toBeNull();
+  /* The owner asked for "2 more left" to read differently from "9 more", so
+     two is the last number the caption shouts about. */
+  it("sharpens at two", () => {
+    expect(stockUrgency(2, 1)).toEqual({ text: "Only 2 left", strong: true });
   });
 
-  it("says nothing at the sanity ceiling of a backorderable variant", () => {
-    expect(stockWarning(MAX_LINE_QTY, maxQtyFor({ available: 0, backorderable: true }))).toBeNull();
+  it("says last one at one", () => {
+    expect(stockUrgency(1, 1)).toEqual({ text: "Last one", strong: true });
+  });
+
+  /* A cart row can sit at zero without leaving the basket: the variant is
+     still listed, so `partitionLines` keeps it, and the shopper needs to know
+     the shelf went before they could check out. */
+  it("says none left at zero or below", () => {
+    expect(stockUrgency(0, 3)).toEqual({ text: "None left", strong: true });
+    expect(stockUrgency(-4, 1)).toEqual({ text: "None left", strong: true });
+  });
+
+  /* STILL THE OLD TRIGGER, kept on purpose: the caption is also the only
+     explanation for a plus button that stopped working. `checkout-error-copy.ts`
+     points at it too — "each row shows how many are left" — for shelves above
+     ten that the urgency threshold leaves silent. */
+  it("names the shelf once the basket has taken all of it", () => {
+    expect(stockUrgency(12, 12)).toEqual({ text: "Only 12 left", strong: false });
+    expect(stockUrgency(5, 12)).toEqual({ text: "Only 5 left", strong: false });
   });
 });

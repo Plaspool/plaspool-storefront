@@ -55,7 +55,12 @@ const product = (over: Partial<Product> = {}): Product =>
 
 const noop = () => {};
 
-const render = (p: Product, colour: Colour = COLOUR, maxQty = 1) =>
+const render = (
+  p: Product,
+  colour: Colour = COLOUR,
+  maxQty = 1,
+  remaining: number | null = null,
+) =>
   renderToStaticMarkup(
     <CartProvider catalog={[]}>
       <BuyBox
@@ -68,6 +73,7 @@ const render = (p: Product, colour: Colour = COLOUR, maxQty = 1) =>
         onSizeChange={noop}
         onQuantityChange={noop}
         maxQty={maxQty}
+        remaining={remaining}
       />
     </CartProvider>,
   );
@@ -98,5 +104,33 @@ describe("BuyBox sold-out state", () => {
     expect(html).toContain("Buy Now");
     expect(html).toContain("Add to cart");
     expect(html).not.toContain("This product is out of stock.");
+  });
+});
+
+/* The owner asked for the shelf to show on the buy box the way it shows in the
+   cart: a low count reads as a deadline, a comfortable one says nothing. */
+describe("BuyBox stock caption", () => {
+  const red: Colour = { id: "red", name: "Red", hex: "#ff0000", inStock: true, imageUrl: null };
+
+  it("names how few are left while the shelf is low", () => {
+    const html = render(product({ colours: [red] }), red, 9, 9);
+    expect(html).toContain("Only 9 left");
+  });
+
+  it("sharpens at one", () => {
+    const html = render(product({ colours: [red] }), red, 1, 1);
+    expect(html).toContain("Last one");
+    expect(html).toContain("text-destructive-strong");
+  });
+
+  /* THE NUMBER ON SCREEN IS THE SHELF, NOT THE STEPPER'S CEILING. A variant
+     nothing counts has `maxQty` of 99 — the storefront's own sanity bound — and
+     printing that as stock would be the shop inventing a warehouse fact. */
+  it("says nothing about a shelf that is comfortable", () => {
+    expect(render(product({ colours: [red] }), red, 99, 4_000)).not.toMatch(/Only [\d,]+ left/);
+  });
+
+  it("says nothing when nothing tracks the variant", () => {
+    expect(render(product({ colours: [red] }), red, 99, null)).not.toMatch(/Only [\d,]+ left/);
   });
 });

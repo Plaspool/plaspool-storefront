@@ -26,7 +26,7 @@ import { formatNaira } from "../data/money";
 import { addOnAmountLabel, includedAddOns } from "../checkout/add-ons";
 import { BulkLinePrice } from "./bulk-line-price";
 import { useCart } from "./cart-context";
-import { stockWarning } from "./stock";
+import { StockNotice } from "./stock-notice";
 import { UnsellableNotice } from "./unsellable-notice";
 import type { CartLineKey, ResolvedLine } from "./types";
 import { lineDescriptor, variantDescriptor } from "./line-descriptor";
@@ -61,10 +61,6 @@ function CartLineRow({
   const { product, colour, size, qty, unitPrice, effectiveUnitPrice, bulkPercentBps, bulkQty, total } =
     line;
   const descriptor = lineDescriptor(product.name, colour.name, size.label);
-  /* Null unless the shopper has actually reached a SHELF limit — never at the
-     stepper's own sanity ceiling, which is not an inventory claim. See
-     `stockWarning`. */
-  const left = stockWarning(qty, line.maxQty);
 
   return (
     <li className="flex gap-3 py-4">
@@ -144,15 +140,11 @@ function CartLineRow({
           />
         </div>
 
-        {/* WHY THE PLUS BUTTON STOPPED. A disabled control with no explanation
-            reads as a broken one; the number is what makes it an answer. Not
-            `role="alert"` — nothing has gone wrong, and the shopper caused this
-            by pressing the button they are looking at. */}
-        {left !== null && (
-          <p className="font-mono text-xs font-medium text-muted-foreground">
-            {`Only ${left} left`}
-          </p>
-        )}
+        {/* WHY THE PLUS BUTTON STOPPED, or why the row holds fewer than the
+            shopper typed. A disabled control or a changed number with no
+            explanation both read as a broken cart; the number is what makes it
+            an answer. Not `role="alert"` — nothing has gone wrong. */}
+        <StockNotice capped={line.capped} remaining={line.remaining} qty={qty} />
 
         <Button
           type="button"
