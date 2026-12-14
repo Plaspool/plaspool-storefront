@@ -114,22 +114,34 @@ export function currencyQuery(currency: CurrencyCode | undefined, defaultCurrenc
   return !currency || currency === defaultCurrency ? "" : `?currency=${currency}`;
 }
 
+async function getJsonStatus<T>(
+  path: string,
+  revalidate: number,
+  tags: string[],
+  fresh = false,
+): Promise<{ data: T | null; reachable: boolean }> {
+  try {
+    const res = await fetch(
+      `${COMMERCE_API_BASE}${path}`,
+      fresh ? { cache: "no-store" } : { next: { revalidate, tags } },
+    );
+    /* A refused status is an ANSWER, from a server that is up. A thrown fetch is
+       not. Both used to collapse into `null` here, which is correct for every
+       caller except the one that has to tell an empty shop from no shop. */
+    if (!res.ok) return { data: null, reachable: true };
+    return { data: (await res.json()) as T, reachable: true };
+  } catch {
+    return { data: null, reachable: false };
+  }
+}
+
 async function getJson<T>(
   path: string,
   revalidate: number,
   tags: string[],
   fresh = false,
 ): Promise<T | null> {
-  try {
-    const res = await fetch(
-      `${COMMERCE_API_BASE}${path}`,
-      fresh ? { cache: "no-store" } : { next: { revalidate, tags } },
-    );
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch {
-    return null;
-  }
+  return (await getJsonStatus<T>(path, revalidate, tags, fresh)).data;
 }
 
 // ----------------------------------------------------------------- categories
@@ -212,17 +224,30 @@ async function context(fresh = false): Promise<AdaptContext> {
 }
 
 /**
- * Every sellable product.
+ * Every sellable product, and whether the catalogue could be read at all.
  *
  * ONE REQUEST. The list endpoint returns each product WITH its variants, prices
  * and availability, so a card can be priced without a second call — which is
  * what `Plaspool/plaspool-admin#14` changed it to do, and why. Fetching the list
  * and then a detail response per product was `1 + N` subrequests against a
  * 50-subrequest cap, i.e. a catalogue-size ceiling rather than a slow path.
+ *
+ * `reachable` is the part a caller cannot recover from `products` alone: an API
+ * that answers with nothing is an empty shop, and an API that cannot be reached
+ * is an outage. They render the same empty grid otherwise, and only one of them
+ * should tell a customer to come back later.
  */
-export async function listProducts(fresh = false, currency?: CurrencyCode): Promise<Product[]> {
+export interface CatalogueRead {
+  products: Product[];
+  reachable: boolean;
+}
+
+export async function readCatalogue(
+  fresh = false,
+  currency?: CurrencyCode,
+): Promise<CatalogueRead> {
   const [list, ctx] = await Promise.all([
-    getJson<{ items: ApiProduct[] }>(
+    getJsonStatus<{ items: ApiProduct[] }>(
       `/api/shop/products${currencyQuery(currency)}`,
       CATALOG_LIST_REVALIDATE,
       /* ═══ THE SAME TAG FOR EVERY CURRENCY, DELIBERATELY ═══
@@ -236,7 +261,7 @@ export async function listProducts(fresh = false, currency?: CurrencyCode): Prom
     ),
     context(fresh),
   ]);
-  const items = list?.items ?? [];
+  const items = list.data?.items ?? [];
 
   /*
    * RATINGS FOR THE WHOLE GRID IN ONE REQUEST, and it has to come after the
@@ -254,9 +279,15 @@ export async function listProducts(fresh = false, currency?: CurrencyCode): Prom
   const slugs = items.map((item) => item.slug).filter((slug): slug is string => !!slug);
   const ratings = await listReviewAggregates(slugs);
 
-  return items
+  const products = items
     .map((item) => toProduct(item, { ...ctx, ratings }))
     .filter((p): p is Product => p !== null);
+
+  return { products, reachable: list.reachable };
+}
+
+export async function listProducts(fresh = false, currency?: CurrencyCode): Promise<Product[]> {
+  return (await readCatalogue(fresh, currency)).products;
 }
 
 async function fetchProduct(

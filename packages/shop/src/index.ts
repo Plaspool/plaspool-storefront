@@ -65,6 +65,7 @@ export * from "./chrome/announcement-bar";
 export * from "./chrome/shop-nav";
 export * from "./chrome/shop-footer";
 export * from "./chrome/shop-shell";
+export * from "./chrome/store-maintenance";
 
 // `/store` — the shop home. Six sections between the shell's chrome, plus the
 // metadata the host route re-exports.

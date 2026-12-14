@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 
-import { listCategories, listProducts } from "../data/catalog";
+import { listCategories, readCatalogue } from "../data/catalog";
 import { readCurrencyConfig } from "../data/currency-config";
 import { CartProvider } from "../cart/cart-context";
 import { CartDrawer } from "../cart/cart-drawer";
 import { AnnouncementBar } from "./announcement-bar";
 import { ShopFooter } from "./shop-footer";
 import { ShopNav } from "./shop-nav";
+import { StoreMaintenance } from "./store-maintenance";
 
 /**
  * The shop's chrome, composed once around every `(shop)` route: the
@@ -57,11 +58,12 @@ export async function ShopShell({ children }: ShopShellProps) {
      the server had already made. It never throws and answers naira-only for
      every failure, so the switcher simply does not render — which is also what
      it does today, because the endpoint is not deployed. */
-  const [categories, products, currencyConfig] = await Promise.all([
+  const [categories, catalogue, currencyConfig] = await Promise.all([
     listCategories(),
-    listProducts(),
+    readCatalogue(),
     readCurrencyConfig(),
   ]);
+  const products = catalogue.products;
   const catalog = products.map((product) => ({
     slug: product.slug,
     name: product.name,
@@ -114,7 +116,7 @@ export async function ShopShell({ children }: ShopShellProps) {
         {/* id/tabIndex: the root layout's skip link jumps here. Each route
             group owns its own <main>, so the shop supplies this one. */}
         <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
-          {children}
+          {catalogue.reachable ? children : <StoreMaintenance />}
         </main>
         <ShopFooter />
       </div>
