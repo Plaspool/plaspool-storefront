@@ -350,17 +350,18 @@ export function BuyBox({
 
       {/* A rung the shelf cannot fill still sets the stepper to its ceiling,
           which is the honest reading: it is the best price this variant can
-          actually be ordered at. Out of stock, the cards go back to quoting the
-          ladder rather than offering it. */}
-      <BulkTierCards
-        tiers={product.bulkTiers}
-        basePrice={size.priceMinor}
-        currency={size.currency}
-        quantity={quantity}
-        onQuantityChange={
-          outOfStock ? undefined : (n) => onQuantityChange(Math.min(n, maxQty))
-        }
-      />
+          actually be ordered at. But an EMPTY shelf offers no ladder at all —
+          bulk pricing is a promise about buying more of a thing nobody can buy
+          right now, so the cards go with the stock and come back with it. */}
+      {!outOfStock && (
+        <BulkTierCards
+          tiers={product.bulkTiers}
+          basePrice={size.priceMinor}
+          currency={size.currency}
+          quantity={quantity}
+          onQuantityChange={(n) => onQuantityChange(Math.min(n, maxQty))}
+        />
+      )}
 
       <FeatureList features={product.features} />
 

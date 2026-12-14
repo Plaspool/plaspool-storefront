@@ -53,7 +53,9 @@ export function ProductCard({ product, showRating = true, className }: ProductCa
      shows no swatch row at all rather than a row of slashed discs. See
      `sellableColours`. */
   const colours = sellableColours(product);
-  const bulk = bulkAffordance(product.bulkTiers);
+  /* The same rule as the add button below: a bulk tag under an "Out of stock"
+     badge is an offer with nothing to apply it to. */
+  const bulk = soldOut ? null : bulkAffordance(product.bulkTiers);
 
   return (
     <div className={cn("group relative flex flex-col", className)}>
