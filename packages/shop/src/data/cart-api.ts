@@ -285,6 +285,25 @@ export function addOnsOf(view: { addOns?: AddOnOffer[] } | null | undefined): Ad
 const NO_ADD_ONS: AddOnOffer[] = [];
 
 /**
+ * One thing the server did to the basket that the shopper did not ask for.
+ *
+ * MIRRORS `MergeChange` IN THE ADMIN (`server/shop/cart/cart/merge.ts`), which is
+ * what the cart endpoints actually send: the same record comes back from a line
+ * write that had to clamp a quantity and from a login merge that had to, because
+ * both are one event from the shopper's side — the basket holds less than they
+ * put in it. Rendered by `capOf`/`capNotice` in `cart/cap-report.ts`.
+ */
+export interface CartChange {
+  variantId: string;
+  /** `capped` is a quantity reduced to the shelf; `unavailable` is a line the
+   *  merge dropped; `currency_mismatch` is a line it could not price. */
+  kind: "capped" | "unavailable" | "currency_mismatch";
+  requested: number;
+  applied: number;
+  available: number;
+}
+
+/**
  * The whole cart in one response — every endpoint returns this shape.
  *
  * WHICH IS WHY THIS CLIENT NEVER RE-READS AFTER A WRITE. A mutation answers the
@@ -302,7 +321,7 @@ export interface ApiCartView {
    * surface these: a basket that silently edits itself is the failure this
    * field exists to prevent.
    */
-  changes: { lineId?: string; reason?: string }[];
+  changes: CartChange[];
   /**
    * The add-ons this cart is offered or given, re-evaluated on every read.
    * OPTIONAL: a server without the feature sends nothing. Read it through
