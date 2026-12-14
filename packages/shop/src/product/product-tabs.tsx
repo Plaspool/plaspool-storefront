@@ -4,14 +4,12 @@ import * as React from "react";
 import { cn } from "@plaspool/ui";
 
 import type { Product } from "../data/types";
-import type { PublicReview, ReviewAggregate } from "../data/reviews";
 import { OverviewTab } from "./overview-tab";
 import { DescriptionTab } from "./description-tab";
 import { ParametersTab } from "./parameters-tab";
-import { ReviewsTab } from "./reviews-tab";
 
 /**
- * The four tabs below the buy box, and the sticky sub-nav that makes a long
+ * The tabs below the buy box, and the sticky sub-nav that makes a long
  * page navigable instead of endless — the second of the two patterns worth
  * taking from Bambu, the first being the sticky buy bar.
  *
@@ -40,24 +38,10 @@ interface TabDef {
 
 export interface ProductTabsProps {
   product: Product;
-  /** Review data, fetched on the server by the page above. */
-  reviewAggregate: ReviewAggregate;
-  initialReviews: PublicReview[];
-  initialReviewCursor: string | null;
   className?: string;
 }
 
-export function ProductTabs({
-  product,
-  reviewAggregate,
-  initialReviews,
-  initialReviewCursor,
-  className,
-}: ProductTabsProps) {
-  /* The approved count from the API — the same number the panel shows, so the
-     tab label and its contents cannot disagree. */
-  const reviewCount = reviewAggregate.count;
-
+export function ProductTabs({ product, className }: ProductTabsProps) {
   const tabs: TabDef[] = [
     {
       id: "overview",
@@ -85,23 +69,6 @@ export function ProductTabs({
           },
         ]
       : []),
-    {
-      id: "reviews",
-      label: "Reviews",
-      /* Zero is worth showing: it is the honest state, and hiding it would
-         make an empty tab look like an unloaded one. */
-      count: reviewCount,
-      panel: (
-        <ReviewsTab
-          productSlug={product.slug}
-          productName={product.name}
-          hasParameters={product.parameters !== null}
-          aggregate={reviewAggregate}
-          initialReviews={initialReviews}
-          initialCursor={initialReviewCursor}
-        />
-      ),
-    },
   ];
 
   const [active, setActive] = React.useState(0);

@@ -8,6 +8,7 @@ import { getProductAddOns } from "../data/add-ons-api";
 import { Breadcrumb } from "../components/breadcrumb";
 import { ProductBuySection } from "./buy-section";
 import { ProductTabs } from "./product-tabs";
+import { ProductReviewsSection } from "./product-reviews-section";
 import { OrderInfo } from "./order-info";
 import { currencyFromSegment } from "../data/currency-routing";
 
@@ -118,11 +119,14 @@ export async function ProductPage({
       {/* Clearance for the sticky buy bar is reserved by ShopShell, not here:
           it has to cover the footer too, which is outside this page. */}
       <div className="mt-12">
-        <ProductTabs
-          product={product}
-          reviewAggregate={reviewAggregate}
+        <ProductTabs product={product} />
+        <ProductReviewsSection
+          productSlug={product.slug}
+          productName={product.name}
+          hasParameters={product.parameters !== null}
+          aggregate={reviewAggregate}
           initialReviews={reviewPage.items}
-          initialReviewCursor={reviewPage.nextCursor}
+          initialCursor={reviewPage.nextCursor}
         />
         <OrderInfo className="mt-6" />
       </div>

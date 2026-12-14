@@ -6,6 +6,7 @@ import {
   sizesFrom,
   toProduct,
   variantIdsFrom,
+  variantStockFrom,
   type AdaptContext,
   type ApiProduct,
   type ApiVariant,
@@ -265,5 +266,67 @@ describe("a product whose only variant has no weight axis", () => {
     expect(product?.variantIds[`${colourId}:${sizeId}`]).toBe(
       "var_mta1zqxcdf6ab5ec6ec34e6e",
     );
+  });
+});
+
+describe("a product whose only variant has no colour axis", () => {
+  const ctx: AdaptContext = {
+    categorySlugByName: new Map([["filament", "filament"]]),
+    now: 1787745900000,
+  };
+
+  const colourless = variant({
+    id: "var_mxl0o6q0104945b8665f4bf2",
+    optionValues: { Diameter: "1.75 mm" },
+    weightGrams: null,
+    price: { amount: 222200, currency: "NGN" },
+  });
+
+  const colourlessProduct = {
+    id: "prd_mxl0o6h52f0799c329a54d8e",
+    slug: "pla-basic2",
+    title: "PLA Basic 2",
+    description: { type: "doc", content: [] },
+    status: "active",
+    category: "Filament",
+    tags: ["Filament"],
+    coverImageUrl: null,
+    imageUrls: [],
+    createdAt: 1787744142166,
+    updatedAt: 1787745606769,
+    publishedAt: 1787745606769,
+    deletedAt: null,
+    variants: [colourless],
+  } as unknown as ApiProduct;
+
+  it("keys the variant by the same id the no-colour fallback swatch carries", () => {
+    expect(variantIdsFrom([colourless])).toEqual({
+      "default:default": "var_mxl0o6q0104945b8665f4bf2",
+    });
+  });
+
+  it("carries its stock under that same key", () => {
+    expect(variantStockFrom([colourless])).toEqual({
+      "default:default": { available: 10, backorderable: false },
+    });
+  });
+
+  it("names the variant behind its own (colour, size) pair", () => {
+    const product = toProduct(colourlessProduct, ctx);
+    const colourId = product!.colours[0].id;
+    const sizeId = product!.sizes[0].id;
+    expect(product?.variantIds[`${colourId}:${sizeId}`]).toBe(
+      "var_mxl0o6q0104945b8665f4bf2",
+    );
+  });
+
+  it("caps the quantity the same pair through the stock map", () => {
+    const product = toProduct(colourlessProduct, ctx);
+    const colourId = product!.colours[0].id;
+    const sizeId = product!.sizes[0].id;
+    expect(product?.variantStock[`${colourId}:${sizeId}`]).toEqual({
+      available: 10,
+      backorderable: false,
+    });
   });
 });

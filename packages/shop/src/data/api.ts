@@ -396,6 +396,17 @@ export function sizeIdOf(variant: ApiVariant): string {
   return label ? idOf(label) : UNSIZED;
 }
 
+/** What an uncoloured variant is keyed by. One per product, since a product
+ *  with no colour axis has exactly one colour by definition. */
+const UNCOLOURED = "default";
+
+/** The colour id, the twin of `sizeIdOf` for the same reason: `coloursFrom`
+ *  and `variantIdsFrom` must not disagree, or the swatch is a no-op. */
+export function colourIdOf(variant: ApiVariant): string {
+  const name = option(variant, COLOUR_KEYS);
+  return name ? idOf(name) : UNCOLOURED;
+}
+
 /** `"1.75 mm"` → `1.75`. Null for anything that is not one of the two this
  *  store sells, for the same reason `materialFrom` returns null. */
 export function diameterFrom(variants: ApiVariant[]): DiameterMm | null {
@@ -470,7 +481,7 @@ export function coloursFrom(variants: ApiVariant[]): Colour[] {
   for (const variant of variants) {
     const name = option(variant, COLOUR_KEYS);
     if (!name) continue;
-    const key = idOf(name);
+    const key = colourIdOf(variant);
     /* SELLABLE MEANS PRICED *AND* AVAILABLE, not just available. An unpriced
        variant is absent from `variantIds`, so a swatch that looked in stock
        would accept a click and then do nothing at all — the silent no-op is a
@@ -625,12 +636,10 @@ export function variantIdsFrom(variants: ApiVariant[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const variant of variants) {
     if (!variant.price) continue;
-    const colour = option(variant, COLOUR_KEYS);
-    if (!colour) continue;
-    /* NO WEIGHT REQUIRED ANY MORE. Demanding one here dropped every variant of
-       a product with no weight axis, so the buy box rendered and Add to cart
-       had nothing to add — a control that accepts a click and does nothing. */
-    const key = `${idOf(colour)}:${sizeIdOf(variant)}`;
+    /* NEITHER AXIS IS REQUIRED. Demanding one skipped every variant of a product
+       that does not carry it, which left the map empty while the buy box still
+       rendered — a control that accepts a click and does nothing. */
+    const key = `${colourIdOf(variant)}:${sizeIdOf(variant)}`;
     /* First wins, which is `position` order — the same variant `sizesFrom`
        quotes when two share a (colour, weight) pair. */
     if (!(key in out)) out[key] = variant.id;
@@ -671,9 +680,7 @@ export function variantStockFrom(variants: ApiVariant[]): Record<string, Variant
   const out: Record<string, VariantStock> = {};
   for (const variant of variants) {
     if (!variant.price) continue;
-    const colour = option(variant, COLOUR_KEYS);
-    if (!colour) continue;
-    const key = `${idOf(colour)}:${sizeIdOf(variant)}`;
+    const key = `${colourIdOf(variant)}:${sizeIdOf(variant)}`;
     if (key in out) continue;
     /* CARRIED THROUGH UNTOUCHED, INCLUDING THE NULL AND THE NEGATIVE. `?? 0`
        here would turn "nothing tracks this" into "none left" and cap an
@@ -1034,7 +1041,7 @@ export function toProduct(api: ApiProduct, ctx: AdaptContext): Product | null {
       ? colours
       : [
           {
-            id: "default",
+            id: UNCOLOURED,
             name: "Standard",
             hex: NO_COLOUR_SET,
             inStock: true,

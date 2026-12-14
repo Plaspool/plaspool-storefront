@@ -1,4 +1,4 @@
-import type { AddOnOffer } from "../data/cart-api";
+import type { AddOnOffer, CartResult } from "../data/cart-api";
 import type { BulkTier, Colour, SizeOption } from "../data/types";
 import type { CartCatalogEntry } from "./cart-context";
 import type { UnsellableLine } from "./sellable";
@@ -161,7 +161,7 @@ export interface CartApi {
    * old as the last write. Empty on every server without the feature.
    */
   addOns: AddOnOffer[];
-  add(key: CartLineKey, qty?: number): void;
+  add(key: CartLineKey, qty?: number): Promise<CartResult | null>;
   /**
    * Add several lines at once, BY VARIANT ID rather than by the (product,
    * colour, size) triple the UI names a row by.
