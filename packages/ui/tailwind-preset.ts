@@ -47,6 +47,16 @@ export const preset = {
           line: "hsl(var(--brand-line))",
           ink: "hsl(var(--brand-ink))",
         },
+        /* Commerce signals, and nothing else. `sale` is the figure a product
+           card quotes, `bulk` the tag that says a quantity beats it. They sit
+           outside the brand ramp on purpose: a colour reserved for price and
+           offer stops being a price signal the moment it can also be a
+           heading, a link or a border. */
+        sale: "hsl(var(--sale))",
+        bulk: {
+          DEFAULT: "hsl(var(--bulk))",
+          soft: "hsl(var(--bulk-soft))",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

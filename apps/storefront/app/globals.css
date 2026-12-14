@@ -89,6 +89,15 @@
     --brand-line: 250 30.5% 76.9%;
     --brand-ink: 0 0% 100%;
 
+    /* Price and offer, product cards only. Both are set as READABLE text, not
+       as fills, in the same disagreement `--destructive-strong` settles: the
+       bright orange a design mock uses measures 3.97:1 on white, and a price is
+       the one string on a card a shopper has to be able to read. 40% lightness
+       is 4.96:1, 33% green is 4.94:1 — both clear WCAG 2.1 AA at card size. */
+    --sale: 21 87% 40%;
+    --bulk: 134 52% 33%;
+    --bulk-soft: 130 45% 94%;
+
     /* Default colour of the neobrutalist hard shadow (see packages/ui/src/neo.ts).
        A raw HSL triple, not a colour function, so an element can swap it for
        another ramp token with `[--neo-shadow:var(--brand-accent)]`. */
@@ -134,6 +143,12 @@
     --brand-soft: 250.9 27.5% 15.7%;
     --brand-line: 250.2 26.1% 30.8%;
     --brand-ink: 249.7 49.3% 14.7%;
+
+    /* The lighter direction on a near-black page, as with `--destructive-strong`
+       above. The tag keeps a dark wash so it still reads as a chip. */
+    --sale: 21 88% 66%;
+    --bulk: 134 45% 62%;
+    --bulk-soft: 134 30% 16%;
 
     /* The storefront is pinned to light (see the root layout), so this exists
        for the package dev harnesses and for whenever dark is unpinned. */

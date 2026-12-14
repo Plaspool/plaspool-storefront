@@ -53,6 +53,12 @@
     --brand-soft: 250 33.3% 92.9%;
     --brand-line: 250 30.5% 76.9%;
     --brand-ink: 0 0% 100%;
+
+    /* Duplicated ramp token — see the note on `--sale` in
+       apps/storefront/app/globals.css. */
+    --sale: 21 87% 40%;
+    --bulk: 134 52% 33%;
+    --bulk-soft: 130 45% 94%;
   }
 
   * {
