@@ -102,6 +102,10 @@ export function ProductBuySection({
    */
   const shelf = stockOf(product, colour.id, size.id);
   const maxQty = maxQtyFor(isBox ? boxStock(availabilityFor(size.id)) : shelf);
+  /* THE COUNT THE CAPTION PRINTS, separate from the ceiling above on purpose: a
+     backorder is sold past zero deliberately and a box's figure is how many
+     boxes can be FILLED, so neither has a shelf to report. */
+  const remaining = isBox || shelf?.backorderable ? null : (shelf?.available ?? null);
   const cart = useCart();
 
   /**
@@ -287,6 +291,7 @@ export function ProductBuySection({
             onSizeChange={setSizeId}
             onQuantityChange={setQuantity}
             maxQty={maxQty}
+            remaining={remaining}
             boxSellable={isBox ? !soldOut : undefined}
             boxCues={isBox ? boxCuesOf(availabilityFor(size.id)) : undefined}
             /* An unnamed single size draws no picker — see `showBoxSizePicker`. */

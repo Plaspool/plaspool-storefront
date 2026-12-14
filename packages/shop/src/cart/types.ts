@@ -1,5 +1,6 @@
 import type { AddOnOffer, CartResult } from "../data/cart-api";
 import type { BulkTier, Colour, SizeOption } from "../data/types";
+import type { CartCap } from "./cap-report";
 import type { CartCatalogEntry } from "./cart-context";
 import type { UnsellableLine } from "./sellable";
 
@@ -86,6 +87,29 @@ export interface ResolvedLine {
    * `maxQtyFor`.
    */
   maxQty: number;
+  /**
+   * HOW MANY ARE LEFT ON THE SHELF, which is not the same question as
+   * "what may the stepper go up to" — that is `maxQty`.
+   *
+   * `maxQty` cannot be shown as stock, because it is engineered: it floors at 1
+   * so a control never has a `max` below its `min`, and it answers
+   * `MAX_LINE_QTY` for a variant nothing counts. This is the raw figure — the
+   * line's live `inStock`, `null` for a backorder or an untracked variant, which
+   * is the only way a row can tell "one left" from "nobody is counting".
+   */
+  remaining: number | null;
+  /**
+   * The server clamped THIS row on the write that produced the current view:
+   * what the shopper asked for, what the basket got, and what stock said. Null
+   * when nothing moved, which is every ordinary read.
+   *
+   * DERIVED HERE RATHER THAN HANDED ROUND AS THE RAW `changes` ARRAY, which is
+   * what this interface used to expose and which nothing rendered: the array is
+   * keyed by variant id, so every surface that wanted the fact had to re-join it
+   * to a row, and a row that could not find it said nothing. `StockNotice` draws
+   * it; see `cap-report.ts`.
+   */
+  capped: CartCap | null;
 }
 
 /** The cart's whole public surface. `hydrated` gates anything derived from
@@ -136,16 +160,10 @@ export interface CartApi {
    */
   pendingKey: string | null;
   /**
-   * What the SERVER changed without being asked: a line dropped because its
-   * variant vanished, a quantity clamped to what is left. Surfaced because a
-   * basket that silently edits itself is the failure this exists to prevent.
-   */
-  changes: { lineId?: string; reason?: string }[];
-  /**
    * What the last write ran into, in the shopper's words, or null.
    *
-   * DISTINCT FROM `changes`, which is the server editing the basket on its own
-   * initiative. This is the shopper's own edit not landing — and it exists
+   * DISTINCT FROM a row's `capped`, which is the server editing the basket and
+   * getting it done. This is the shopper's own edit not landing — and it exists
    * because it used to not exist: every failure was swallowed into "keep
    * showing what we have", so a cart the server had retired sat on screen with
    * a Remove button that did nothing and said nothing.
