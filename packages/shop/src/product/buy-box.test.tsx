@@ -60,6 +60,7 @@ const render = (
   colour: Colour = COLOUR,
   maxQty = 1,
   remaining: number | null = null,
+  allInCart = false,
 ) =>
   renderToStaticMarkup(
     <CartProvider catalog={[]}>
@@ -74,6 +75,7 @@ const render = (
         onQuantityChange={noop}
         maxQty={maxQty}
         remaining={remaining}
+        allInCart={allInCart}
       />
     </CartProvider>,
   );
@@ -132,5 +134,24 @@ describe("BuyBox stock caption", () => {
 
   it("says nothing when nothing tracks the variant", () => {
     expect(render(product({ colours: [red] }), red, 99, null)).not.toMatch(/Only [\d,]+ left/);
+  });
+});
+
+describe("BuyBox when the cart already holds the shelf", () => {
+  const red: Colour = { id: "red", name: "Red", hex: "#ff0000", inStock: true, imageUrl: null };
+
+  it("replaces both add buttons with one disabled button that says why", () => {
+    const html = render(product({ colours: [red] }), red, 1, 4, true);
+    expect(html).toContain("All available stock is in your cart");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>All available stock is in your cart/);
+    expect(html).not.toContain("Add to cart");
+    expect(html).not.toContain("Buy Now");
+    expect(html).not.toContain("Quantity");
+  });
+
+  it("keeps both buttons while the shelf still has room", () => {
+    const html = render(product({ colours: [red] }), red, 1, 4, false);
+    expect(html).toContain("Add to cart");
+    expect(html).toContain("Buy Now");
   });
 });

@@ -111,6 +111,11 @@ export function maxQtyForLine(
   return maxQtyFor({ available: inStock, backorderable: stock?.backorderable ?? false });
 }
 
+export function headroomFor(shelf: number | null, inCart: number): number | null {
+  if (shelf === null) return null;
+  return Math.max(0, shelf - inCart);
+}
+
 /** A shelf at or under this is worth naming on a row, whatever the basket holds.
  *  A private constant rather than a setting: it is the storefront's copy rule, and
  *  the shop that wants a different threshold changes this file. */
