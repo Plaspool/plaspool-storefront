@@ -1,4 +1,4 @@
-import { AnnouncementBar } from "@plaspool/shop";
+import { AnnouncementBar, AnnouncementPopup } from "@plaspool/shop";
 import { Footer, Nav } from "@plaspool/web";
 
 /**
@@ -37,6 +37,15 @@ export default function SiteLayout({
   return (
     <>
       <AnnouncementBar />
+      {/* The marketing site needs the campaign too — the educator offer is
+          aimed at signed-in shoppers wherever they are, and `/` is where most of
+          them arrive. `(site)` and `(shop)` are sibling route groups, so no
+          route renders both layouts and the popup cannot mount twice on one
+          page; that is the same one-nav-one-footer invariant this file's header
+          already defends. Unlike the bar above it, this is a client component
+          that renders nothing until its own cookie-aware read resolves, so it
+          adds no fetch to any `(site)` route's server render. */}
+      <AnnouncementPopup />
       <Nav />
       {/* tabIndex={-1}: programmatically focusable as the skip link's jump
           target, without joining the normal Tab order. */}

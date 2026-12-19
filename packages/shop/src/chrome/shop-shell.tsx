@@ -5,6 +5,7 @@ import { readCurrencyConfig } from "../data/currency-config";
 import { CartProvider } from "../cart/cart-context";
 import { CartDrawer } from "../cart/cart-drawer";
 import { AnnouncementBar } from "./announcement-bar";
+import { AnnouncementPopup } from "./announcement-popup";
 import { ShopFooter } from "./shop-footer";
 import { ShopNav } from "./shop-nav";
 import { StoreMaintenance } from "./store-maintenance";
@@ -121,6 +122,11 @@ export async function ShopShell({ children }: ShopShellProps) {
         <ShopFooter />
       </div>
       <CartDrawer />
+      {/* Beside the drawer rather than inside the shell's flow: both are
+          fixed-position layers, and putting one in the column would make it a
+          flex item that reserves height the page does not want. It reads no cart,
+          so being inside `CartProvider` is incidental rather than required. */}
+      <AnnouncementPopup />
     </CartProvider>
   );
 }
