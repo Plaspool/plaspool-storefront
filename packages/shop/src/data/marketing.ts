@@ -4,10 +4,19 @@ import { formatNaira } from "./money";
 /**
  * The marketing client — banners and the rewards programme.
  *
- * Two endpoints, both public reads, both already live:
+ * THREE ENDPOINTS. Two are public reads and both are already live:
  *
  *   GET /api/public/marketing/banners?placement=top_bar|popup|section
  *   GET /api/public/marketing/rewards
+ *
+ * THE THIRD IS NOT FETCHED HERE. `GET /api/marketing/me/banners` answers with
+ * THIS FILE'S `PublicBanner`, narrowed to what one signed-in shopper may see, and
+ * the client for it lives in `my-banners.ts` — deliberately, not as a split for
+ * tidiness. That read varies by cookie, so it belongs on `no-store` rather than
+ * behind `getJson`'s `next: { revalidate }`; and this module is imported by
+ * server components, so the popup's client component takes the TYPE from here and
+ * never the fetch. `points-api.ts` argues the prefix choice; `my-banners.ts` is
+ * that file's shape.
  *
  * ═══════════════════════════════════════════════════════════════════════════
  * EVERY WORD OF THE PROGRAMME COMES FROM THE API, AND THAT IS A RULE RATHER
@@ -24,9 +33,10 @@ import { formatNaira } from "./money";
  * programme is absent, the section renders nothing.
  * ═══════════════════════════════════════════════════════════════════════════
  *
- * NEITHER READ THROWS. The same rule the catalogue and reviews clients follow: a
- * marketing service having a bad day must not take a shop page down with it. A
- * missing banner is an absent line; a missing programme is an absent section.
+ * NEITHER READ IN THIS FILE THROWS. The same rule the catalogue and reviews
+ * clients follow: a marketing service having a bad day must not take a shop page
+ * down with it. A missing banner is an absent line; a missing programme is an
+ * absent section.
  */
 
 /** Where a banner is meant to appear. The API's own vocabulary. */
@@ -49,6 +59,16 @@ export interface PublicBanner {
   placement: BannerPlacement;
   /** Higher wins where a placement can only show one. */
   priority: number;
+  /**
+   * `/api/public/images/<id>` as the API sent it, or null.
+   *
+   * NOT a render-ready `src`. Every other picture in this package goes through
+   * `data/api.ts#imageUrl` at render time to become the same-origin proxy, and
+   * this field keeps that convention rather than pre-resolving on one route and
+   * not the other. Only the popup uses it; the bar and the section band have no
+   * slot for an image.
+   */
+  imageUrl: string | null;
 }
 
 /**
