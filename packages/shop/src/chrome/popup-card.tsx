@@ -74,6 +74,7 @@ export function PopupCard({
         <div
           className={cn(
             "relative overflow-hidden rounded-lg bg-brand-soft",
+            src !== null && !imageFailed && "max-sm:aspect-[16/9]",
             imageFailed && "min-h-24",
           )}
         >
@@ -91,7 +92,18 @@ export function PopupCard({
               collapses to nothing and `overflow-hidden` clips even that. Hence the
               floor — `min-h-24` clears the `h-8` mark and its `top-3` offset, so the
               fallback reads as a brand panel rather than as a seam. Applied only on
-              failure: a working image must keep deciding its own height. */}
+              failure: a working image must keep deciding its own height.
+
+              AND IT IS FLATTENED TO 16/9 BELOW `sm` rather than left at the 3:4 the
+              artwork is authored at, because a sheet has a height budget: 3:4 at the
+              sheet's ~358px inner width is ~477px of picture, which pushes the one
+              button the campaign exists for below the fold INSIDE a scrolling panel.
+              The same flattening is what `marketing.css`'s `.bnrpreview__stage--phone
+              .bnrpreview__figure` does, and that is the point of doing it identically
+              here: `object-cover` shows the marketer the exact centre band a phone
+              shopper will get, so what is approved in the preview is what ships. The
+              aspect is dropped on failure — a 16/9 band of empty `--brand-soft` reads
+              as a hole, where the 96px panel reads as a plate. */}
           {!imageFailed && (
             /* A PLAIN `<img>`, for the reason `product-photo.tsx:92-99` gives at
                length: `next.config.ts` sets `images.unoptimized: true` because
