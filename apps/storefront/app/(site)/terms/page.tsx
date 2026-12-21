@@ -1,3 +1,4 @@
+import { getRewardsProgram } from "@plaspool/shop";
 import { Container, Prose, Section } from "@plaspool/ui";
 import type { Metadata } from "next";
 
@@ -8,7 +9,13 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
 };
 
-export default function Page() {
+/**
+ * The returns section describes a programme that can be paused from the admin,
+ * so it reads `getRewardsProgram()` rather than promising the scheme statically.
+ */
+export default async function Page() {
+  const program = await getRewardsProgram();
+
   return (
     <Section>
       <Container>
@@ -67,13 +74,37 @@ export default function Page() {
             cases individually.
           </p>
           <p>
+            {program ? (
+              <>
+                <strong>Returning unopened stock</strong> is handled through the{" "}
+                <strong>{program.name}</strong> programme, and only while that
+                programme is running. We may pause or close it at any time; while
+                it is paused this site stops accepting return pickups, and no new
+                points are earned. A pause does not affect an order already
+                placed or a return already accepted, and it does not change the
+                damaged and faulty goods terms above.
+              </>
+            ) : (
+              <>
+                <strong>Returning unopened stock</strong> is not available at the
+                moment: we are not running a returns programme right now, and this
+                site is not taking pickup requests. We will say so here when that
+                changes. Any return already accepted is still honoured, and the
+                damaged and faulty goods terms above are unaffected.
+              </>
+            )}
+          </p>
+          <p>
             <strong>To be confirmed:</strong> the return window for unopened stock,
             whether a restocking fee applies and at what rate, and who pays return
             postage, are commercial terms that have not yet been set. We are not
             stating a figure here rather than state one we have not agreed. Until this
             section is completed, contact us and we will deal with your request
-            individually and in good faith. Nothing in this section limits your rights
-            under Nigerian consumer protection law.
+            individually and in good faith.
+          </p>
+          <p>
+            Nothing in this section limits your rights under Nigerian consumer
+            protection law.
           </p>
 
           <h2>Product information and tolerances</h2>
