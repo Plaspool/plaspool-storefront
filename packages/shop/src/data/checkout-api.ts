@@ -478,9 +478,7 @@ async function request<T>(
 }
 
 /** The cart's live revision and the code it holds, read fresh — never tracked
- *  locally. See the file header on why. Answers `null` when there is no cart to
- *  read. `discountCode` is `null` when the basket has none, and when an admin
- *  that predates the field sends nothing at all. */
+ *  locally. See the file header on why. Answers `null` when there is no cart to read. */
 export async function currentCartRevision(): Promise<{
   cartId: string;
   revision: number;
