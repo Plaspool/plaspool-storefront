@@ -1,6 +1,6 @@
 "use client";
 
-import { ThumbsDown, ThumbsUp } from "lucide-react";
+import { Loader2, ThumbsDown, ThumbsUp } from "lucide-react";
 import { cn } from "@plaspool/ui";
 
 import { Link } from "../components/link";
@@ -83,7 +83,10 @@ export function ReviewReactions({
   className,
 }: ReviewReactionsProps) {
   return (
-    <div className={cn("flex flex-wrap items-center gap-1", className)}>
+    <div
+      aria-busy={action === "allowed" && pending ? true : undefined}
+      className={cn("flex flex-wrap items-center gap-1", className)}
+    >
       {action === "allowed" ? (
         <>
           <button
@@ -115,6 +118,16 @@ export function ReviewReactions({
           >
             <ThumbsDown aria-hidden="true" className="h-4 w-4" />
           </button>
+
+          {/* THE WRITE'S ANSWER. Disabling says "locked"; this says the vote is
+              travelling, in the same spinner-plus-status shape the cart writes
+              use. A tally is not an error, so it is a `status`, not an `alert`. */}
+          {pending && (
+            <span className="inline-flex items-center gap-1.5 px-2 py-1 text-xs text-muted-foreground">
+              <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+              <span role="status">Sending vote…</span>
+            </span>
+          )}
         </>
       ) : (
         <>

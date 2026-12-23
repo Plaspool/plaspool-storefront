@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 
 import { Button, cn } from "@plaspool/ui";
 
@@ -64,7 +65,11 @@ export function CurrencySwitcher({ config, className }: CurrencySwitcherProps) {
   const active = currencyFromPathname(pathname) ?? config.default;
 
   const [prompt, setPrompt] = React.useState<Prompt>(null);
-  const [busy, setBusy] = React.useState(false);
+  /* WHICH currency was asked for, not just that one is in flight: the chip the
+     shopper pressed is the one that earns the spinner, and the pair stays
+     locked until the cart call and the navigation are done. */
+  const [pendingCode, setPendingCode] = React.useState<CurrencyCode | null>(null);
+  const busy = pendingCode !== null;
 
   /* ═══ THE COOKIE IS RECONCILED TO THE PAGE, NOT THE OTHER WAY ROUND ═══
      A shopper who lands on `/usd/store` from a shared link has chosen dollars
@@ -83,7 +88,12 @@ export function CurrencySwitcher({ config, className }: CurrencySwitcherProps) {
 
   async function choose(code: CurrencyCode, replace = false) {
     if (code === active || busy) return;
-    setBusy(true);
+    setPendingCode(code);
+    /* The spinner holds until the page actually moves — a successful switch ends
+       in a navigation, so clearing it there would only flash. Every path that
+       KEEPS the shopper on this page (the locked-basket refusal, a throw)
+       releases it, because the wait is over there. */
+    let navigating = false;
     try {
       /* ═══ THE COOKIE IS WRITTEN BEFORE THE NAVIGATION, ALWAYS ═══
          Even if the cart call below refuses. The preference is what to QUOTE,
@@ -110,9 +120,10 @@ export function CurrencySwitcher({ config, className }: CurrencySwitcherProps) {
          a bad minute would be the wrong trade. The cart keeps whatever
          currency it already had, which is the server's call to make. */
       setPrompt(null);
+      navigating = true;
       router.push(destinationFor(code));
     } finally {
-      setBusy(false);
+      if (!navigating) setPendingCode(null);
     }
   }
 
@@ -126,33 +137,16 @@ export function CurrencySwitcher({ config, className }: CurrencySwitcherProps) {
         aria-label="Currency"
         className={cn("flex items-center rounded-md border border-brand-line", className)}
       >
-        {config.currencies.map((code) => {
-          const selected = code === active;
-          return (
-            <button
-              key={code}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              disabled={busy}
-              onClick={() => void choose(code)}
-              className={cn(
-                "px-2 py-1 font-mono text-xs tabular-nums transition-colors first:rounded-l-[5px] last:rounded-r-[5px]",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-                "disabled:opacity-60 motion-reduce:transition-none",
-                selected
-                  ? "bg-brand text-brand-ink"
-                  : "text-muted-foreground hover:bg-brand-soft hover:text-brand",
-              )}
-            >
-              {/* The symbol AND the code. The symbol alone is the thing a
-                  shopper scans for; the code is what disambiguates it, and
-                  `$` is not unique to one currency in the world even if it is
-                  in this shop. */}
-              <span aria-hidden="true">{symbolFor(code)}</span> {code}
-            </button>
-          );
-        })}
+        {config.currencies.map((code) => (
+          <CurrencyOption
+            key={code}
+            code={code}
+            selected={code === active}
+            pending={pendingCode === code}
+            disabled={busy}
+            onSelect={() => void choose(code)}
+          />
+        ))}
       </div>
 
       {prompt && (
@@ -164,6 +158,68 @@ export function CurrencySwitcher({ config, className }: CurrencySwitcherProps) {
         />
       )}
     </>
+  );
+}
+
+/**
+ * One chip of the pair. Extracted and exported so the pending half is testable
+ * through `renderToStaticMarkup`, which cannot flip the switcher's own state —
+ * same arrangement as `CART_GRID` in `cart-page.tsx`.
+ *
+ * WHILE THIS ONE IS IN FLIGHT it shows the spinner in place of the symbol and
+ * a spoken status: the dimming of the pair already says "locked", and this says
+ * which one was asked for and that the answer is on its way.
+ */
+export function CurrencyOption({
+  code,
+  selected,
+  pending = false,
+  disabled = false,
+  onSelect,
+}: {
+  code: CurrencyCode;
+  selected: boolean;
+  pending?: boolean;
+  disabled?: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      aria-busy={pending || undefined}
+      disabled={disabled}
+      onClick={onSelect}
+      className={cn(
+        "px-2 py-1 font-mono text-xs tabular-nums transition-colors first:rounded-l-[5px] last:rounded-r-[5px]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+        "disabled:opacity-60 motion-reduce:transition-none",
+        selected
+          ? "bg-brand text-brand-ink"
+          : "text-muted-foreground hover:bg-brand-soft hover:text-brand",
+      )}
+    >
+      {/* The symbol AND the code. The symbol alone is the thing a
+          shopper scans for; the code is what disambiguates it, and
+          `$` is not unique to one currency in the world even if it is
+          in this shop. The spinner stands in the symbol's place while
+          this currency is the one being switched to. */}
+      {pending ? (
+        <Loader2
+          aria-hidden="true"
+          className="mr-1 inline h-3 w-3 animate-spin motion-reduce:animate-none"
+        />
+      ) : (
+        <span aria-hidden="true">{symbolFor(code)}</span>
+      )}{" "}
+      {code}
+      {pending && (
+        <span role="status" className="sr-only">
+          Switching to {code}
+        </span>
+      )}
+    </button>
   );
 }
 

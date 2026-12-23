@@ -4,12 +4,13 @@ import { useMemo } from "react";
 import { Link } from "../components/link";
 import { useSearchParams } from "next/navigation";
 import { SearchX } from "lucide-react";
-import { Button } from "@plaspool/ui";
+import { Button, cn } from "@plaspool/ui";
 
 import type { Product } from "../data/types";
 import { ProductGrid } from "../components/product-grid";
 import { EmptyState } from "../components/empty-state";
 import { applyFilters, parseFilters } from "./filter-state";
+import { useListingPending } from "./listing-pending";
 
 /**
  * The grid, filtered where it is CHEAP to filter (#9).
@@ -56,6 +57,10 @@ export function FilteredGrid({
   emptyState?: React.ReactNode;
 }) {
   const searchParams = useSearchParams();
+  /* A filter, sort or search write is a URL navigation, and the grid follows it
+     on commit. Until then the page shows the previous answer — so the grid says
+     so, rather than leaving the click looking ignored. */
+  const navPending = useListingPending();
 
   const { products, filtered } = useMemo(() => {
     const filters = parseFilters(Object.fromEntries(searchParams.entries()));
@@ -68,7 +73,18 @@ export function FilteredGrid({
   if (base.length === 0) return <>{emptyState}</>;
 
   return (
-    <>
+    <div
+      aria-busy={navPending || undefined}
+      className={cn(
+        "transition-opacity motion-reduce:transition-none",
+        navPending && "opacity-60",
+      )}
+    >
+      {navPending && (
+        <span role="status" className="sr-only">
+          Updating results…
+        </span>
+      )}
       {/* Only when a filter changed the answer: the header's static count
           keeps naming the category's size. */}
       {filtered && (
@@ -92,6 +108,6 @@ export function FilteredGrid({
           />
         }
       />
-    </>
+    </div>
   );
 }

@@ -1,4 +1,6 @@
-import { Link } from "./link";
+"use client";
+
+import { Link, useLinkStatus } from "./link";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@plaspool/ui";
 
@@ -18,6 +20,28 @@ export interface BreadcrumbItem {
 export interface BreadcrumbProps {
   trail: BreadcrumbItem[];
   className?: string;
+}
+
+function BreadcrumbLinkLabel({ label }: { label: string }) {
+  const { pending } = useLinkStatus();
+
+  return (
+    <span aria-busy={pending || undefined} className="inline-flex min-w-0 items-center">
+      <span
+        className={cn(
+          "truncate",
+          pending && "animate-pulse rounded-sm bg-muted text-transparent motion-reduce:animate-none",
+        )}
+      >
+        {label}
+      </span>
+      {pending && (
+        <span role="status" className="sr-only">
+          Loading {label}
+        </span>
+      )}
+    </span>
+  );
 }
 
 export function Breadcrumb({ trail, className }: BreadcrumbProps) {
@@ -51,7 +75,7 @@ export function Breadcrumb({ trail, className }: BreadcrumbProps) {
                   href={item.href}
                   className="min-w-0 truncate rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
-                  {item.label}
+                  <BreadcrumbLinkLabel label={item.label} />
                 </Link>
               )}
             </li>

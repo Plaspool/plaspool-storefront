@@ -65,6 +65,7 @@ export async function ShopShell({ children }: ShopShellProps) {
     readCurrencyConfig(),
   ]);
   const products = catalogue.products;
+  const productCategories = Object.fromEntries(products.map((product) => [product.slug, product.categorySlug]));
   const catalog = products.map((product) => ({
     slug: product.slug,
     name: product.name,
@@ -113,7 +114,7 @@ export async function ShopShell({ children }: ShopShellProps) {
       */}
       <div className="flex min-h-screen flex-col has-[[data-cta-bar]]:pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         <AnnouncementBar />
-        <ShopNav categories={categories} currencyConfig={currencyConfig} />
+        <ShopNav categories={categories} productCategories={productCategories} currencyConfig={currencyConfig} />
         {/* id/tabIndex: the root layout's skip link jumps here. Each route
             group owns its own <main>, so the shop supplies this one. */}
         <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
