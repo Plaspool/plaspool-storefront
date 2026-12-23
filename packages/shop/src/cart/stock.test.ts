@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_LINE_QTY, maxQtyFor, maxQtyForLine, stockOf, stockUrgency } from "./stock";
+import { MAX_LINE_QTY, headroomFor, maxQtyFor, maxQtyForLine, stockOf, stockUrgency } from "./stock";
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -96,6 +96,24 @@ describe("stockOf", () => {
 
   it("answers null for a pair that is not for sale", () => {
     expect(stockOf(entry, "black", "5kg")).toBeNull();
+  });
+});
+
+describe("headroomFor", () => {
+  it("leaves what the basket has not already taken", () => {
+    expect(headroomFor(4, 3)).toBe(1);
+  });
+
+  it("is zero once the basket holds the whole shelf", () => {
+    expect(headroomFor(4, 4)).toBe(0);
+  });
+
+  it("never goes negative when the shelf shrank under the basket", () => {
+    expect(headroomFor(2, 4)).toBe(0);
+  });
+
+  it("stays null for a variant nothing counts", () => {
+    expect(headroomFor(null, 4)).toBeNull();
   });
 });
 

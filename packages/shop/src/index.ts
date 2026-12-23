@@ -62,6 +62,11 @@ export * from "./cart/add-to-cart";
 // shell that composes them around the cart. Tasks 8 and 9 mount their pages
 // inside `ShopShell`.
 export * from "./chrome/announcement-bar";
+// The campaign popup. Mounted by both shells — `(shop)` through `ShopShell` and
+// `(site)` through its own layout — because the two are sibling route groups and
+// neither composes the other. See the header on `chrome/announcement-popup.tsx`
+// for why it renders nothing until a cookie-aware read comes back.
+export * from "./chrome/announcement-popup";
 export * from "./chrome/shop-nav";
 export * from "./chrome/shop-footer";
 export * from "./chrome/shop-shell";
