@@ -2094,13 +2094,19 @@ export function CheckoutFlow() {
                       {formatNaira(majorUnits(totals.shipping?.amount ?? totals.shippingTotal))}
                     </span>
                   </div>
-                  {totals.shippingWaived && totals.shippingWaived.amount < 0 && (
+                  {totals.shipping && totals.shippingWaived && totals.shippingWaived.amount < 0 && (
                     <div className="flex items-start justify-between gap-3 py-1">
                       <span className="min-w-0 break-words text-sm text-muted-foreground">
                         {totals.discount?.label ?? "Free delivery"}
                       </span>
+                      {/* Rounded off these two figures rather than off
+                          `shippingWaived`, so this row always cancels the quote
+                          above it: `majorUnits` rounds each amount on its own,
+                          and 1,000.50 and -1,000.50 become 1,001 and -1,000. */}
                       <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
-                        {formatNaira(majorUnits(totals.shippingWaived))}
+                        {formatNaira(
+                          majorUnits(totals.shippingTotal) - majorUnits(totals.shipping.amount),
+                        )}
                       </span>
                     </div>
                   )}
