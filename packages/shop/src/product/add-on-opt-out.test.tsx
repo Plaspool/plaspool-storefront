@@ -42,21 +42,22 @@ function offer(over: Partial<AddOnOffer> = {}): AddOnOffer {
 const noop = () => {};
 
 describe("the buy box's opt-out control", () => {
-  it("offers the saving, and prints the operator's title verbatim", () => {
+  it("labels the checkbox with only the operator's title", () => {
     const html = renderToStaticMarkup(
       <AddOnOptOut offer={offer()} checked={false} onChange={noop} />,
     );
-    expect(html).toContain("Crate padding");
-    expect(html).toContain("save ₦2,000");
+    expect(html).toContain("Leave out Crate padding");
+    expect(html).not.toContain("save ₦2,000");
   });
 
-  it("shows the arithmetic behind a per-item saving", () => {
+  it("omits the per-item arithmetic subtext", () => {
     /* `units` and `unitAmount` are on the wire so the client never counts the
        cart itself — "₦500 each × 4" is the server's own sum read back. */
     const html = renderToStaticMarkup(
       <AddOnOptOut offer={offer()} checked={false} onChange={noop} />,
     );
-    expect(html).toContain("₦500 each × 4");
+    expect(html).not.toContain("₦500 each × 4");
+    expect(html).not.toContain("Already in the price");
   });
 
   it("never prices an unanswered opt-out as a charge", () => {
@@ -69,21 +70,23 @@ describe("the buy box's opt-out control", () => {
     expect(html).not.toMatch(/>\s*₦500\s*</);
   });
 
-  it("quotes the saving from unitAmount × units, not from amount", () => {
+  it("keeps a payable opt-out available without displaying its saving", () => {
     /* `amount` is 0 until the shopper declines, so a control that read it
        would offer "save ₦0" and be a tap that does nothing. */
     const html = renderToStaticMarkup(
       <AddOnOptOut offer={offer()} checked={false} onChange={noop} />,
     );
-    expect(html).toContain("₦2,000");
+    expect(html).toContain('type="checkbox"');
+    expect(html).not.toContain("₦2,000");
   });
 
-  it("scales with the quantity the endpoint was asked about", () => {
+  it("keeps the label concise when the quantity changes", () => {
     const html = renderToStaticMarkup(
       <AddOnOptOut offer={offer({ units: 2 })} checked={false} onChange={noop} />,
     );
-    expect(html).toContain("save ₦1,000");
-    expect(html).toContain("₦500 each × 2");
+    expect(html).toContain("Leave out Crate padding");
+    expect(html).not.toContain("save ₦1,000");
+    expect(html).not.toContain("₦500 each × 2");
   });
 
   it("draws nothing when there is no saving to offer", () => {
@@ -100,14 +103,15 @@ describe("the buy box's opt-out control", () => {
     ).toBe("");
   });
 
-  it("reflects the shopper's tick, and is describable to a screen reader", () => {
+  it("reflects the shopper's tick and retains its accessible label", () => {
     const html = renderToStaticMarkup(
       <AddOnOptOut offer={offer()} checked onChange={noop} id="opt" />,
     );
     expect(html).toContain("checked");
     expect(html).toContain('for="opt"');
-    expect(html).toContain('aria-describedby="opt-detail"');
-    expect(html).toContain('id="opt-detail"');
+    expect(html).toContain('id="opt"');
+    expect(html).not.toContain("aria-describedby");
+    expect(html).not.toContain('id="opt-detail"');
   });
 
   it("cannot be pressed into a race while the choice is being written", () => {
@@ -117,7 +121,7 @@ describe("the buy box's opt-out control", () => {
     expect(html).toContain("disabled");
   });
 
-  it("renders the operator's description when there is one, and nothing when there is not", () => {
+  it("omits the packaging description", () => {
     const withText = renderToStaticMarkup(
       <AddOnOptOut
         offer={offer({ description: "Corrugated, recycled." })}
@@ -125,7 +129,7 @@ describe("the buy box's opt-out control", () => {
         onChange={noop}
       />,
     );
-    expect(withText).toContain("Corrugated, recycled.");
+    expect(withText).not.toContain("Corrugated, recycled.");
   });
 
   it("still works for an offer that predates per-item pricing", () => {
@@ -145,7 +149,8 @@ describe("the buy box's opt-out control", () => {
     const html = renderToStaticMarkup(
       <AddOnOptOut offer={bare} checked onChange={noop} />,
     );
-    expect(html).toContain("save ₦1,500");
+    expect(html).toContain("Leave out Gift wrap");
+    expect(html).not.toContain("save ₦1,500");
     expect(html).not.toContain("each ×");
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import { Link } from "../components/link";
 import { Menu, Search, ShoppingCart, User } from "lucide-react";
 import {
@@ -25,6 +26,7 @@ import { CurrencySwitcher } from "./currency-switcher";
 import { isSwitchable, type CurrencyConfig } from "../data/currency-config";
 import { MobileAccountLinks } from "../account/mobile-account-links";
 import type { Category } from "../data/types";
+import { canonicalPath } from "../data/currency-routing";
 
 /**
  * The shop's own nav — not the marketing header with a cart bolted on. It
@@ -79,7 +81,7 @@ function SearchForm({
         id={id}
         type="search"
         name="q"
-        placeholder="Search filament"
+        placeholder="Search products"
         aria-label="Search products"
         autoFocus={autoFocus}
         className="min-w-0 flex-1"
@@ -141,7 +143,7 @@ function MobileMenu({
           variant="ghost"
           size="icon"
           aria-label="Menu"
-          className="md:hidden focus-visible:ring-brand focus-visible:ring-offset-background"
+          className="focus-visible:ring-brand focus-visible:ring-offset-background"
         >
           <Menu aria-hidden="true" className="h-5 w-5" />
         </Button>
@@ -213,6 +215,7 @@ function MobileMenu({
  */
 export interface ShopNavProps {
   categories: Category[];
+  productCategories?: Record<string, string>;
   /* Fetched by `ShopShell` on the server, for the reason the comment above
      gives for the categories. `CurrencySwitcher` renders nothing at all when
      this lists a single currency, which is every deploy until an operator
@@ -220,8 +223,15 @@ export interface ShopNavProps {
   currencyConfig: CurrencyConfig;
 }
 
-export function ShopNav({ categories, currencyConfig }: ShopNavProps) {
+export function ShopNav({ categories, currencyConfig, productCategories }: ShopNavProps) {
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
+  const pathname = usePathname();
+  const path = canonicalPath(pathname ?? "");
+  const productSlug = path.match(/^\/store\/products\/([^/]+)\/?$/)?.[1];
+  const categorySlug = productSlug
+    ? productCategories?.[productSlug]
+    : path.match(/^\/store\/([^/]+)\/?$/)?.[1];
+  const activeCategory = categories.find((category) => category.slug === categorySlug);
 
   return (
     <header data-print-hide className="sticky top-0 z-40 border-b border-brand-line bg-background/95 backdrop-blur">
@@ -237,21 +247,17 @@ export function ShopNav({ categories, currencyConfig }: ShopNavProps) {
             <BrandLogo variant="lockup" tone="light" className="h-6 w-auto md:h-7 lg:h-8" />
           </Link>
 
-          <nav aria-label="Shop categories" className="hidden md:block">
-            <ul className="flex items-center gap-3 lg:gap-6">
-              {categories.map((category) => (
-                <li key={category.slug} className="whitespace-nowrap">
-                  <CategoryLink category={category} />
+          {activeCategory && (
+            <nav aria-label="Shop categories" className="hidden md:block">
+              <ul>
+                <li className="whitespace-nowrap">
+                  <CategoryLink category={activeCategory} />
                 </li>
-              ))}
-            </ul>
-          </nav>
+              </ul>
+            </nav>
+          )}
         </div>
 
-        {/* Between `md` and `xl` the six category names already fill the row,
-            so the full search input and the account label wait for `xl`; a
-            compact icon toggle covers search below that, the same as it
-            does on mobile. */}
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <SearchForm id="shop-search-desktop" className="hidden xl:flex xl:w-64" />
 

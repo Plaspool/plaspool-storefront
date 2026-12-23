@@ -1,6 +1,6 @@
 "use client";
 
-import NextLink from "next/link";
+import NextLink, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps } from "react";
 
@@ -106,3 +106,5 @@ export function Link({ href, ...props }: ComponentProps<typeof NextLink>) {
     typeof href === "string" ? currencyHref(href, currencyFromPathname(pathname)) : href;
   return <NextLink prefetch={false} href={next} {...props} />;
 }
+
+export { useLinkStatus };

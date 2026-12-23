@@ -1,11 +1,13 @@
 "use client";
 
-import { AlertTriangle, Check, ShoppingCart } from "lucide-react";
+import { AlertTriangle, Check, LoaderCircle, ShoppingCart } from "lucide-react";
 import { cn } from "@plaspool/ui";
 
 import type { Product } from "../data/types";
 import { cheapestSize, firstInStockColour } from "../data/money";
 import { useAddFeedback } from "../cart/use-add-feedback";
+import { useCart } from "../cart/cart-context";
+import { lineKey } from "../cart/line-key";
 import { boxQuickAddSize, isMysteryBox } from "../data/mystery-box";
 import { useBoxAvailability } from "./use-box-availability";
 
@@ -40,8 +42,11 @@ export function CardAddButton({ product }: { product: Product }) {
   const soldOut = isBox ? boxSize === null : !colour.inStock;
   const line = { productSlug: product.slug, colourId: colour.id, sizeId: size.id };
   const feedback = feedbackFor(line);
+  const cart = useCart();
+  const loading = !soldOut && cart.pending && cart.pendingKey === lineKey(line);
 
   function handleClick() {
+    if (soldOut || cart.pending) return;
     add(line, 1);
   }
 
@@ -53,7 +58,8 @@ export function CardAddButton({ product }: { product: Product }) {
       <button
         type="button"
         onClick={handleClick}
-        disabled={soldOut}
+        disabled={soldOut || cart.pending}
+        aria-busy={loading}
         aria-label={soldOut ? `${label} — out of stock` : label}
         /* ═══ SURFACE PIN — EXCUSED FROM THE FLAG, ON PURPOSE ═══════════════
            Owner decision: "for now leave the add to cart and buy now buttons
@@ -83,10 +89,12 @@ export function CardAddButton({ product }: { product: Product }) {
              focus, so it is reachable by keyboard and not just by mouse.
              `opacity` rather than `hidden`, because a focusable control that
              is `display:none` is not focusable at all. */
-          "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100",
+          loading ? "opacity-100" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100",
         )}
       >
-        {feedback === "added" ? (
+        {loading ? (
+          <LoaderCircle aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
+        ) : feedback === "added" ? (
           <Check aria-hidden="true" className="h-4 w-4" />
         ) : feedback === "failed" ? (
           <AlertTriangle aria-hidden="true" className="h-4 w-4" />
@@ -104,11 +112,13 @@ export function CardAddButton({ product }: { product: Product }) {
         </span>
       </button>
       <span role="status" aria-live="polite" className="sr-only">
-        {feedback === "added"
-          ? `${product.name} added to cart`
-          : feedback === "failed"
-            ? `Couldn't add ${product.name} to cart`
-            : ""}
+        {loading
+          ? "Adding to cart"
+          : feedback === "added"
+            ? `${product.name} added to cart`
+            : feedback === "failed"
+              ? `Couldn't add ${product.name} to cart`
+              : ""}
       </span>
     </>
   );

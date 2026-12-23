@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Truck } from "lucide-react";
+import { LoaderCircle, Truck } from "lucide-react";
 import { Button, cn } from "@plaspool/ui";
 
 import type { Colour, Product, SizeOption } from "../data/types";
@@ -24,6 +24,7 @@ import type { BoxCue } from "../data/mystery-box";
 import { AddToCartButton } from "../cart/add-to-cart";
 import type { CartLineKey } from "../cart/types";
 import { useCart } from "../cart/cart-context";
+import { lineKey } from "../cart/line-key";
 import { StockNotice } from "../cart/stock-notice";
 
 /**
@@ -60,38 +61,49 @@ export function BuyNowButton({
   className?: string;
 }) {
   const cart = useCart();
+  const loading = !disabled && cart.pending && cart.pendingKey === lineKey(line);
 
   return (
-    <Button
-      type="button"
-      variant="outline"
-      disabled={disabled}
-      aria-label={disabled ? "Out of stock" : undefined}
-      /* ═══ SURFACE PIN — EXCUSED FROM THE FLAG, ON PURPOSE ═══════════════
-         Owner decision: "for now leave the add to cart and buy now buttons
-         they are okay". Delete this one prop and the button rejoins
-         `DEFAULT_BUTTON_SURFACE`. Matched to `AddToCartButton`, which carries
-         the same pin — the pair reads as one control and must stay that way. */
-      surface="neo"
-      onClick={() => {
-        cart.add(line, qty);
-        cart.open();
-      }}
-      className={cn(
-        // Matched to AddToCartButton so the pair reads as one control: same
-        // height, same label size, same stroke and press. The fill stays
-        // white — it is the secondary of the two, and #10 kept its colour.
-        // `variant="outline"` resolves to the `default` tone, whose `neo` row
-        // IS that white fill and 2px foreground stroke, so nothing is written
-        // out here any more.
-        "h-12 px-5 text-base",
-        className,
-      )}
-    >
-      {/* A disabled control that still says "Buy Now" looks broken — that
-          was the live complaint. The label has to carry the reason. */}
-      {disabled ? "Out of stock" : "Buy Now"}
-    </Button>
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={disabled || cart.pending}
+        aria-busy={loading}
+        aria-label={disabled ? "Out of stock" : undefined}
+        /* ═══ SURFACE PIN — EXCUSED FROM THE FLAG, ON PURPOSE ═══════════════
+           Owner decision: "for now leave the add to cart and buy now buttons
+           they are okay". Delete this one prop and the button rejoins
+           `DEFAULT_BUTTON_SURFACE`. Matched to `AddToCartButton`, which carries
+           the same pin — the pair reads as one control and must stay that way. */
+        surface="neo"
+        onClick={() => {
+          if (disabled || cart.pending) return;
+          void cart.add(line, qty);
+          cart.open();
+        }}
+        className={cn(
+          // Matched to AddToCartButton so the pair reads as one control: same
+          // height, same label size, same stroke and press. The fill stays
+          // white — it is the secondary of the two, and #10 kept its colour.
+          // `variant="outline"` resolves to the `default` tone, whose `neo` row
+          // IS that white fill and 2px foreground stroke, so nothing is written
+          // out here any more.
+          "h-12 px-5 text-base",
+          className,
+        )}
+      >
+        {/* A disabled control that still says "Buy Now" looks broken — that
+            was the live complaint. The label has to carry the reason. */}
+        {loading ? (
+          <LoaderCircle aria-hidden="true" className="mr-2 h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
+        ) : null}
+        {disabled ? "Out of stock" : "Buy Now"}
+      </Button>
+      <span role="status" aria-live="polite" className="sr-only">
+        {loading ? "Adding to cart" : ""}
+      </span>
+    </>
   );
 }
 

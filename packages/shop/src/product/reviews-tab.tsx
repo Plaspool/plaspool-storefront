@@ -288,6 +288,7 @@ export function ReviewsTab({
   }, [shown, viewer.kind]);
 
   const action = reviewActionFor(viewer.kind, viewer.eligible, productSlug);
+  const gate = reviewGateFor(viewer.kind, viewer.eligible, productSlug);
 
   async function vote(reviewId: string, kind: ReactionKind | null) {
     if (voting) return;
@@ -340,14 +341,16 @@ export function ReviewsTab({
           the list is where every threaded comment UI puts it, and it is outside
           the branch below so it renders in both states rather than only when
           there is already something to read. */}
-      <div className="mb-8 border-b border-brand-line pb-8">
-        <ReviewFormGate
-          gate={reviewGateFor(viewer.kind, viewer.eligible, productSlug)}
-          productSlug={productSlug}
-          productName={productName}
-          signInHref={signIn}
-        />
-      </div>
+      {(gate === "form" || gate === "reviewed") && (
+        <div className="mb-8 border-b border-brand-line pb-8">
+          <ReviewFormGate
+            gate={gate}
+            productSlug={productSlug}
+            productName={productName}
+            signInHref={signIn}
+          />
+        </div>
+      )}
 
       {aggregate.count === 0 ? (
         <EmptyState
