@@ -1,0 +1,61 @@
+name: Deploy to Cloudflare
+
+on:
+  push:
+    branches: [develop, master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy storefront -> ${{ github.ref_name == 'master' && 'production' || 'staging' }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'master' && 'production' || 'staging' }}
+    env:
+      DEPLOY_ENV: ${{ github.ref_name == 'master' && 'production' || 'staging' }}
+      NEXT_PUBLIC_PLASPOOL_TARGET: ${{ github.ref_name == 'master' && 'production' || 'development' }}
+    steps:
+      - name: Enforce deploy branch
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_NAME}" != "master" ] && [ "${GITHUB_REF_NAME}" != "develop" ]; then
+            echo "Deploy only runs from master (production) or develop (staging). Got: ${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build storefront
+        working-directory: apps/storefront
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$DEPLOY_ENV" = "staging" ]; then
+            npx opennextjs-cloudflare build --env dev
+          else
+            npx opennextjs-cloudflare build
+          fi
+
+      - name: Deploy Worker
+        working-directory: apps/storefront
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ "$DEPLOY_ENV" = "staging" ]; then
+            npx opennextjs-cloudflare deploy --env dev
+          else
+            npx opennextjs-cloudflare deploy
+          fi
