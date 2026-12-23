@@ -603,15 +603,7 @@ export function CheckoutFlow() {
   const [pointsBalance, setPointsBalance] = React.useState<PointsBalance | null>(null);
   const [redeemPoints, setRedeemPoints] = React.useState(0);
 
-  /**
-   * The discount code on the checkout, or null.
-   *
-   * SEEDED FROM THE CART VIEW AT EVERY FREEZE, not remembered from what the
-   * shopper typed. A reload remounts this flow on the details step while the
-   * server still holds the code, and state that only the apply handler wrote
-   * lost it — the chip went, and with it the only control that takes the code
-   * back off.
-   */
+  /** Seeded from the cart view after a successful freeze, never from typed input. */
   const [appliedDiscount, setAppliedDiscount] = React.useState<string | null>(null);
 
   /**
