@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { BOX_SURPRISE_LINE, BoxContents, boxItemLabel } from "./box-contents";
+import type { OrderBox } from "../data/orders-api";
 
 /**
  * The mystery-box reveal on the order page. `boxes` is from the merged admin
@@ -12,13 +13,13 @@ import { BOX_SURPRISE_LINE, BoxContents, boxItemLabel } from "./box-contents";
 const text = (html: string) => html.replace(/&#x27;/g, "'").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const render = (props: Parameters<typeof BoxContents>[0]) => renderToStaticMarkup(<BoxContents {...props} />);
 
-const BOX_1 = {
+const BOX_1: OrderBox = {
   items: [
     { title: "PLA Basic", optionValues: { Color: "Black", Size: "1kg" } },
     { title: "PLA Silk", optionValues: {} },
   ],
 };
-const BOX_2 = { items: [{ title: "PETG", optionValues: { Colour: "Clear" } }] };
+const BOX_2: OrderBox = { items: [{ title: "PETG", optionValues: { Colour: "Clear" } }] };
 
 describe("BoxContents", () => {
   it("renders nothing on an ordinary line", () => {
