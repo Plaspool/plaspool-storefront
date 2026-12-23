@@ -1,0 +1,81 @@
+# Production deploy — plaspool-storefront, served at plaspool.com.
+#
+# AUTO ON MERGE TO master, which is safe HERE and not safe in plaspool-admin. The
+# difference is what a deploy can touch:
+#
+#   - No database. The storefront reads the commerce API over a service binding,
+#     so there is no migration that can land after the code that needs it. Admin
+#     has that hazard and keeps its manual button (see admin/.github/workflows/
+#     production.yml, and the `42703 undefined_column` outage recorded there).
+#   - No route ownership. `plaspool.com` is intentionally absent from
+#     `wrangler.jsonc`; the Worker's existing custom-domain attachment is not
+#     re-declared, so a deploy uploads code and promotes a version and stops. It
+#     cannot repoint or un-point the hostname.
+#
+# So the worst a bad merge can do is ship broken code to a live Worker, and the
+# rollback is the previous version — one `wrangler deployments rollback`, or a
+# revert merge.
+#
+# TARGET RESOLUTION: nothing sets NEXT_PUBLIC_PLASPOOL_TARGET here, and
+# `resolveTarget()` falls back to "production" unless WORKERS_CI_BRANCH equals
+# "develop". WORKERS_CI_BRANCH is a Workers Builds variable that GitHub Actions
+# does not set, so a CI build lands on the production default correctly. Do not
+# "helpfully" set WORKERS_CI_BRANCH in this workflow — it would build production
+# URLs into a development bundle.
+#
+# SECRETS: GitHub Environment `production`. Same two names as staging, and the
+# token needs no route permission for this Worker — but keeping both environments
+# pointed at one account-owned token is simpler than auditing which grant is
+# strictly required:
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+name: Deploy production
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch or commit to deploy'
+        required: true
+        default: master
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      # No `--env`, so this is the top-level Worker: plaspool-storefront.
+      - name: Deploy (build + wrangler)
+        run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Checks both the apex and www, because they are two DNS records pointing at
+      # one Worker and a silent redirect-loop on one of them is exactly the failure
+      # a successful upload would not catch.
+      - name: Smoke test
+        run: |
+          for host in plaspool.com www.plaspool.com; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -L "https://$host/")
+            echo "$host -> $code"
+            test "$code" = "200"
+          done

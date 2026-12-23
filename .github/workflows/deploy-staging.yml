@@ -1,0 +1,82 @@
+# Staging deploy — plaspool-storefront-dev, served at dev.plaspool.com.
+#
+# WHY `develop` FEEDS THIS. The app already knows that branch: `resolveTarget()`
+# in `packages/brand/src/environment.ts` names it `DEVELOPMENT_BRANCH`, and the
+# docblock in `apps/storefront/scripts/deploy-dev.mjs` states that deploying the
+# working tree by hand "is NOT how the environment is meant to be fed". This
+# workflow is the branch-fed path that file was describing.
+#
+# WHY IT CANNOT REACH PRODUCTION. `npm run deploy:dev` hardcodes `--env dev`,
+# and `plaspool.com` is deliberately NOT declared in `wrangler.jsonc` (see the
+# comment above `env.dev`) precisely so no deploy can take ownership of the live
+# hostname's DNS and certificate. Only `env.dev` carries a route, and it is
+# dev.plaspool.com.
+#
+# SECRETS live in the GitHub Environment `staging`, not in repo secrets. That is
+# what makes them environment-scoped: a job must name the environment to read
+# them, a fork PR cannot, and the Environment settings page is where you see
+# which deploy last used them.
+#
+#   CLOUDFLARE_API_TOKEN   Create it in the Plaspool Cloudflare account (My
+#                          Profile > API tokens > "Edit Cloudflare Workers"),
+#                          then ADD Zone > Workers Routes > Write for the
+#                          plaspool.com zone. The template alone is not enough:
+#                          `env.dev` declares a custom_domain and Wrangler
+#                          re-syncs routes on every deploy, so a template-only
+#                          token fails partway through an otherwise good build.
+#                          Do NOT use a `wrangler login` token — OAuth cannot
+#                          carry a zone-scoped grant, and it belongs to whichever
+#                          account the laptop last signed into.
+#   CLOUDFLARE_ACCOUNT_ID  7ac74d56d05d9484e1bd7f3dc1db866b
+name: Deploy staging
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch or commit to deploy'
+        required: true
+        default: develop
+
+# One staging deploy at a time, and never cancel one mid-upload: a Worker that
+# stops half-promoted is worse than a slow queue.
+concurrency:
+  group: staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      # Sets NEXT_PUBLIC_PLASPOOL_TARGET=development itself, which is what Turbopack
+      # needs to inline at build time. Nothing here has to remember it.
+      - name: Deploy (build + wrangler --env dev)
+        run: npm run deploy:dev
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # A zero exit from Wrangler means the version was promoted, not that the
+      # Worker answers. One request checks the promotion and the custom domain
+      # together, which is also the fastest way to notice a DNS/permission drift.
+      - name: Smoke test
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' https://dev.plaspool.com/)
+          echo "dev.plaspool.com -> $code"
+          test "$code" = "200"

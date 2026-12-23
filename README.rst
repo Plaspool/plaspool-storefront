@@ -91,13 +91,26 @@ Endpoint                     Purpose
 Configuration
 =============
 
-The app has exactly one secret, set in Cloudflare (not in a file):
+The app has three runtime secrets, set in Cloudflare (not in a file):
 
 ============================  ===============================================
 Variable                      Purpose
 ============================  ===============================================
-``RESEND_API_KEY``            Contact form delivery via Resend.
+``RESEND_API_KEY``            Contact form delivery via Resend. No fallback:
+                              a missing key makes ``/api/sendmail`` fail.
+``CLERK_SECRET_KEY``          Clerk's server-side key. Defaults to an empty
+                              string, so ``/api/bridge`` answers a named 501
+                              rather than crashing.
+``SHOP_AUTH_BRIDGE_SECRET``   Signs the admin-to-storefront auth bridge. Falls
+                              back to the hard-coded ``BRIDGE`` in
+                              ``lib/utils/service-keys``, and must be
+                              byte-identical to the admin Worker's copy.
 ============================  ===============================================
+
+``NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`` is not one of them, and cannot be: Turbopack
+inlines ``NEXT_PUBLIC_*`` values into the bundle at build time, so a
+``wrangler secret put`` of that name creates a runtime variable that no client
+code is able to read. It is passed to the build, not to the Worker.
 
 Site metadata (name, description, canonical domain) and primary navigation
 are defined in config files under ``apps/storefront`` / the relevant package.
@@ -176,10 +189,22 @@ provisioning any KV/R2/D1 resources first. ISR (see *Caching* above)
 therefore does not persist across Worker instances; an R2-backed incremental
 cache can be added later if that is needed.
 
-``npm run deploy`` authenticates to and publishes on the account's
-Cloudflare account. It is run by a human, never by an agent. Before the
-first deploy: ``wrangler login``, then set the mail secret from
-``apps/storefront``: ``npx wrangler secret put RESEND_API_KEY``.
+``npm run deploy`` authenticates to and publishes on the account's Cloudflare
+account. Two workflows now do it on every merge, from ``.github/workflows/``:
+``deploy-staging.yml`` builds ``develop`` and deploys the ``dev`` environment to
+``dev.plaspool.com``, and ``deploy-production.yml`` builds ``master`` and deploys
+the top-level Worker behind ``plaspool.com``. They authenticate with the
+``CLOUDFLARE_API_TOKEN`` and ``CLOUDFLARE_ACCOUNT_ID`` held in the matching
+GitHub Environment, so no ``wrangler login`` session is involved -- which is also
+why the old "a human, never an agent" rule no longer applies here: the thing that
+made a hand-run deploy risky was an operator's OAuth session pointing at an
+unaccounted account, and CI removes it.
+
+Running it by hand still works, but it publishes the *working tree* rather than a
+branch (see the docblock in ``scripts/deploy-dev.mjs``), so treat it as an
+exception. Before a manual deploy: ``wrangler login``, then set the mail secret
+from ``apps/storefront``: ``npx wrangler secret put RESEND_API_KEY``. The CI path
+pushes the same values through ``sync-secrets.yml`` instead.
 
 ``npm run preview`` builds and serves the app locally against the Workers
 runtime (via ``wrangler``/``miniflare``) and does not publish anything.
