@@ -2099,10 +2099,7 @@ export function CheckoutFlow() {
                       <span className="min-w-0 break-words text-sm text-muted-foreground">
                         {totals.discount?.label ?? "Free delivery"}
                       </span>
-                      {/* Rounded off these two figures rather than off
-                          `shippingWaived`, so this row always cancels the quote
-                          above it: `majorUnits` rounds each amount on its own,
-                          and 1,000.50 and -1,000.50 become 1,001 and -1,000. */}
+                      {/* Subtract rounded amounts so delivery rows sum to the rounded charge. */}
                       <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
                         {formatNaira(
                           majorUnits(totals.shippingTotal) - majorUnits(totals.shipping.amount),
