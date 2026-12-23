@@ -604,21 +604,6 @@ export function CheckoutFlow() {
   const [redeemPoints, setRedeemPoints] = React.useState(0);
 
   /**
-   * The discount code currently on the checkout, or null.
-   *
-   * TRACKED LOCALLY BECAUSE THE FROZEN TOTALS DO NOT NAME IT. A code shows up
-   * in `totals.adjustments` as a label and an amount — the operator's own
-   * wording, rendered verbatim — and there is no field on it saying which code
-   * produced it. So the field below would have no way to show what is applied,
-   * or to offer to remove it, without remembering what it sent.
-   *
-   * The SERVER is still the authority on whether it applies: this is only what
-   * was accepted, and every total on screen comes from a freeze that the server
-   * computed with the code in hand.
-   */
-  const [appliedDiscount, setAppliedDiscount] = React.useState<string | null>(null);
-
-  /**
    * The add-on offers as the server last described them for this cart.
    *
    * ═══ THE API DECIDES, THIS ONLY REMEMBERS ITS LAST ANSWER ═══
@@ -2203,18 +2188,16 @@ export function CheckoutFlow() {
                     }}
                     disabled={busy || redirecting}
                   />
+                  {/* The chip reads the code off the frozen total, so a reload
+                      re-seeds it from the server's answer rather than losing it. */}
                   <DiscountCodeField
-                    applied={appliedDiscount}
+                    applied={totals.discount?.code ?? null}
                     disabled={busy || redirecting}
                     onApply={(code) =>
                       reprice({
                         mutate: async () => {
                           const result = await applyDiscountCode(code);
-                          if (!result.ok) {
-                            applyError(result.error);
-                            return;
-                          }
-                          setAppliedDiscount(code);
+                          if (!result.ok) applyError(result.error);
                         },
                       })
                     }
@@ -2222,11 +2205,7 @@ export function CheckoutFlow() {
                       reprice({
                         mutate: async () => {
                           const result = await removeDiscountCode();
-                          if (!result.ok) {
-                            applyError(result.error);
-                            return;
-                          }
-                          setAppliedDiscount(null);
+                          if (!result.ok) applyError(result.error);
                         },
                       })
                     }
