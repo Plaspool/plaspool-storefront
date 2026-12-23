@@ -603,19 +603,7 @@ export function CheckoutFlow() {
   const [pointsBalance, setPointsBalance] = React.useState<PointsBalance | null>(null);
   const [redeemPoints, setRedeemPoints] = React.useState(0);
 
-  /**
-   * The discount code currently on the checkout, or null.
-   *
-   * TRACKED LOCALLY BECAUSE THE FROZEN TOTALS DO NOT NAME IT. A code shows up
-   * in `totals.adjustments` as a label and an amount — the operator's own
-   * wording, rendered verbatim — and there is no field on it saying which code
-   * produced it. So the field below would have no way to show what is applied,
-   * or to offer to remove it, without remembering what it sent.
-   *
-   * The SERVER is still the authority on whether it applies: this is only what
-   * was accepted, and every total on screen comes from a freeze that the server
-   * computed with the code in hand.
-   */
+  /** Seeded from the cart view after a successful freeze, never from typed input. */
   const [appliedDiscount, setAppliedDiscount] = React.useState<string | null>(null);
 
   /**
@@ -1290,6 +1278,7 @@ export function CheckoutFlow() {
     }
     {
       setTotals(result.data.totals);
+      setAppliedDiscount(rev.discountCode);
       setCheckoutId(rev.cartId);
       /* Minted here, once, from the id that will not change for the rest of
          this checkout attempt — see the field's own doc comment. */
@@ -2062,6 +2051,16 @@ export function CheckoutFlow() {
                       {formatNaira(majorUnits(totals.subtotal))}
                     </span>
                   </div>
+                  {totals.discountTotal && totals.discountTotal.amount < 0 && (
+                    <div className="flex items-start justify-between gap-3 py-1">
+                      <span className="min-w-0 break-words text-sm text-muted-foreground">
+                        {totals.discount?.label ?? "Discount"}
+                      </span>
+                      <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
+                        {formatNaira(majorUnits(totals.discountTotal))}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-start justify-between gap-3 py-1">
                     {/* ═══ THE COURIER'S OWN NAME, NOT THE WORD "DELIVERY" ═══
                         The freeze carries the option it charged, so the line
@@ -2081,9 +2080,22 @@ export function CheckoutFlow() {
                       )}
                     </span>
                     <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
-                      {formatNaira(majorUnits(totals.shippingTotal))}
+                      {formatNaira(majorUnits(totals.shipping?.amount ?? totals.shippingTotal))}
                     </span>
                   </div>
+                  {totals.shipping && totals.shippingWaived && totals.shippingWaived.amount < 0 && (
+                    <div className="flex items-start justify-between gap-3 py-1">
+                      <span className="min-w-0 break-words text-sm text-muted-foreground">
+                        {totals.discount?.label ?? "Free delivery"}
+                      </span>
+                      {/* Subtract rounded amounts so delivery rows sum to the rounded charge. */}
+                      <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
+                        {formatNaira(
+                          majorUnits(totals.shippingTotal) - majorUnits(totals.shipping.amount),
+                        )}
+                      </span>
+                    </div>
+                  )}
                   {/* THE ADD-ONS, AFTER DELIVERY AND BEFORE THE TAX. The
                       title is the operator's; the value is what the freeze
                       CHARGED, or `Included` for one the rules put on the
@@ -2187,11 +2199,7 @@ export function CheckoutFlow() {
                       reprice({
                         mutate: async () => {
                           const result = await applyDiscountCode(code);
-                          if (!result.ok) {
-                            applyError(result.error);
-                            return;
-                          }
-                          setAppliedDiscount(code);
+                          if (!result.ok) applyError(result.error);
                         },
                       })
                     }
@@ -2199,11 +2207,7 @@ export function CheckoutFlow() {
                       reprice({
                         mutate: async () => {
                           const result = await removeDiscountCode();
-                          if (!result.ok) {
-                            applyError(result.error);
-                            return;
-                          }
-                          setAppliedDiscount(null);
+                          if (!result.ok) applyError(result.error);
                         },
                       })
                     }
