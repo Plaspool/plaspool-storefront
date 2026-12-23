@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "../components/link";
-import { ShoppingCart, Trash2 } from "lucide-react";
+import { ShoppingCart } from "lucide-react";
 import {
   Badge,
   Button,
@@ -25,6 +25,7 @@ import { ProductPhoto } from "../components/product-photo";
 import { formatNaira } from "../data/money";
 import { addOnAmountLabel, includedAddOns } from "../checkout/add-ons";
 import { BulkLinePrice } from "./bulk-line-price";
+import { CartRemoveButton } from "./cart-remove-button";
 import { useCart } from "./cart-context";
 import { StockNotice } from "./stock-notice";
 import { UnsellableNotice } from "./unsellable-notice";
@@ -146,18 +147,7 @@ function CartLineRow({
             an answer. Not `role="alert"` — nothing has gone wrong. */}
         <StockNotice capped={line.capped} remaining={line.remaining} qty={qty} />
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onRemove}
-          disabled={pending}
-          aria-label={`Remove ${descriptor} from cart`}
-          className="h-auto w-fit gap-1.5 px-2 py-1 text-xs text-muted-foreground focus-visible:ring-brand focus-visible:ring-offset-background"
-        >
-          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-          Remove
-        </Button>
+        <CartRemoveButton onRemove={onRemove} pending={pending} descriptor={descriptor} />
       </div>
     </li>
   );

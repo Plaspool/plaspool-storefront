@@ -110,6 +110,23 @@ describe("ReviewReactions", () => {
   it("disables the controls while a vote is in flight", () => {
     expect(render({ ...BASE, pending: true })).toContain('disabled=""');
   });
+
+  /* Disabling alone reads as "nothing happened" — the row says the vote is on
+     its way, in the same spinner-plus-status vocabulary as every other write
+     in the store. */
+  it("spins and announces while the vote is in flight", () => {
+    const html = render({ ...BASE, pending: true });
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain("animate-spin");
+    expect(html).toContain("motion-reduce:animate-none");
+    expect(html).toContain("Sending vote");
+  });
+
+  it("shows no in-flight spinner when idle", () => {
+    const html = render({ ...BASE });
+    expect(html).not.toContain("animate-spin");
+    expect(html).not.toContain('aria-busy');
+  });
 });
 
 /**

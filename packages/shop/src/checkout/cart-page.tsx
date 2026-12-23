@@ -10,6 +10,7 @@ import { QuantityStepper } from "../components/quantity-stepper";
 import { ProductPhoto } from "../components/product-photo";
 import { formatNaira } from "../data/money";
 import { BulkLinePrice } from "../cart/bulk-line-price";
+import { CartRemoveButton } from "../cart/cart-remove-button";
 import { useCart } from "../cart/cart-context";
 import { StockNotice } from "../cart/stock-notice";
 import { UnsellableNotice } from "../cart/unsellable-notice";
@@ -227,16 +228,14 @@ export function CartPage() {
                     pending={cart.pendingKey === line.key}
                     label={lineDescriptor(line.product.name, line.colour.name, line.size.label)}
                   />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => cart.remove(toKey(line))}
-                    disabled={cart.pendingKey === line.key}
-                    className="h-auto px-2 py-1 text-xs text-muted-foreground"
-                  >
-                    Remove
-                  </Button>
+                  {/* The same control the drawer row uses — the page and the
+                      drawer are two renderings of one basket, and Remove now
+                      says "Removing…" in both. */}
+                  <CartRemoveButton
+                    onRemove={() => cart.remove(toKey(line))}
+                    pending={cart.pendingKey === line.key}
+                    descriptor={lineDescriptor(line.product.name, line.colour.name, line.size.label)}
+                  />
                 </div>
               </div>
             </li>

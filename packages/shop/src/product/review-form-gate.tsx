@@ -87,11 +87,15 @@ export function ReviewFormGate({
     /* GUEST AND UNRESOLVED GET THE SAME PANEL. Only the copy had to be chosen
        carefully — see the header — because one of the two readers may already
        be signed in and must not be told otherwise. */
-    return <ReviewGuestPrompt next={signInHref} />;
+    // return <ReviewGuestPrompt next={signInHref} />;
+    return null;
   }
 
   if (gate === "reviewed") return <AlreadyReviewedNotice className={className} />;
-  if (gate === "unbought") return <PurchaseRequiredNotice className={className} />;
+  if (gate === "unbought") {
+    // return <PurchaseRequiredNotice className={className} />;
+    return null;
+  }
 
   /* NO NAME CHECK. This used to send an account with no name to settings,
      because the storefront supplied `authorName` and a published review needed

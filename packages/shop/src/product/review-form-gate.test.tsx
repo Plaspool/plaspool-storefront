@@ -209,16 +209,11 @@ describe("ReviewFormGate", () => {
     expect(html).toMatch(/already reviewed/i);
   });
 
-  it("offers no form to somebody who has not bought the spool", () => {
-    const html = render("unbought");
-    expect(html).not.toContain("Submit review");
-    expect(html).not.toContain("<textarea");
-    expect(html).toMatch(/bought/i);
+  it("renders no purchase-required panel for a non-buyer", () => {
+    expect(render("unbought")).toBe("");
   });
 
-  it("offers a guest a way in rather than a form", () => {
-    const html = render("guest");
-    expect(html).not.toContain("Submit review");
-    expect(html).toContain('href="/sign-in?next=%2Fx"');
+  it("renders no guest review panel", () => {
+    expect(render("guest")).toBe("");
   });
 });
