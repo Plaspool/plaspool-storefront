@@ -1,39 +1,34 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { OrderInfo } from "./order-info";
 import type { RewardsProgram } from "../data/marketing";
 
-/**
- * THE RETURNS COLUMN IS THE PROGRAMME'S, NOT THE SECTION'S.
- *
- * `OrderInfo` asks `getRewardsProgram()` and drops the whole column when the
- * answer is null, so pausing the programme from the admin takes the window
- * promise away with the award line. Both answers have to be rendered here: the
- * heading changes with them, and a test that only ever saw one of the two would
- * pass whichever way the source flipped.
- */
-
-let mockProgram: RewardsProgram | null = null;
-
-vi.mock("../data/marketing", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../data/marketing")>()),
-  getRewardsProgram: async () => mockProgram,
-}));
-
 const PROGRAM: RewardsProgram = {
-  name: "Spool Returns",
-  pointsLabelSingular: "Spool Point",
-  pointsLabelPlural: "Spool Points",
-  unitLabelSingular: "spool",
-  unitLabelPlural: "spools",
-  minUnitsPerReturn: 50,
-  pointsPerUnit: 1,
+  name: "Return Credits",
+  pointsLabelSingular: "credit",
+  pointsLabelPlural: "credits",
+  unitLabelSingular: "reel",
+  unitLabelPlural: "reels",
+  minUnitsPerReturn: 40,
+  pointsPerUnit: 2,
+};
+
+const realFetch = globalThis.fetch;
+
+const answering = (program: RewardsProgram | null) => {
+  globalThis.fetch = vi.fn(
+    async () => new Response(JSON.stringify({ program }), { status: 200 }),
+  ) as unknown as typeof fetch;
 };
 
 describe("OrderInfo", () => {
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
   it("omits returns copy while keeping delivery and payment", async () => {
-    mockProgram = null;
+    answering(null);
     const html = renderToStaticMarkup(await OrderInfo({}));
 
     expect(html).toContain("Delivery and payment");
@@ -45,14 +40,14 @@ describe("OrderInfo", () => {
   });
 
   it("adds the returns column, in the programme's own figures, when there is one", async () => {
-    mockProgram = PROGRAM;
+    answering(PROGRAM);
     const html = renderToStaticMarkup(await OrderInfo({}));
 
     expect(html).toContain("Delivery, returns and payment");
     expect(html).toContain("Returns");
     expect(html).toContain("Payment");
-    expect(html).toContain("Unopened spools");
-    expect(html).toContain("spools");
-    expect(html).toContain("Spool Points");
+    expect(html).toContain("reels");
+    expect(html).toContain("credits");
+    expect(html).toContain("80");
   });
 });
