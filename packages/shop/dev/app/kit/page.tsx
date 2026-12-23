@@ -117,7 +117,7 @@ const DEMO_TIERS = [
   { minQty: 10, percentBps: 1500 },
 ];
 
-const BASE_PRICE = 18_500;
+const BASE_PRICE = 1_850_000;
 
 /* ── The product grid's own catalogue ──────────────────────────────────────
    `listProducts()` became an async call against the commerce API, and this
@@ -127,8 +127,8 @@ const BASE_PRICE = 18_500;
    see the header for why these are stated here instead. */
 
 const DEMO_SIZES: SizeOption[] = [
-  { id: "500g", label: "500 g", weightGrams: 500, priceNaira: 11_000, compareAtNaira: null },
-  { id: "1kg", label: "1 kg", weightGrams: 1000, priceNaira: 18_500, compareAtNaira: null },
+  { id: "500g", label: "500 g", weightGrams: 500, priceMinor: 1_100_000, compareAtMinor: null, currency: "NGN" },
+  { id: "1kg", label: "1 kg", weightGrams: 1000, priceMinor: 1_850_000, compareAtMinor: null, currency: "NGN" },
 ];
 
 const NO_RATING: RatingSummary = { average: 0, count: 0, distribution: [0, 0, 0, 0, 0] };
@@ -394,13 +394,13 @@ export default function KitPage() {
                 <tr key={size} className="border-b border-brand-line last:border-b-0">
                   <td className="px-2 py-4 font-mono text-xs text-muted-foreground">{size}</td>
                   <td className="w-[11rem] px-2 py-4">
-                    <Price amount={18_500} size={size} />
+                    <Price amount={1_850_000} currency="NGN" size={size} />
                   </td>
                   <td className="w-[15rem] px-2 py-4">
-                    <Price amount={18_500} compareAt={21_000} size={size} />
+                    <Price amount={1_850_000} compareAt={2_100_000} currency="NGN" size={size} />
                   </td>
                   <td className="w-[13rem] px-2 py-4">
-                    <Price amount={34_000} from size={size} />
+                    <Price amount={3_400_000} currency="NGN" from size={size} />
                   </td>
                   {/* THE THREE-NUMBER CASE. A spool reduced from ₦24,000 to
                       ₦20,000 AND bought five at a time. The strike belongs to
@@ -410,10 +410,11 @@ export default function KitPage() {
                       renders this as a 25% sale when the sale is 17%. */}
                   <td className="w-[22rem] px-2 py-4">
                     <Price
-                      amount={20_000}
-                      compareAt={24_000}
-                      bulkAmount={18_000}
+                      amount={2_000_000}
+                      compareAt={2_400_000}
+                      bulkAmount={1_800_000}
                       bulkQty={5}
+                      currency="NGN"
                       size={size}
                     />
                   </td>
@@ -642,7 +643,7 @@ export default function KitPage() {
               <h3 className="mb-3 font-sans text-sm font-semibold text-foreground">
                 quantity = <span className="font-mono tabular-nums">{quantity}</span>
               </h3>
-              <BulkTierTable tiers={DEMO_TIERS} basePrice={BASE_PRICE} quantity={quantity} />
+              <BulkTierTable tiers={DEMO_TIERS} basePrice={BASE_PRICE} currency="NGN" quantity={quantity} />
             </div>
           ))}
         </div>
@@ -650,7 +651,7 @@ export default function KitPage() {
           <h3 className="mb-3 font-sans text-sm font-semibold text-foreground">
             No quantity supplied
           </h3>
-          <BulkTierTable tiers={DEMO_TIERS} basePrice={BASE_PRICE} />
+          <BulkTierTable tiers={DEMO_TIERS} basePrice={BASE_PRICE} currency="NGN" />
         </div>
       </Kit>
 

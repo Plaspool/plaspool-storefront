@@ -61,6 +61,7 @@ const render = (
   colour: Colour = COLOUR,
   maxQty = 1,
   remaining: number | null = null,
+  allInCart = false,
   addOnControl?: ReactNode,
 ) =>
   renderToStaticMarkup(
@@ -76,6 +77,7 @@ const render = (
         onQuantityChange={noop}
         maxQty={maxQty}
         remaining={remaining}
+        allInCart={allInCart}
         addOnControl={addOnControl}
       />
     </CartProvider>,
@@ -143,7 +145,7 @@ describe("BuyBox packaging opt-out placement", () => {
   const control = <span>opt-out-sentinel</span>;
 
   it("asks above the buttons, so the saving is read before the tap", () => {
-    const html = render(product({ colours: [BUYABLE] }), BUYABLE, 12, 12, control);
+    const html = render(product({ colours: [BUYABLE] }), BUYABLE, 12, 12, false, control);
     const at = html.indexOf("opt-out-sentinel");
     const buy = html.indexOf("Add to cart");
     expect(at).toBeGreaterThan(-1);
@@ -152,6 +154,25 @@ describe("BuyBox packaging opt-out placement", () => {
   });
 
   it("still withdraws the offer when there is nothing to opt out of", () => {
-    expect(render(product(), COLOUR, 1, 0, control)).not.toContain("opt-out-sentinel");
+    expect(render(product(), COLOUR, 1, 0, false, control)).not.toContain("opt-out-sentinel");
+  });
+});
+
+describe("BuyBox when the cart already holds the shelf", () => {
+  const red: Colour = { id: "red", name: "Red", hex: "#ff0000", inStock: true, imageUrl: null };
+
+  it("replaces both add buttons with one disabled button that says why", () => {
+    const html = render(product({ colours: [red] }), red, 1, 4, true);
+    expect(html).toContain("All available stock is in your cart");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>All available stock is in your cart/);
+    expect(html).not.toContain("Add to cart");
+    expect(html).not.toContain("Buy Now");
+    expect(html).not.toContain("Quantity");
+  });
+
+  it("keeps both buttons while the shelf still has room", () => {
+    const html = render(product({ colours: [red] }), red, 1, 4, false);
+    expect(html).toContain("Add to cart");
+    expect(html).toContain("Buy Now");
   });
 });

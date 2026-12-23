@@ -10,7 +10,7 @@ import { firstInStockColour, cheapestSize } from "../data/money";
 import { fetchProductAddOns } from "../data/add-ons-api";
 import { setAddOnChoice } from "../data/checkout-api";
 import { useCart } from "../cart/cart-context";
-import { maxQtyFor, stockOf } from "../cart/stock";
+import { headroomFor, maxQtyFor, stockOf } from "../cart/stock";
 import {
   boxCuesOf,
   boxSizeOptions,
@@ -101,12 +101,26 @@ export function ProductBuySection({
    * which is the only key that can answer.
    */
   const shelf = stockOf(product, colour.id, size.id);
-  const maxQty = maxQtyFor(isBox ? boxStock(availabilityFor(size.id)) : shelf);
-  /* THE COUNT THE CAPTION PRINTS, separate from the ceiling above on purpose: a
+  const cart = useCart();
+  const held = isBox || shelf?.backorderable
+    ? null
+    : (cart.resolved.find(
+        (line) =>
+          line.product.slug === product.slug && line.colour.id === colour.id && line.size.id === size.id,
+      ) ?? null);
+  /* THE COUNT THE CAPTION PRINTS, separate from the ceiling below on purpose: a
      backorder is sold past zero deliberately and a box's figure is how many
      boxes can be FILLED, so neither has a shelf to report. */
-  const remaining = isBox || shelf?.backorderable ? null : (shelf?.available ?? null);
-  const cart = useCart();
+  const remaining = isBox || shelf?.backorderable ? null : held ? held.remaining : (shelf?.available ?? null);
+  const headroom = headroomFor(remaining, held?.qty ?? 0);
+  const maxQty = maxQtyFor(
+    isBox
+      ? boxStock(availabilityFor(size.id))
+      : remaining === null
+        ? shelf
+        : { available: headroom, backorderable: false },
+  );
+  const allInCart = held !== null && headroom === 0;
 
   /**
    * DERIVED, NOT AN EFFECT THAT WRITES BACK.
@@ -292,6 +306,7 @@ export function ProductBuySection({
             onQuantityChange={setQuantity}
             maxQty={maxQty}
             remaining={remaining}
+            allInCart={allInCart}
             boxSellable={isBox ? !soldOut : undefined}
             boxCues={isBox ? boxCuesOf(availabilityFor(size.id)) : undefined}
             /* An unnamed single size draws no picker — see `showBoxSizePicker`. */
@@ -323,7 +338,7 @@ export function ProductBuySection({
         quantity={quantity}
         onQuantityChange={setQuantity}
         maxQty={maxQty}
-        soldOut={soldOut}
+        soldOut={allInCart ? true : soldOut}
       />
     </div>
   );

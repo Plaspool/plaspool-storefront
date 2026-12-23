@@ -136,6 +136,7 @@ export interface BuyBoxProps {
    * ceiling come from one decision about one variant.
    */
   remaining: number | null;
+  allInCart?: boolean;
   /**
    * The "leave out the packaging" control, or null when nothing is offered.
    *
@@ -179,6 +180,7 @@ export function BuyBox({
   onQuantityChange,
   maxQty,
   remaining,
+  allInCart = false,
   addOnControl,
   onAdded,
   boxSellable,
@@ -215,6 +217,7 @@ export function BuyBox({
      know. See `boxSizeSellable`. */
   const boxSoldOut = boxSellable === false;
   const outOfStock = isBox ? boxSoldOut : !colour.inStock;
+  const canAdd = !outOfStock && !allInCart;
 
   /* A single-size product still renders the control, disabled: an absent
      control reads as an unanswered question about what you are buying. */
@@ -337,7 +340,7 @@ export function BuyBox({
         </div>
       )}
 
-      {!outOfStock && (
+      {canAdd && (
       <div>
         <p className="text-sm font-semibold text-foreground">Quantity</p>
         <QuantityStepper
@@ -365,7 +368,7 @@ export function BuyBox({
           actually be ordered at. But an EMPTY shelf offers no ladder at all —
           bulk pricing is a promise about buying more of a thing nobody can buy
           right now, so the cards go with the stock and come back with it. */}
-      {!outOfStock && (
+      {canAdd && (
         <BulkTierCards
           tiers={product.bulkTiers}
           basePrice={size.priceMinor}
@@ -409,7 +412,7 @@ export function BuyBox({
           rather than added to it, so a shopper who taps first and scrolls
           second never learns the difference. Out of stock, there is nothing to
           opt out of, so it still goes. */}
-      {!outOfStock && addOnControl}
+      {canAdd && addOnControl}
 
       {outOfStock ? (
         /* ONE button that says the truth. Leaving "Add to cart" and "Buy Now"
@@ -423,6 +426,16 @@ export function BuyBox({
           className="h-10 w-full px-4 text-sm"
         >
           {boxSoldOut ? "Sold out" : "Out of stock"}
+        </Button>
+      ) : allInCart ? (
+        <Button
+          type="button"
+          disabled
+          surface="neo"
+          aria-label="All available stock is in your cart"
+          className="h-10 w-full px-4 text-sm"
+        >
+          All available stock is in your cart
         </Button>
       ) : (
         <div className="flex flex-wrap gap-3">
