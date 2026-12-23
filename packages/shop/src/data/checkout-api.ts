@@ -234,6 +234,9 @@ export interface FrozenTotals {
   addOns?: FrozenAddOn[];
   addOnTotal?: ApiMoney;
   subtotal: ApiMoney;
+  discount?: { code: string; label: string; kind: string } | null;
+  discountTotal?: ApiMoney;
+  shippingWaived?: ApiMoney;
   adjustmentTotal: ApiMoney;
   shippingTotal: ApiMoney;
   taxTotal: ApiMoney;

@@ -2062,6 +2062,16 @@ export function CheckoutFlow() {
                       {formatNaira(majorUnits(totals.subtotal))}
                     </span>
                   </div>
+                  {totals.discountTotal && totals.discountTotal.amount < 0 && (
+                    <div className="flex items-start justify-between gap-3 py-1">
+                      <span className="min-w-0 break-words text-sm text-muted-foreground">
+                        {totals.discount?.label ?? "Discount"}
+                      </span>
+                      <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
+                        {formatNaira(majorUnits(totals.discountTotal))}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-start justify-between gap-3 py-1">
                     {/* ═══ THE COURIER'S OWN NAME, NOT THE WORD "DELIVERY" ═══
                         The freeze carries the option it charged, so the line
@@ -2081,9 +2091,19 @@ export function CheckoutFlow() {
                       )}
                     </span>
                     <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
-                      {formatNaira(majorUnits(totals.shippingTotal))}
+                      {formatNaira(majorUnits(totals.shipping?.amount ?? totals.shippingTotal))}
                     </span>
                   </div>
+                  {totals.shippingWaived && totals.shippingWaived.amount < 0 && (
+                    <div className="flex items-start justify-between gap-3 py-1">
+                      <span className="min-w-0 break-words text-sm text-muted-foreground">
+                        {totals.discount?.label ?? "Free delivery"}
+                      </span>
+                      <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
+                        {formatNaira(majorUnits(totals.shippingWaived))}
+                      </span>
+                    </div>
+                  )}
                   {/* THE ADD-ONS, AFTER DELIVERY AND BEFORE THE TAX. The
                       title is the operator's; the value is what the freeze
                       CHARGED, or `Included` for one the rules put on the
