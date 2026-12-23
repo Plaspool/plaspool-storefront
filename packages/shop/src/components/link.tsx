@@ -1,6 +1,6 @@
 "use client";
 
-import NextLink from "next/link";
+import NextLink, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps } from "react";
 
@@ -97,12 +97,51 @@ import { currencyFromPathname, currencyHref } from "../data/currency-routing";
  * level earlier.
  * ═══════════════════════════════════════════════════════════════════════════
  */
-export function Link({ href, ...props }: ComponentProps<typeof NextLink>) {
+export function Link({ href, children, ...props }: ComponentProps<typeof NextLink>) {
   const pathname = usePathname();
   /* Only a string href is rewritten. Next also accepts a `UrlObject`, which no
      call site in this package uses; one arriving here is passed through
      untouched rather than being half-understood. */
   const next =
     typeof href === "string" ? currencyHref(href, currencyFromPathname(pathname)) : href;
-  return <NextLink prefetch={false} href={next} {...props} />;
+  return (
+    <NextLink prefetch={false} href={next} {...props}>
+      <PendingLabel>{children}</PendingLabel>
+    </NextLink>
+  );
 }
+
+/**
+ * THE CLICK ANSWER, ON EVERY SHOP LINK AT ONCE.
+ *
+ * Because prefetch is off, every internal click here is a fetch before it is a
+ * paint, and the shopper is left staring at a page that has not moved. The
+ * breadcrumb solved its copy of this with `useLinkStatus()` rather than a
+ * `loading.tsx` above the dynamic routes — that boundary would flush early and
+ * serve `notFound()` pages as HTTP 200s. The same reason applies shop-wide, so
+ * the answer lives on the link, not the route: every `<Link>` in the package
+ * pulses while its own navigation is pending, and cards, category links,
+ * footer links, banner CTAs and Checkout are covered without a call site
+ * changing.
+ *
+ * NOTHING IS WRAPPED UNTIL THERE IS SOMETHING TO SHOW. In the idle case this
+ * returns its children untouched — zero DOM change, so no flex or asChild
+ * layout anywhere shifts. Only mid-flight does the label take the breadcrumb's
+ * skeleton treatment, for as long as a transient wrapper can last.
+ */
+function PendingLabel({ children }: { children: ComponentProps<typeof NextLink>["children"] }) {
+  const { pending } = useLinkStatus();
+
+  if (!pending) return <>{children}</>;
+
+  return (
+    <span
+      aria-busy="true"
+      className="animate-pulse rounded-sm bg-muted text-transparent motion-reduce:animate-none"
+    >
+      {children}
+    </span>
+  );
+}
+
+export { useLinkStatus };

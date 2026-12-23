@@ -19,8 +19,9 @@ import { getRewardsProgram, pointsLabel, unitLabel } from "../data/marketing";
  * THE RETURNS COLUMN NAMES THE SPOOL RETURNS PROGRAMME, not a free-delivery
  * threshold — there is no such threshold. The figures come from
  * `getRewardsProgram()`, the rule every surface that mentions the programme
- * follows (see `RewardsBand`'s note), and the line is omitted entirely when
- * no programme is configured or it is paused, same as there.
+ * follows (see `RewardsBand`'s note), and the whole column is omitted when no
+ * programme is configured or it is paused, so pausing from the admin takes the
+ * window promise away with the award line rather than leaving it behind.
  */
 
 export interface OrderInfoProps {
@@ -37,10 +38,10 @@ export async function OrderInfo({ className }: OrderInfoProps) {
       className={cn("border-t border-brand-line pt-10", className)}
     >
       <h2 id="order-info-heading" className="text-lg font-semibold text-foreground">
-        Delivery, returns and payment
+        {program ? "Delivery, returns and payment" : "Delivery and payment"}
       </h2>
 
-      <div className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={cn("mt-6 grid gap-8 sm:grid-cols-2", program && "lg:grid-cols-3")}>
         <div className="flex flex-col gap-2">
           <Truck aria-hidden="true" className="h-5 w-5 text-brand" />
           <h3 className="text-sm font-semibold text-foreground">Delivery</h3>
@@ -50,11 +51,11 @@ export async function OrderInfo({ className }: OrderInfoProps) {
           </ul>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <PackageCheck aria-hidden="true" className="h-5 w-5 text-brand" />
-          <h3 className="text-sm font-semibold text-foreground">Returns</h3>
-          <p className="text-sm leading-6 text-muted-foreground">{DELIVERY.returns}</p>
-          {program && (
+        {program && (
+          <div className="flex flex-col gap-2">
+            <PackageCheck aria-hidden="true" className="h-5 w-5 text-brand" />
+            <h3 className="text-sm font-semibold text-foreground">Returns</h3>
+            <p className="text-sm leading-6 text-muted-foreground">{DELIVERY.returns}</p>
             <p className="text-sm leading-6 text-muted-foreground">
               {"Return "}
               <span className="font-mono font-bold tabular-nums text-foreground">
@@ -66,8 +67,8 @@ export async function OrderInfo({ className }: OrderInfoProps) {
               </span>
               {` ${pointsLabel(perReturn, program)}.`}
             </p>
-          )}
-        </div>
+          </div>
+        )}
 
         <div className="flex flex-col gap-2">
           <CreditCard aria-hidden="true" className="h-5 w-5 text-brand" />

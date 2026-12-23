@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactNode } from "react";
 
 import { CartProvider } from "../cart/cart-context";
 import type { Colour, Product, SizeOption } from "../data/types";
@@ -61,6 +62,7 @@ const render = (
   maxQty = 1,
   remaining: number | null = null,
   allInCart = false,
+  addOnControl?: ReactNode,
 ) =>
   renderToStaticMarkup(
     <CartProvider catalog={[]}>
@@ -76,6 +78,7 @@ const render = (
         maxQty={maxQty}
         remaining={remaining}
         allInCart={allInCart}
+        addOnControl={addOnControl}
       />
     </CartProvider>,
   );
@@ -134,6 +137,24 @@ describe("BuyBox stock caption", () => {
 
   it("says nothing when nothing tracks the variant", () => {
     expect(render(product({ colours: [red] }), red, 99, null)).not.toMatch(/Only [\d,]+ left/);
+  });
+});
+
+describe("BuyBox packaging opt-out placement", () => {
+  const BUYABLE: Colour = { id: "clear", name: "Clear", hex: "#eeeeee", inStock: true, imageUrl: null };
+  const control = <span>opt-out-sentinel</span>;
+
+  it("asks above the buttons, so the saving is read before the tap", () => {
+    const html = render(product({ colours: [BUYABLE] }), BUYABLE, 12, 12, false, control);
+    const at = html.indexOf("opt-out-sentinel");
+    const buy = html.indexOf("Add to cart");
+    expect(at).toBeGreaterThan(-1);
+    expect(buy).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(buy);
+  });
+
+  it("still withdraws the offer when there is nothing to opt out of", () => {
+    expect(render(product(), COLOUR, 1, 0, false, control)).not.toContain("opt-out-sentinel");
   });
 });
 

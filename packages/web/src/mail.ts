@@ -12,7 +12,7 @@ export interface ContactMessage {
   message: string;
 }
 
-const FROM = "PlaSpool <noreply@plaspool.com>";
+const FROM = "PlaSpool <noreply@updates.plaspool.com>";
 const TO = "hello@plaspool.com";
 
 function escapeHtml(value: string): string {

@@ -13,6 +13,7 @@ import {
 } from "./filter-state";
 import { useDebouncedField } from "./use-debounced-field";
 import { useListingUrl } from "./use-listing-url";
+import { useListingPending } from "./listing-pending";
 
 /**
  * The seven filter groups, in the spec's order: Material, Colour, Diameter,
@@ -95,6 +96,9 @@ export function FilterRail({
   className,
 }: FilterRailProps) {
   const { filters, patch, setFilters } = useListingUrl();
+  /* The rail's own state comes from the URL, so a ticked box appears on commit,
+     not on click; busy-marking the rail covers the gap the grid already dims. */
+  const navPending = useListingPending();
   const active = activeFilterCount(filters);
 
   const toggle = <T,>(list: T[], value: T): T[] =>
@@ -127,7 +131,7 @@ export function FilterRail({
   const [minBound, maxBound] = facets.priceBounds;
 
   return (
-    <div className={cn("space-y-6", className)}>
+    <div aria-busy={navPending || undefined} className={cn("space-y-6", className)}>
       {(showHeading || active > 0) && (
         <>
       <div

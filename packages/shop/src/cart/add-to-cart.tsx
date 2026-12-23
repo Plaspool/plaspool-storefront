@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, ShoppingCart } from "lucide-react";
+import { AlertTriangle, Check, LoaderCircle, ShoppingCart } from "lucide-react";
 import { Button, cn } from "@plaspool/ui";
 
 /**
@@ -21,6 +21,8 @@ import { Button, cn } from "@plaspool/ui";
  */
 
 import { useAddFeedback } from "./use-add-feedback";
+import { useCart } from "./cart-context";
+import { lineKey } from "./line-key";
 import type { CartLineKey } from "./types";
 
 /**
@@ -80,6 +82,8 @@ export function AddToCartButton({
   className,
 }: AddToCartButtonProps) {
   const name = srLabel ?? label;
+  const cart = useCart();
+  const loading = !disabled && cart.pending && cart.pendingKey === lineKey(line);
   const { feedbackFor, add } = useAddFeedback();
 
   /*
@@ -92,6 +96,7 @@ export function AddToCartButton({
   const feedback = feedbackFor(line);
 
   function handleClick() {
+    if (disabled || cart.pending) return;
     add(line, qty);
     onAdded?.();
   }
@@ -101,7 +106,8 @@ export function AddToCartButton({
       <Button
         type="button"
         variant={variant}
-        disabled={disabled}
+        disabled={disabled || cart.pending}
+        aria-busy={loading}
         onClick={handleClick}
         /* Always set, not only when disabled: the visible label may be an
            abbreviation, and the out-of-stock reason belongs in the name. */
@@ -121,7 +127,12 @@ export function AddToCartButton({
           className,
         )}
       >
-        {feedback === "added" ? (
+        {loading ? (
+          <>
+            <LoaderCircle aria-hidden="true" className="mr-2 h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
+            <span className="truncate">{label}</span>
+          </>
+        ) : feedback === "added" ? (
           <>
             <Check aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />
             <span className="truncate">{addedLabel}</span>
@@ -139,11 +150,13 @@ export function AddToCartButton({
         )}
       </Button>
       <span role="status" aria-live="polite" className="sr-only">
-        {feedback === "added"
-          ? "Added to cart"
-          : feedback === "failed"
-            ? "Couldn't add to cart"
-            : ""}
+        {loading
+          ? "Adding to cart"
+          : feedback === "added"
+            ? "Added to cart"
+            : feedback === "failed"
+              ? "Couldn't add to cart"
+              : ""}
       </span>
     </>
   );

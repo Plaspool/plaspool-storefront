@@ -234,6 +234,9 @@ export interface FrozenTotals {
   addOns?: FrozenAddOn[];
   addOnTotal?: ApiMoney;
   subtotal: ApiMoney;
+  discount?: { code: string; label: string; kind: string } | null;
+  discountTotal?: ApiMoney;
+  shippingWaived?: ApiMoney;
   adjustmentTotal: ApiMoney;
   shippingTotal: ApiMoney;
   taxTotal: ApiMoney;
@@ -474,12 +477,22 @@ async function request<T>(
   return { ok: true, data: body as T };
 }
 
-/** The cart's live revision, read fresh — never tracked locally. See the
- *  file header on why. Answers `null` when there is no cart to read. */
-export async function currentCartRevision(): Promise<{ cartId: string; revision: number } | null> {
-  const res = await request<{ cart: { id: string; revision: number } | null }>("/cart");
+/** The cart's live revision and the code it holds, read fresh — never tracked
+ *  locally. See the file header on why. Answers `null` when there is no cart to read. */
+export async function currentCartRevision(): Promise<{
+  cartId: string;
+  revision: number;
+  discountCode: string | null;
+} | null> {
+  const res = await request<{
+    cart: { id: string; revision: number; discountCode?: string | null } | null;
+  }>("/cart");
   if (!res.ok || !res.data.cart) return null;
-  return { cartId: res.data.cart.id, revision: res.data.cart.revision };
+  return {
+    cartId: res.data.cart.id,
+    revision: res.data.cart.revision,
+    discountCode: res.data.cart.discountCode ?? null,
+  };
 }
 
 /**

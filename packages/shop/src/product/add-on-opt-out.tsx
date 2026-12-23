@@ -1,7 +1,8 @@
 import { cn } from "@plaspool/ui";
 
 import type { AddOnOffer } from "../data/cart-api";
-import { addOnUnitLabel, potentialSavingOf, savingAmountLabel } from "../checkout/add-ons";
+// import { addOnUnitLabel, potentialSavingOf, savingAmountLabel } from "../checkout/add-ons";
+import { potentialSavingOf } from "../checkout/add-ons";
 
 /**
  * "Send it without the box" — the buy box's offer to take out an add-on whose
@@ -34,6 +35,12 @@ import { addOnUnitLabel, potentialSavingOf, savingAmountLabel } from "../checkou
  * one product. Two filaments and three nozzles is five boxes, and the rule
  * that offers this stops at four. So the caption reads "for this order" rather
  * than naming a total the cart may not agree with — see `add-ons-api.ts`.
+ *
+ * ═══ `offer.description` IS NOT DRAWN ═══
+ * The operator's own words about the add-on used to print underneath the
+ * caption, and the owner took them out — two sentences of packaging copy
+ * turned a checkbox into a paragraph. The field still arrives over the wire
+ * and still belongs to the add-on; this control just stops reading it.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
@@ -65,8 +72,8 @@ export function AddOnOptOut({
      gets. */
   if (saving <= 0) return null;
 
-  const arithmetic = addOnUnitLabel(offer);
-  const describedBy = `${id}-detail`;
+  // const arithmetic = addOnUnitLabel(offer);
+  // const describedBy = `${id}-detail`;
 
   return (
     <div
@@ -83,7 +90,7 @@ export function AddOnOptOut({
           checked={checked}
           disabled={busy}
           onChange={(event) => onChange(event.target.checked)}
-          aria-describedby={describedBy}
+          // aria-describedby={describedBy}
           /* `mt-1` rather than centring the row: the label wraps to two lines
              on a 320px screen and a vertically centred box then floats beside
              the gap between them. */
@@ -100,15 +107,15 @@ export function AddOnOptOut({
                 "Leave out Gift wrap". Nothing here lowercases or pluralises
                 what an operator wrote. */}
             Leave out {offer.title}
-            <span className="whitespace-nowrap"> — save {savingAmountLabel(saving)}</span>
+            {/* <span className="whitespace-nowrap"> — save {savingAmountLabel(saving)}</span> */}
           </label>
-          <p id={describedBy} className="mt-0.5 text-xs leading-5 text-muted-foreground">
+          {/* <p id={describedBy} className="mt-0.5 text-xs leading-5 text-muted-foreground">
             {arithmetic ? `${arithmetic} · ` : null}
             Already in the price, so leaving it out takes it off this order.
           </p>
           {offer.description ? (
             <p className="mt-1 text-xs leading-5 text-muted-foreground">{offer.description}</p>
-          ) : null}
+          ) : null} */}
         </div>
       </div>
     </div>
