@@ -604,6 +604,17 @@ export function CheckoutFlow() {
   const [redeemPoints, setRedeemPoints] = React.useState(0);
 
   /**
+   * The discount code on the checkout, or null.
+   *
+   * SEEDED FROM THE CART VIEW AT EVERY FREEZE, not remembered from what the
+   * shopper typed. A reload remounts this flow on the details step while the
+   * server still holds the code, and state that only the apply handler wrote
+   * lost it — the chip went, and with it the only control that takes the code
+   * back off.
+   */
+  const [appliedDiscount, setAppliedDiscount] = React.useState<string | null>(null);
+
+  /**
    * The add-on offers as the server last described them for this cart.
    *
    * ═══ THE API DECIDES, THIS ONLY REMEMBERS ITS LAST ANSWER ═══
@@ -1275,6 +1286,7 @@ export function CheckoutFlow() {
     }
     {
       setTotals(result.data.totals);
+      setAppliedDiscount(rev.discountCode);
       setCheckoutId(rev.cartId);
       /* Minted here, once, from the id that will not change for the rest of
          this checkout attempt — see the field's own doc comment. */
@@ -2188,10 +2200,8 @@ export function CheckoutFlow() {
                     }}
                     disabled={busy || redirecting}
                   />
-                  {/* The chip reads the code off the frozen total, so a reload
-                      re-seeds it from the server's answer rather than losing it. */}
                   <DiscountCodeField
-                    applied={totals.discount?.code ?? null}
+                    applied={appliedDiscount}
                     disabled={busy || redirecting}
                     onApply={(code) =>
                       reprice({
