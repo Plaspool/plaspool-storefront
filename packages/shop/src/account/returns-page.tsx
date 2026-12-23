@@ -170,15 +170,21 @@ export function ReturnsView({
           <EmptyState
             icon={<Recycle aria-hidden="true" />}
             title="Nothing sent back yet"
-            body="Once you request a pickup, it'll show up here with where it's got to."
+            body={
+              program
+                ? "Once you request a pickup, it'll show up here with where it's got to."
+                : "We're not taking return requests right now. Check back later."
+            }
             action={
               /* The one raised control on this screen, and only in this
                  state — same reasoning as the rewards page's own empty
                  state: a page with cards on it has nothing left to raise a
                  second CTA over. */
-              <Button asChild tone="primary" className="h-11 px-5">
-                <Link href="/returns">Request a pickup</Link>
-              </Button>
+              program ? (
+                <Button asChild tone="primary" className="h-11 px-5">
+                  <Link href="/returns">Request a pickup</Link>
+                </Button>
+              ) : null
             }
           />
         </div>
