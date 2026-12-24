@@ -131,6 +131,9 @@ export const CATALOG_DETAIL_REVALIDATE = 3600;
  * ═══════════════════════════════════════════════════════════════════════════
  */
 export const CATALOG_TAG = "catalog";
+export const REVIEWS_TAG = "reviews";
+export const MARKETING_TAG = "marketing";
+export const ADDONS_TAG = "add-ons";
 
 /**
  * The tag for ONE product's detail fetch.
@@ -143,13 +146,17 @@ export function productTag(slug: string): string {
   return `product:${slug}`;
 }
 
+export function reviewsTag(slug: string): string {
+  return `reviews:${slug}`;
+}
+
 /**
  * Reviews are cached for a minute at the API and revalidated here on the same
  * window. The product page's own hour-long ISR sits in front of both, so an
  * approval reaches a live page within that hour — the sum of the windows, as
  * the API contract describes.
  */
-export const REVIEWS_REVALIDATE = 60;
+export const REVIEWS_REVALIDATE = 300;
 
 /**
  * The BULK aggregate's window, and it is deliberately five times the one above.

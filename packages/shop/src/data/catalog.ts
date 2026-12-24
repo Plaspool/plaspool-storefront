@@ -120,17 +120,38 @@ async function getJsonStatus<T>(
   tags: string[],
   fresh = false,
 ): Promise<{ data: T | null; reachable: boolean }> {
+  const startedAt = Date.now();
   try {
     const res = await fetch(
       `${COMMERCE_API_BASE}${path}`,
       fresh ? { cache: "no-store" } : { next: { revalidate, tags } },
     );
-    /* A refused status is an ANSWER, from a server that is up. A thrown fetch is
-       not. Both used to collapse into `null` here, which is correct for every
-       caller except the one that has to tell an empty shop from no shop. */
+    console.info(
+      "[cache:fetch]",
+      JSON.stringify({
+        loader: "catalog",
+        path,
+        tags,
+        fresh,
+        status: res.status,
+        ok: res.ok,
+        durationMs: Date.now() - startedAt,
+      }),
+    );
     if (!res.ok) return { data: null, reachable: true };
     return { data: (await res.json()) as T, reachable: true };
-  } catch {
+  } catch (err) {
+    console.warn(
+      "[cache:fetch]",
+      JSON.stringify({
+        loader: "catalog",
+        path,
+        tags,
+        fresh,
+        error: err instanceof Error ? err.message : String(err),
+        durationMs: Date.now() - startedAt,
+      }),
+    );
     return { data: null, reachable: false };
   }
 }
