@@ -1,4 +1,4 @@
-import { CATALOG_LIST_REVALIDATE, COMMERCE_API_BASE } from "./config";
+import { CATALOG_LIST_REVALIDATE, CATALOG_TAG, COMMERCE_API_BASE } from "./config";
 
 /**
  * The currency config — the server's answer to "what may this shop charge in?"
@@ -159,13 +159,23 @@ export const CURRENCY_CONFIG_PATH = "/api/public/shop/currency-config";
  * since the commerce API sends no CORS header for that origin.
  */
 export async function readCurrencyConfig(): Promise<CurrencyConfig> {
+  const tags = [CATALOG_TAG];
+  const startedAt = Date.now();
   try {
     const res = await fetch(`${COMMERCE_API_BASE}${CURRENCY_CONFIG_PATH}`, {
-      // No `credentials`. See the header — this response is shared-cached.
-      // `next.revalidate` and NOT `cache: "no-store"`: this runs in the shop
-      // layout, and `no-store` there makes every catalogue route dynamic.
-      next: { revalidate: CURRENCY_CONFIG_REVALIDATE },
+      next: { revalidate: CURRENCY_CONFIG_REVALIDATE, tags },
     });
+    console.info(
+      "[cache:fetch]",
+      JSON.stringify({
+        loader: "currency-config",
+        path: CURRENCY_CONFIG_PATH,
+        tags,
+        status: res.status,
+        ok: res.ok,
+        durationMs: Date.now() - startedAt,
+      }),
+    );
     if (!res.ok) return NAIRA_ONLY;
     return parseCurrencyConfig(await res.json());
   } catch {

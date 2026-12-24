@@ -38,10 +38,20 @@
     {
       "binding": "NEXT_INC_CACHE_KV",
       "id": "16301371e9434e11aed74d90477fa25e"
-    },
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "NEXT_TAG_CACHE_DO_SHARDED",
+        "class_name": "DOShardedTagCache"
+      }
+    ]
+  },
+  "migrations": [
     {
-      "binding": "NEXT_TAG_CACHE_KV",
-      "id": "72fbab4ce70046219bd6ca6c026d35f9"
+      "tag": "v1",
+      "new_sqlite_classes": ["DOShardedTagCache"]
     }
   ],
   /* The memory queue revalidates stale ISR pages by calling the Worker back
@@ -132,12 +142,16 @@
         {
           "binding": "NEXT_INC_CACHE_KV",
           "id": "b18ec42ebde0488dbf9881e627d409d8"
-        },
-        {
-          "binding": "NEXT_TAG_CACHE_KV",
-          "id": "988206958ebe4e478f2af24a1cddec66"
         }
       ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "NEXT_TAG_CACHE_DO_SHARDED",
+            "class_name": "DOShardedTagCache"
+          }
+        ]
+      },
       /*
        * ⚠  POINTS AT ITSELF, NOT AT PRODUCTION.
        *

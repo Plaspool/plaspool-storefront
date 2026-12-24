@@ -1,4 +1,4 @@
-import { COMMERCE_API_BASE, MARKETING_REVALIDATE } from "./config";
+import { COMMERCE_API_BASE, MARKETING_REVALIDATE, MARKETING_TAG } from "./config";
 
 /**
  * Asking for a return, and reading your own back.
@@ -100,10 +100,23 @@ export class ReturnRequestError extends Error {
 }
 
 export async function listServiceAreas(): Promise<ServiceArea[] | null> {
+  const tags = [MARKETING_TAG];
+  const startedAt = Date.now();
   try {
     const res = await fetch(`${COMMERCE_API_BASE}/api/public/marketing/areas`, {
-      next: { revalidate: MARKETING_REVALIDATE },
+      next: { revalidate: MARKETING_REVALIDATE, tags },
     });
+    console.info(
+      "[cache:fetch]",
+      JSON.stringify({
+        loader: "marketing-areas",
+        path: "/api/public/marketing/areas",
+        tags,
+        status: res.status,
+        ok: res.ok,
+        durationMs: Date.now() - startedAt,
+      }),
+    );
     if (!res.ok) return null;
     return ((await res.json()) as { areas: ServiceArea[] }).areas;
   } catch {
