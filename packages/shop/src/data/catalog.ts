@@ -181,6 +181,10 @@ export async function listCategories(fresh = false): Promise<Category[]> {
   return (await fetchCategories(fresh)).map(toCategory);
 }
 
+export async function listActiveCategories(fresh = false): Promise<Category[]> {
+  return (await listCategories(fresh)).filter((c) => c.productCount > 0);
+}
+
 export async function getCategory(slug: string, fresh = false): Promise<Category | null> {
   return (await listCategories(fresh)).find((c) => c.slug === slug) ?? null;
 }
@@ -216,7 +220,7 @@ export interface CategoryLink {
 }
 
 export async function primaryCategoryLink(fresh = false): Promise<CategoryLink> {
-  const [first] = await listCategories(fresh);
+  const [first] = await listActiveCategories(fresh);
   return first
     ? { href: `/store/${first.slug}`, label: `Shop ${first.name}` }
     : { href: "/store/all", label: "Browse all filament" };

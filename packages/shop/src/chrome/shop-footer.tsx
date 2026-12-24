@@ -3,7 +3,7 @@ import { Link } from "../components/link";
 import { Separator, cn } from "@plaspool/ui";
 import { BrandLogo } from "@plaspool/brand";
 
-import { listCategories } from "../data/catalog";
+import { listActiveCategories } from "../data/catalog";
 import { PAYMENT_METHODS } from "../data/config";
 
 /**
@@ -68,7 +68,7 @@ function FooterLink({
 }
 
 export async function ShopFooter() {
-  const categories = await listCategories();
+  const categories = await listActiveCategories();
   const year = new Date().getFullYear();
 
   return (
