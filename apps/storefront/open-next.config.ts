@@ -2,7 +2,7 @@ import { defineCloudflareConfig } from "@opennextjs/cloudflare";
 import kvIncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/kv-incremental-cache";
 import memoryQueue from "@opennextjs/cloudflare/overrides/queue/memory-queue";
 import queueCache from "@opennextjs/cloudflare/overrides/queue/queue-cache";
-import kvNextTagCache from "@opennextjs/cloudflare/overrides/tag-cache/kv-next-tag-cache";
+import doShardedTagCache from "@opennextjs/cloudflare/overrides/tag-cache/do-sharded-tag-cache";
 import {
   softTagFilter,
   withFilter,
@@ -138,6 +138,9 @@ import {
 export default defineCloudflareConfig({
   incrementalCache: kvIncrementalCache,
   queue: queueCache(memoryQueue, { regionalCacheTtlSec: 60 }),
-  tagCache: withFilter({ tagCache: kvNextTagCache, filterFn: softTagFilter }),
+  tagCache: withFilter({
+    tagCache: doShardedTagCache({ baseShardSize: 4, regionalCache: false }),
+    filterFn: softTagFilter,
+  }),
   enableCacheInterception: true,
 });

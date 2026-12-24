@@ -1,4 +1,10 @@
-import { COMMERCE_API_BASE, clampAddOnQty, productAddOnsPath } from "@plaspool/shop";
+import {
+  ADDONS_TAG,
+  COMMERCE_API_BASE,
+  clampAddOnQty,
+  productAddOnsPath,
+  productTag,
+} from "@plaspool/shop";
 
 /**
  * `/api/add-ons/for-product/<slug>?qty=<n>` — the buy box's read of the
@@ -59,11 +65,25 @@ export async function GET(request: Request, ctx: { params: Promise<{ slug: strin
   const raw = Number(new URL(request.url).searchParams.get("qty") ?? "1");
   const qty = clampAddOnQty(raw);
 
+  const path = productAddOnsPath(slug, qty);
+  const tags = [ADDONS_TAG, productTag(slug)];
+  const startedAt = Date.now();
   let upstream: Response;
   try {
-    upstream = await fetch(`${COMMERCE_API_BASE}${productAddOnsPath(slug, qty)}`, {
-      next: { revalidate: REVALIDATE },
+    upstream = await fetch(`${COMMERCE_API_BASE}${path}`, {
+      next: { revalidate: REVALIDATE, tags },
     });
+    console.info(
+      "[cache:fetch]",
+      JSON.stringify({
+        loader: "add-ons-proxy",
+        path,
+        tags,
+        status: upstream.status,
+        ok: upstream.ok,
+        durationMs: Date.now() - startedAt,
+      }),
+    );
   } catch {
     /* THE BUY BOX TREATS EVERY FAILURE AS "NO OFFERS", so an unreachable API
        costs a shopper one control rather than the page. 502 rather than a
@@ -88,7 +108,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ slug: strin
          carries no `choice` and no per-viewer field, by construction and by a
          server test. `stale-while-revalidate` so a stepper press never waits
          on the API twice for the same number. */
-      "cache-control": `public, s-maxage=${REVALIDATE}, stale-while-revalidate=600`,
+      "cache-control": "no-store",
     },
   });
 }

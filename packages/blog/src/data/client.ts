@@ -42,12 +42,25 @@ export async function blogFetch<T>(
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
+    const startedAt = Date.now();
     try {
       const res = await fetch(url, {
         headers: { Accept: "application/json" },
         signal: controller.signal,
         next: { revalidate, tags },
       });
+      console.info(
+        "[cache:fetch]",
+        JSON.stringify({
+          loader: "blog",
+          path,
+          tags: tags ?? [],
+          status: res.status,
+          ok: res.ok,
+          attempt,
+          durationMs: Date.now() - startedAt,
+        }),
+      );
 
       if (res.status >= 400 && res.status < 500) {
         throw new BlogAPIError(`Blog API ${res.status}`, res.status, url);

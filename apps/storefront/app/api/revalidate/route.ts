@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { revalidateTag } from "next/cache";
-import { CATALOG_TAG, productTag } from "@plaspool/shop";
+import {
+  ADDONS_TAG,
+  CATALOG_TAG,
+  MARKETING_TAG,
+  REVIEWS_TAG,
+  productTag,
+  reviewsTag,
+} from "@plaspool/shop";
 
 /**
  * `POST /api/revalidate` — the admin telling the storefront the catalogue moved.
@@ -75,46 +82,118 @@ const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
 /** Immediate expiry. See the header for why this is spelled out. */
 const NOW = { expire: 0 } as const;
 
+const VALID_SCOPES = new Set(["catalog", "reviews", "marketing", "add-ons", "blog", "all"]);
+
+type RevalidateScope = "catalog" | "reviews" | "marketing" | "add-ons" | "blog" | "all";
+
+function checkSecret(request: NextRequest): boolean {
+  const expected = process.env.REVALIDATE_SECRET?.trim();
+  if (!expected) return true;
+  const header = request.headers.get("authorization") ?? "";
+  if (!header.startsWith("Bearer ")) return false;
+  const provided = header.slice("Bearer ".length).trim();
+  if (provided.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i += 1) {
+    diff |= provided.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 export async function POST(request: NextRequest) {
-  /* AN EMPTY OR UNPARSEABLE BODY IS NOT AN ERROR — it means "the whole
-     catalogue", which is the shape a bulk import or a category rename wants,
-     and demanding a slug for it would push the caller into sending one request
-     per product. `request.json()` rejects on a missing body as readily as on
-     malformed JSON, so both land here as `null`.
+  const startedAt = Date.now();
+  if (!checkSecret(request)) {
+    console.warn(
+      "[cache:revalidate]",
+      JSON.stringify({ event: "rejected", reason: "unauthorized", status: 401 }),
+    );
+    return NextResponse.json({ ok: false, message: "unauthorized" }, { status: 401 });
+  }
 
-     Typed `unknown` rather than left as `json()`'s `any`: `slug` comes from a
-     stranger, and `any` would let it reach `productTag()` without the check
-     below ever being required to exist. */
   const body: unknown = await request.json().catch(() => null);
-  const slug =
-    body !== null && typeof body === "object" ? (body as { slug?: unknown }).slug : undefined;
+  const record = body !== null && typeof body === "object" ? (body as Record<string, unknown>) : null;
+  const rawScope = record?.scope;
+  const scope: RevalidateScope =
+    rawScope === undefined || rawScope === null ? "catalog" : (rawScope as RevalidateScope);
 
-  const revalidated: string[] = [];
+  if (typeof scope !== "string" || !VALID_SCOPES.has(scope)) {
+    console.warn(
+      "[cache:revalidate]",
+      JSON.stringify({ event: "rejected", reason: "invalid_scope", scope: rawScope, status: 400 }),
+    );
+    return NextResponse.json({ ok: false, message: "invalid scope" }, { status: 400 });
+  }
 
-  /* ALWAYS THE CATALOGUE TAG, EVEN WHEN A SLUG IS NAMED. Editing one product
-     changes the listings it appears in — its price on a card, its badges, its
-     swatch row, whether it appears in a category at all — and those are the
-     `listProducts()` fetch, not the detail one. Purging only the product tag
-     would fix the product page and leave every grid in the shop quoting the
-     old price, which is the more visible half of the bug. */
-  revalidateTag(CATALOG_TAG, NOW);
-  revalidated.push(CATALOG_TAG);
-
-  if (slug !== undefined && slug !== null) {
-    if (typeof slug !== "string" || !SLUG.test(slug)) {
+  const rawSlug = record?.slug;
+  let slug: string | undefined;
+  if (rawSlug !== undefined && rawSlug !== null) {
+    if (typeof rawSlug !== "string" || !SLUG.test(rawSlug)) {
+      console.warn(
+        "[cache:revalidate]",
+        JSON.stringify({ event: "rejected", reason: "invalid_slug", scope, status: 400 }),
+      );
       return NextResponse.json(
         { ok: false, message: "slug must match /^[a-z0-9][a-z0-9-]{0,79}$/" },
         { status: 400 },
       );
     }
-    const tag = productTag(slug);
-    revalidateTag(tag, NOW);
-    revalidated.push(tag);
+    slug = rawSlug;
   }
 
-  /* The caller gets back exactly what was purged rather than a bare `ok`, so a
-     misconfigured admin sending `{ id: 42 }` instead of `{ slug: "..." }` can
-     see in its own logs that only the catalogue tag went — rather than reading
-     a 200 as "the product page is fixed" and debugging the storefront. */
-  return NextResponse.json({ ok: true, revalidated });
+  const tags = new Set<string>();
+  switch (scope) {
+    case "catalog":
+      tags.add(CATALOG_TAG);
+      if (slug) tags.add(productTag(slug));
+      break;
+    case "reviews":
+      tags.add(REVIEWS_TAG);
+      if (slug) tags.add(reviewsTag(slug));
+      break;
+    case "marketing":
+      tags.add(MARKETING_TAG);
+      break;
+    case "add-ons":
+      tags.add(ADDONS_TAG);
+      if (slug) tags.add(productTag(slug));
+      break;
+    case "blog":
+      tags.add("posts");
+      tags.add("terms");
+      tags.add("featured");
+      if (slug) tags.add(`post-${slug}`);
+      break;
+    case "all":
+      tags.add(CATALOG_TAG);
+      tags.add(REVIEWS_TAG);
+      tags.add(MARKETING_TAG);
+      tags.add(ADDONS_TAG);
+      tags.add("posts");
+      tags.add("terms");
+      tags.add("featured");
+      if (slug) {
+        tags.add(productTag(slug));
+        tags.add(reviewsTag(slug));
+        tags.add(`post-${slug}`);
+      }
+      break;
+  }
+
+  const revalidated = [...tags];
+  for (const tag of revalidated) {
+    revalidateTag(tag, NOW);
+  }
+
+  console.info(
+    "[cache:revalidate]",
+    JSON.stringify({
+      event: "purged",
+      scope,
+      slug: slug ?? null,
+      tags: revalidated,
+      durationMs: Date.now() - startedAt,
+    }),
+  );
+
+  return NextResponse.json({ ok: true, scope, revalidated });
 }

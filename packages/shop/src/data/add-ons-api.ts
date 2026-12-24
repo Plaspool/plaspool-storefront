@@ -1,4 +1,4 @@
-import { COMMERCE_API_BASE, MARKETING_REVALIDATE } from "./config";
+import { ADDONS_TAG, COMMERCE_API_BASE, MARKETING_REVALIDATE, productTag } from "./config";
 import type { AddOnOffer } from "./cart-api";
 
 /**
@@ -111,10 +111,24 @@ function parse(body: unknown, qty: number): ProductAddOns | null {
  * spool.
  */
 export async function getProductAddOns(slug: string, qty = 1): Promise<ProductAddOns | null> {
+  const path = productAddOnsPath(slug, qty);
+  const tags = [ADDONS_TAG, productTag(slug)];
+  const startedAt = Date.now();
   try {
-    const res = await fetch(`${COMMERCE_API_BASE}${productAddOnsPath(slug, qty)}`, {
-      next: { revalidate: MARKETING_REVALIDATE },
+    const res = await fetch(`${COMMERCE_API_BASE}${path}`, {
+      next: { revalidate: MARKETING_REVALIDATE, tags },
     });
+    console.info(
+      "[cache:fetch]",
+      JSON.stringify({
+        loader: "add-ons",
+        path,
+        tags,
+        status: res.status,
+        ok: res.ok,
+        durationMs: Date.now() - startedAt,
+      }),
+    );
     if (!res.ok) return null;
     return parse(await res.json(), qty);
   } catch {

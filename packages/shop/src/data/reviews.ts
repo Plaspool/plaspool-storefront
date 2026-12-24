@@ -3,6 +3,8 @@ import {
   REVIEWS_BULK_REVALIDATE,
   REVIEWS_PER_PAGE,
   REVIEWS_REVALIDATE,
+  REVIEWS_TAG,
+  reviewsTag,
 } from "./config";
 import type { RatingSummary } from "./types";
 
@@ -246,7 +248,20 @@ export async function listReviewAggregates(
     try {
       const url = new URL(`${COMMERCE_API_BASE}/api/public/reviews/aggregates`);
       url.searchParams.set("products", batch.join(","));
-      const res = await fetch(url, { next: { revalidate: REVIEWS_BULK_REVALIDATE } });
+      const tags = [REVIEWS_TAG];
+      const startedAt = Date.now();
+      const res = await fetch(url, { next: { revalidate: REVIEWS_BULK_REVALIDATE, tags } });
+      console.info(
+        "[cache:fetch]",
+        JSON.stringify({
+          loader: "reviews-bulk",
+          path: "/api/public/reviews/aggregates",
+          tags,
+          status: res.status,
+          ok: res.ok,
+          durationMs: Date.now() - startedAt,
+        }),
+      );
       if (!res.ok) continue;
       const body = (await res.json()) as { aggregates: Record<string, ReviewAggregate> };
       for (const [slug, aggregate] of Object.entries(body.aggregates ?? {})) {
@@ -295,7 +310,20 @@ export async function listReviews(
     const url = new URL(`${COMMERCE_API_BASE}/api/public/reviews`);
     url.searchParams.set("product", productSlug);
     url.searchParams.set("limit", String(limit));
-    const res = await fetch(url, { next: { revalidate: REVIEWS_REVALIDATE } });
+    const tags = [REVIEWS_TAG, reviewsTag(productSlug)];
+    const startedAt = Date.now();
+    const res = await fetch(url, { next: { revalidate: REVIEWS_REVALIDATE, tags } });
+    console.info(
+      "[cache:fetch]",
+      JSON.stringify({
+        loader: "reviews",
+        path: `/api/public/reviews?product=${productSlug}`,
+        tags,
+        status: res.status,
+        ok: res.ok,
+        durationMs: Date.now() - startedAt,
+      }),
+    );
     if (!res.ok) return { items: [], nextCursor: null };
     return (await res.json()) as ReviewPage;
   } catch {
@@ -307,7 +335,20 @@ export async function getReviewAggregate(productSlug: string): Promise<ReviewAgg
   try {
     const url = new URL(`${COMMERCE_API_BASE}/api/public/reviews/aggregate`);
     url.searchParams.set("product", productSlug);
-    const res = await fetch(url, { next: { revalidate: REVIEWS_REVALIDATE } });
+    const tags = [REVIEWS_TAG, reviewsTag(productSlug)];
+    const startedAt = Date.now();
+    const res = await fetch(url, { next: { revalidate: REVIEWS_REVALIDATE, tags } });
+    console.info(
+      "[cache:fetch]",
+      JSON.stringify({
+        loader: "review-aggregate",
+        path: `/api/public/reviews/aggregate?product=${productSlug}`,
+        tags,
+        status: res.status,
+        ok: res.ok,
+        durationMs: Date.now() - startedAt,
+      }),
+    );
     if (!res.ok) return emptyAggregate(productSlug);
     const { aggregate } = (await res.json()) as { aggregate: ReviewAggregate };
     return aggregate ?? emptyAggregate(productSlug);
