@@ -1,7 +1,7 @@
 import { Link } from "../components/link";
 import { cn } from "@plaspool/ui";
 
-import { listCategories } from "../data/catalog";
+import { listActiveCategories } from "../data/catalog";
 import { SpoolImage } from "../components/spool-image";
 
 /**
@@ -25,7 +25,7 @@ import { SpoolImage } from "../components/spool-image";
  */
 
 export async function CategoryTiles() {
-  const categories = await listCategories();
+  const categories = await listActiveCategories();
 
   /*
    * ONE TILE IS NOT A CHOICE, so there is nothing to shop BY. This section is a

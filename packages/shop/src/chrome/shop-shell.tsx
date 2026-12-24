@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { listCategories, readCatalogue } from "../data/catalog";
+import { listActiveCategories, readCatalogue } from "../data/catalog";
 import { readCurrencyConfig } from "../data/currency-config";
 import { CartProvider } from "../cart/cart-context";
 import { CartDrawer } from "../cart/cart-drawer";
@@ -60,7 +60,7 @@ export async function ShopShell({ children }: ShopShellProps) {
      every failure, so the switcher simply does not render — which is also what
      it does today, because the endpoint is not deployed. */
   const [categories, catalogue, currencyConfig] = await Promise.all([
-    listCategories(),
+    listActiveCategories(),
     readCatalogue(),
     readCurrencyConfig(),
   ]);
