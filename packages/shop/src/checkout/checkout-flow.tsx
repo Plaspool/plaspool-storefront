@@ -66,6 +66,8 @@ import type { PointsBalance } from "../data/points-api";
 import { PointsOffer } from "./points-offer";
 import { STEP_LABELS, stepsFor, type Step } from "./checkout-steps";
 import { DiscountCodeField } from "./discount-code-field";
+import { PromotionSwitch } from "./promotion-switch";
+import { appliedPromotionOf } from "./promotions";
 import { AddOnOfferList, AddOnPendingSummary, type AddOnChoice } from "./add-on-offer-card";
 import { AddOnReviewControl, AddOnTotalRows } from "./add-on-review-control";
 import { addOnRowsFor, askedAddOns, pendingAddOns } from "./add-ons";
@@ -80,8 +82,10 @@ import {
   applyDiscountCode,
   freezeCheckout,
   previewCheckout,
+  promotionsOf,
   removeDiscountCode,
   setAddOnChoice,
+  setPromotionChoice,
   readShippingOptions,
   setCheckoutAddress,
   setCheckoutShipping,
@@ -92,6 +96,7 @@ import type {
   Address,
   CheckoutError,
   FrozenTotals,
+  PromotionOffer,
   ShippingOption,
 } from "../data/checkout-api";
 
@@ -620,6 +625,20 @@ export function CheckoutFlow() {
    * and nothing here prices one.
    */
   const [offers, setOffers] = React.useState<AddOnOffer[]>([]);
+  /**
+   * The automatic offers as the server last priced them for this cart.
+   *
+   * SAME ARRANGEMENT AS `offers`, and it has to be: whether a shopper qualifies for a
+   * promotion is judged from who they are AND what is in the basket, so only the
+   * checkout preview can answer it. Seeded from `continueToTotal` and from every
+   * switch response, and never derived locally — which of them actually applies is
+   * the shop's decision, read back off `totals.discount`.
+   *
+   * EMPTY WHILE A TYPED CODE IS ON. One discount per order, so the code owns the slot
+   * and there is nothing to switch between; the switch renders nothing and the code
+   * field keeps its `Remove`.
+   */
+  const [promotions, setPromotions] = React.useState<PromotionOffer[]>([]);
   /** Set once the cart's own offers have been read into `offers`, so the seed
    *  below cannot re-run over an answer the shopper has since given. */
   const [seededFromCart, setSeededFromCart] = React.useState(false);
@@ -1319,6 +1338,11 @@ export function CheckoutFlow() {
     }
     const current = addOnsOf(preview.data);
     setOffers(current);
+    /* The same read prices the automatic offers, so it is taken once and both lists
+       come from it. Seeded here rather than at the freeze because the freeze response
+       carries totals only — this is the one call that reports what the shopper
+       qualifies for. */
+    setPromotions(promotionsOf(preview.data));
     const pending = pendingAddOns(current);
     if (pending.length > 0) {
       askAboutAddOns(pending);
@@ -1452,6 +1476,47 @@ export function CheckoutFlow() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /**
+   * Switch which automatic offer the shop applies, or decline them all.
+   *
+   * THAW, RECORD, RE-FREEZE — the same journey as a code and an add-on answer,
+   * because the review step's cart is frozen and `/checkout/promotion` will not touch
+   * one. `promotionId: null` is the decline and is a real choice, not an absence: the
+   * server stores it, so an offer that appears later (an address landing, a
+   * shipping-scoped code starting to apply) does not override somebody who said no.
+   *
+   * `promotion_not_offered` IS A RE-READ, NOT A BANNER, exactly like its add-on twin:
+   * the campaign changed or the basket stopped matching it, the shopper did nothing
+   * wrong, and the rebuilt list is what they should now see.
+   *
+   * WHAT GETS HIGHLIGHTED AFTERWARDS IS NOT THIS CALL'S ANSWER. `PromotionSwitch`
+   * reads the applied offer off the new frozen total, so if the shop reverted a stale
+   * choice to its own best, the control says so rather than repeating a request that
+   * was not granted.
+   */
+  function choosePromotion(promotionId: string | null) {
+    void reprice({
+      mutate: async () => {
+        const rev = await currentCartRevision();
+        if (!rev) {
+          setError({ code: "gone" });
+          return;
+        }
+        const result = await setPromotionChoice(promotionId, rev.revision);
+        if (result.ok) {
+          setPromotions(result.data.promotions);
+          return;
+        }
+        if (result.error.code === "promotion_not_offered") {
+          const again = await previewCheckout();
+          if (again.ok) setPromotions(promotionsOf(again.data));
+          return;
+        }
+        applyError(result.error);
+      },
+    });
   }
 
   async function payNow() {
@@ -2192,6 +2257,20 @@ export function CheckoutFlow() {
                     }}
                     disabled={busy || redirecting}
                   />
+                  {/* ═══ THE DISCOUNT THE SHOP FOUND ON ITS OWN ═══
+                      Above the code field deliberately: this one is already on the
+                      order and needs an answer, whereas the field below is an
+                      invitation to go looking for something that might not exist. No
+                      `Remove` here — an entitlement is switched, not cancelled, and the
+                      list always carries a way back to it. */}
+                  <PromotionSwitch
+                    offers={promotions}
+                    /* The freeze's answer, not this click's request — same rule as
+                       `granted` on the points panel above. */
+                    applied={appliedPromotionOf(promotions, totals.discount)}
+                    disabled={busy || redirecting}
+                    onChoose={choosePromotion}
+                  />
                   <DiscountCodeField
                     applied={appliedDiscount}
                     disabled={busy || redirecting}
@@ -2200,6 +2279,12 @@ export function CheckoutFlow() {
                         mutate: async () => {
                           const result = await applyDiscountCode(code);
                           if (!result.ok) applyError(result.error);
+                          /* A TYPED CODE OWNS THE DISCOUNT SLOT, so the automatic list
+                             is empty while one is on and comes back when it is taken
+                             off. Re-read rather than assume: on a rejection the cart is
+                             unchanged and the list has to stay as it was. */
+                          const again = await previewCheckout();
+                          setPromotions(again.ok ? promotionsOf(again.data) : []);
                         },
                       })
                     }
@@ -2208,6 +2293,8 @@ export function CheckoutFlow() {
                         mutate: async () => {
                           const result = await removeDiscountCode();
                           if (!result.ok) applyError(result.error);
+                          const again = await previewCheckout();
+                          setPromotions(again.ok ? promotionsOf(again.data) : []);
                         },
                       })
                     }
