@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Link } from "../components/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LifeBuoy, LogOut, Package, Settings, User } from "lucide-react";
+import { Box, LifeBuoy, LogOut, Package, Settings, User } from "lucide-react";
 import { McpMark } from "../mcp/mcp-mark";
 import {
   Button,
@@ -188,6 +188,12 @@ export function AccountMenu({ className }: { className?: string }) {
           <Link href="/account/orders" className="cursor-pointer gap-2">
             <Package aria-hidden="true" className="h-4 w-4" />
             Orders
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/account/prints" className="cursor-pointer gap-2">
+            <Box aria-hidden="true" className="h-4 w-4" />
+            3D prints
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

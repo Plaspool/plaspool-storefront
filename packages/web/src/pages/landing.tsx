@@ -107,7 +107,7 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
                   variant="ghost"
                   className="font-mono border border-white/25 text-brand-ink hover:bg-white/10 hover:text-brand-ink"
                 >
-                  <Link href="/contact" prefetch={false}>
+                  <Link href="/3d-printing" prefetch={false}>
                     Order a Print
                   </Link>
                 </Button>

@@ -15,7 +15,7 @@ export default function Page() {
         <Prose>
           <h1>Privacy policy</h1>
           <p>
-            <strong>Last updated:</strong> 31 August 2026
+            <strong>Last updated:</strong> 26 December 2026
           </p>
 
           <h2>Who we are</h2>
@@ -44,6 +44,10 @@ export default function Page() {
               phone number you gave us, and the status of the order. We never see
               or store your card details: payment happens on Paystack&apos;s own
               hosted page, not on ours.
+            </li>
+            <li>
+              <strong>3D prints.</strong> The model file you upload, what you ask
+              us to make, and where to deliver it.
             </li>
             <li>
               <strong>Analytics.</strong> Pages visited and approximate location,
@@ -97,6 +101,22 @@ export default function Page() {
             it for a new purpose, we would ask you first.
           </p>
 
+          <h2 id="assistants">AI assistants you connect</h2>
+          <p>
+            You can connect an AI assistant such as Claude or ChatGPT to your
+            PlaSpool account. It is off until you sign in and allow it. While
+            connected, the assistant can read your basket, orders, saved delivery
+            addresses and 3D print requests, and can add to your basket, set a
+            delivery address, request a 3D print and prepare a payment link when
+            you ask. It cannot pay, and it never receives your card details.
+          </p>
+          <p>
+            We send it only what it needs to answer you. We do not see the rest of
+            your conversation. What the assistant does with the information is
+            covered by its own provider&apos;s privacy policy. You can disconnect it
+            at any time from <a href="/assistant">the AI assistant page</a>.
+          </p>
+
           <h2>Cookies</h2>
           <p>
             Necessary cookies keep the site working. Analytics cookies are optional
@@ -136,7 +156,8 @@ export default function Page() {
           <h2>How long we keep it</h2>
           <p>
             Your account and its data are kept for as long as the account exists.
-            Order records are kept for as long as we need them for tax, accounting
+            3D model files are kept with the request so we can print it, and we
+            will delete one when you ask. Order records are kept for as long as we need them for tax, accounting
             and warranty purposes. Contact enquiries are kept for as long as needed
             to answer them and to keep a record of our correspondence. Analytics
             data is retained on our analytics provider&apos;s standard schedule.
