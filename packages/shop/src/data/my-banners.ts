@@ -32,8 +32,6 @@ export async function listMyBanners(
       `${COMMERCE_API_BASE}/api/marketing/me/banners?placement=${placement}`,
       { credentials: "include" },
     );
-    // A 401 is the ordinary answer for a guest, and a guest sees no targeted
-    // popup — the same treatment `points-api.ts`'s `read()` gives a 401.
     if (!res.ok) return [];
     const body = (await res.json()) as { banners?: PublicBanner[] };
     /* THE RE-SORT IS DELIBERATE DUPLICATION of `listBanners`'s own sort, and it
@@ -47,4 +45,15 @@ export async function listMyBanners(
   } catch {
     return [];
   }
+}
+
+/** Counts a showing or a click for a signed-in customer, across all their devices. */
+export function reportBannerSeen(id: string, clicked: boolean): void {
+  void fetch(`${COMMERCE_API_BASE}/api/marketing/me/banners/${encodeURIComponent(id)}/seen`, {
+    method: "POST",
+    credentials: "include",
+    keepalive: true,
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ clicked }),
+  }).catch(() => undefined);
 }

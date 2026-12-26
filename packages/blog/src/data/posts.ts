@@ -48,6 +48,20 @@ export function imageUrl(url: string): string {
   return url.startsWith("http") || url.startsWith("/media/") ? url : `${BLOG_API_BASE}${url}`;
 }
 
+/** Posts in this code that a promotion is keeping off the blog for now. */
+async function heldPosts(): Promise<string[]> {
+  try {
+    const { slugs } = await blogFetch<{ slugs: string[] }>("/marketing/held-posts", {
+      revalidate: LIST_REVALIDATE,
+      tags: ["posts"],
+      retries: 1,
+    });
+    return slugs;
+  } catch {
+    return [];
+  }
+}
+
 export async function listPosts(params: ListParams = {}): Promise<PostList> {
   const page = await blogFetch<PostList>("/posts", {
     query: {
@@ -61,7 +75,7 @@ export async function listPosts(params: ListParams = {}): Promise<PostList> {
     revalidate: LIST_REVALIDATE,
     tags: ["posts"],
   });
-  return withLocalPosts(page, params);
+  return withLocalPosts(page, params, await heldPosts());
 }
 
 /** `null` for both absent and unpublished — the API makes them one 404. */
@@ -74,7 +88,7 @@ export async function getPostBySlug(slug: string): Promise<PublicPostDetail | nu
     return post;
   } catch (error) {
     const local = localPost(slug);
-    if (local) return local;
+    if (local) return (await heldPosts()).includes(slug) ? null : local;
     if (error instanceof BlogAPIError && error.status === 404) return null;
     throw error;
   }

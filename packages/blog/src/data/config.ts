@@ -21,7 +21,7 @@ export const POSTS_PER_PAGE = 9;
 
 /** ISR windows. Lists move often, a published post rarely. */
 export const LIST_REVALIDATE = 300;
-export const DETAIL_REVALIDATE = 3600;
+export const DETAIL_REVALIDATE = 300;
 
 /**
  * Same-origin path of the cover-image proxy
