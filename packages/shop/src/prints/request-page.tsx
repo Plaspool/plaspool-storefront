@@ -22,7 +22,7 @@ export const newPrintMetadata: Metadata = {
 };
 
 const STEPS = [
-  { art: SendArt, title: "Send your file", text: "Pick the material and colour." },
+  { art: SendArt, title: "Send your file", text: "Pick a material and colour." },
   { art: PriceArt, title: "Get a price", text: "We check it and email you." },
   { art: PrinterArt, title: "We print it", text: "Only after you accept and pay." },
   { art: DeliverArt, title: "It comes to you", text: "Delivered to your door." },
@@ -118,8 +118,8 @@ export function PrintRequestsPage() {
 
 export function NewPrintPage() {
   return (
-    <div className="mx-auto max-w-xl px-4 pb-16 pt-6 sm:px-6 sm:pb-24 sm:pt-12">
-      <div className="mb-8 flex items-baseline justify-between gap-4">
+    <div className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pb-24 sm:pt-12">
+      <div className="mb-5 flex items-baseline justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Start a print</h1>
         <Link href="/account/prints" className="shrink-0 text-sm font-medium text-brand underline-offset-4 hover:underline">
           Your requests

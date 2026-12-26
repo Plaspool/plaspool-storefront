@@ -157,12 +157,16 @@ export function PrintRequestPage({ link }: { link: string }) {
       {print.fileName && canPreview(print.fileName) && (
         <div className="mt-6">
           <ModelPreview
-            key={fileVersion}
-            name={print.fileName}
-            load={async () => {
-              const res = await fetch(`${url}/file`, { cache: "no-store" });
-              if (!res.ok) throw new Error("model");
-              return res.arrayBuffer();
+            material={spec.material}
+            colour={spec.colour}
+            model={{
+              key: String(fileVersion),
+              name: print.fileName,
+              load: async () => {
+                const res = await fetch(`${url}/file`, { cache: "no-store" });
+                if (!res.ok) throw new Error("model");
+                return res.arrayBuffer();
+              },
             }}
           />
         </div>
