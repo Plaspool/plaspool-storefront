@@ -1,145 +1,103 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { ThreeMFLoader } from "three/addons/loaders/3MFLoader.js";
-import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
-import { STLLoader } from "three/addons/loaders/STLLoader.js";
+import * as React from "react";
+import { Rotate3d } from "lucide-react";
+import { cn } from "@plaspool/ui";
+import type { Trio } from "./looks";
+import { StageScene } from "./stage-scene";
 
-/** Millimetres, and cubic centimetres for the volume. Model files carry no reliable unit, so mm is assumed. */
-export interface ModelSize {
-  x: number;
-  y: number;
-  z: number;
-  volume: number;
+export interface ModelViewerProps {
+  material: string;
+  colour: string;
+  /** What to show. Nothing shows a printed sample instead. */
+  model?: { key: string; name: string; load: () => Promise<ArrayBuffer> } | null;
+  compare?: Trio | null;
+  /** The model's size in mm. Files carry no reliable unit, so mm is assumed. */
+  onSize?: (size: Trio) => void;
+  className?: string;
 }
 
-function parse(data: ArrayBuffer, name: string): THREE.Object3D {
-  const type = name.split('.').pop()?.toLowerCase();
-  if (type === '3mf') return new ThreeMFLoader().parse(data);
-  if (type === 'obj') return new OBJLoader().parse(new TextDecoder().decode(data));
-  return new THREE.Mesh(new STLLoader().parse(data));
-}
-
-function volumeOf(mesh: THREE.Mesh): number {
-  const at = mesh.geometry.attributes.position;
-  if (!at) return 0;
-  const index = mesh.geometry.index;
-  const count = index ? index.count : at.count;
-  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  let sum = 0;
-  for (let i = 0; i + 2 < count; i += 3) {
-    a.fromBufferAttribute(at, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld);
-    b.fromBufferAttribute(at, index ? index.getX(i + 1) : i + 1).applyMatrix4(mesh.matrixWorld);
-    c.fromBufferAttribute(at, index ? index.getX(i + 2) : i + 2).applyMatrix4(mesh.matrixWorld);
-    sum += a.dot(b.cross(c));
-  }
-  return Math.abs(sum) / 6000;
-}
-
-export default function ModelViewer({
-  load,
-  name,
-  onSize,
-}: {
-  load: () => Promise<ArrayBuffer>;
-  name: string;
-  onSize?: (size: ModelSize) => void;
-}) {
-  const host = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const latest = useRef({ load, onSize });
-  useEffect(() => {
-    latest.current = { load, onSize };
+/** A print you can turn round, in its material and colour. */
+export default function ModelViewer({ material, colour, model = null, compare = null, onSize, className }: ModelViewerProps) {
+  const host = React.useRef<HTMLDivElement>(null);
+  const stage = React.useRef<StageScene | null>(null);
+  const [supported, setSupported] = React.useState(true);
+  const [settled, setSettled] = React.useState<{ key: string; readable: boolean } | null>(null);
+  const [touched, setTouched] = React.useState(false);
+  const latest = React.useRef({ model, onSize });
+  React.useEffect(() => {
+    latest.current = { model, onSize };
   });
 
-  useEffect(() => {
-    const box = host.current;
-    if (!box) return;
-    let live = true;
-    let clean = () => {};
-
-    const show = async () => {
-      const model = parse(await latest.current.load(), name);
-      if (!live) return;
-      model.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(model);
-      if (bounds.isEmpty()) throw new Error('empty');
-      const size = bounds.getSize(new THREE.Vector3());
-      const centre = bounds.getCenter(new THREE.Vector3());
-
-      const material = new THREE.MeshStandardMaterial({ color: 0x5b54c9, roughness: 0.6, side: THREE.DoubleSide });
-      let volume = 0;
-      model.traverse((part) => {
-        if (!(part instanceof THREE.Mesh)) return;
-        volume += volumeOf(part);
-        part.material = material;
-        /* Many exporters write empty normals, which would render black. */
-        part.geometry.deleteAttribute('normal');
-        part.geometry.computeVertexNormals();
-      });
-
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 1);
-      const light = new THREE.DirectionalLight(0xffffff, 2);
-      light.position.set(1, 1.5, 1);
-      camera.add(light);
-      scene.add(new THREE.HemisphereLight(0xffffff, 0x777788, 2), camera);
-
-      model.position.sub(centre);
-      const upright = new THREE.Group();
-      upright.rotation.x = -Math.PI / 2;
-      upright.add(model);
-      scene.add(upright);
-
-      const reach = Math.max(size.length(), 0.001);
-      camera.near = reach / 100;
-      camera.far = reach * 20;
-      camera.position.set(1, 0.8, 1.4).normalize().multiplyScalar(reach * 1.9);
-
-      const controls = new OrbitControls(camera, renderer.domElement);
-      controls.maxDistance = reach * 6;
-      const draw = () => renderer.render(scene, camera);
-      const fit = () => {
-        const { clientWidth: w, clientHeight: h } = box;
-        if (!w || !h) return;
-        renderer.setSize(w, h);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        draw();
-      };
-      controls.addEventListener('change', draw);
-      const watcher = new ResizeObserver(fit);
-      box.append(renderer.domElement);
-      watcher.observe(box);
-      fit();
-      clean = () => {
-        watcher.disconnect();
-        controls.dispose();
-        model.traverse((part) => part instanceof THREE.Mesh && part.geometry.dispose());
-        material.dispose();
-        renderer.dispose();
-        renderer.domElement.remove();
-      };
-      setState('ready');
-      latest.current.onSize?.({ x: size.x, y: size.y, z: size.z, volume });
+  React.useEffect(() => {
+    try {
+      stage.current = new StageScene(host.current!);
+    } catch {
+      queueMicrotask(() => setSupported(false));
+    }
+    return () => {
+      stage.current?.dispose();
+      stage.current = null;
     };
+  }, []);
 
-    show().catch(() => live && setState('failed'));
+  const key = model?.key ?? null;
+  React.useEffect(() => {
+    const wanted = latest.current.model;
+    if (!stage.current) return;
+    if (!wanted) {
+      stage.current.showSample();
+      return;
+    }
+    let live = true;
+    wanted
+      .load()
+      .then((data) => {
+        if (!live || !stage.current) return;
+        const size = stage.current.show(data, wanted.name);
+        setSettled({ key: wanted.key, readable: true });
+        latest.current.onSize?.(size);
+      })
+      .catch(() => {
+        if (!live) return;
+        stage.current?.showSample();
+        setSettled({ key: wanted.key, readable: false });
+      });
     return () => {
       live = false;
-      clean();
     };
-  }, [name]);
+  }, [key]);
+
+  const [l, w, h] = compare ?? [0, 0, 0];
+  React.useEffect(() => {
+    stage.current?.update({ material, colour, compare: l && w && h ? [l, w, h] : null });
+  }, [material, colour, l, w, h]);
+
+  const message = !supported
+    ? "This browser can't show 3D. You can still carry on."
+    : key && settled?.key !== key
+      ? "Loading the model…"
+      : key && !settled?.readable
+        ? "We can't preview this one. Your file is fine."
+        : null;
 
   return (
-    <div className="relative h-72 overflow-hidden rounded-xl bg-brand-soft/50 sm:h-80" role="img" aria-label={`3D preview of ${name}`}>
-      <div ref={host} className="absolute inset-0 cursor-grab" />
-      {state === 'ready' ? null : (
-        <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-muted-foreground">{state === 'loading' ? 'Loading the model…' : "This model can't be previewed. Your file is fine."}</p>
+    <div
+      role="img"
+      aria-label={`${model?.name ?? "A printed sample"} in ${colour} ${material}`}
+      onPointerDown={() => setTouched(true)}
+      className={cn("relative h-60 overflow-hidden rounded-2xl bg-gradient-to-b from-brand-soft/40 to-brand-soft sm:h-80", className)}
+    >
+      <div ref={host} className="absolute inset-0 cursor-grab active:cursor-grabbing" />
+      {(message ?? !touched) && (
+        <p className="pointer-events-none absolute inset-x-0 bottom-3 flex items-center justify-center gap-1.5 px-6 text-center text-xs text-muted-foreground">
+          {message ?? (
+            <>
+              <Rotate3d aria-hidden="true" className="h-3.5 w-3.5" />
+              Drag to turn it
+            </>
+          )}
+        </p>
       )}
     </div>
   );

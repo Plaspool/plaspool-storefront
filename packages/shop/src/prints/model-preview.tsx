@@ -6,10 +6,8 @@ import { Skeleton } from "@plaspool/ui";
 /* Browser only, so the 3D library never lands in the Worker bundle. */
 const Viewer = dynamic(() => import("./model-viewer"), {
   ssr: false,
-  loading: () => <Skeleton className="h-72 w-full sm:h-80" />,
+  loading: () => <Skeleton className="h-60 w-full rounded-2xl sm:h-80" />,
 });
-
-export type { ModelSize } from "./model-viewer";
 
 const MAX_BYTES = 60 * 1024 * 1024;
 
