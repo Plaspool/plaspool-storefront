@@ -11,15 +11,25 @@ import { readShopSession } from "../data/auth-api";
 import type { Address } from "../data/checkout-api";
 import { DeliveryAddress } from "./delivery-address";
 import { FileDrop } from "./file-drop";
-import { ModelPreview, canPreview, type ModelSize } from "./model-preview";
+import { ABOUT_MATERIAL, COLOURS, type Trio } from "./looks";
+import { ModelPreview, canPreview } from "./model-preview";
 import { SizePicker } from "./size-picker";
 import { createPrint, fileProblem, readPrintSettings, uploadModel, type PrintSettings } from "./prints-api";
 
 const PATH = "/3d-printing/new";
 
-const STEPS = ["Your file", "Details", "Delivery"];
+const STEPS = [
+  { name: "Material", ask: "What should we print it in?" },
+  { name: "Colour", ask: "Pick a colour" },
+  { name: "Model", ask: "Add your 3D model" },
+  { name: "Size", ask: "Check the size" },
+  { name: "Details", ask: "A few details" },
+  { name: "Delivery", ask: "Where should we bring it?" },
+];
+const [COLOUR, MODEL, SIZE, DELIVERY] = [1, 2, 3, 5];
 const UNSURE = "Not sure";
-const COLOURS = ["Black", "White", "Grey", "Red", "Blue"];
+
+const sizeText = (mm: Trio) => `${mm.map((n) => Math.round(n * 10) / 10).join(" x ")} mm`;
 
 const nameFrom = (file: string) =>
   file.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 100);
@@ -87,8 +97,8 @@ function Form({ settings }: { settings: PrintSettings }) {
   const router = useRouter();
   const [file, setFile] = React.useState<File | null>(null);
   const [name, setName] = React.useState("");
-  const [size, setSize] = React.useState("");
-  const [modelSize, setModelSize] = React.useState<ModelSize | null>(null);
+  const [size, setSize] = React.useState<Trio | null>(null);
+  const [modelSize, setModelSize] = React.useState<Trio | null>(null);
   const [address, setAddress] = React.useState<Address | null>(null);
   const [progress, setProgress] = React.useState<number | null>(null);
   const [sending, setSending] = React.useState(false);
@@ -97,15 +107,16 @@ function Form({ settings }: { settings: PrintSettings }) {
   const [material, setMaterial] = React.useState(settings.materials[0] ?? UNSURE);
   const [colour, setColour] = React.useState("");
   const [quantity, setQuantity] = React.useState("1");
-  const details = React.useRef<HTMLDivElement>(null);
+  const steps = React.useRef<HTMLFormElement>(null);
 
   function go(next: number) {
-    if (next > 0 && !file) return setError("Add your 3D model first.");
-    if (next > 1) {
-      const wrong = [...(details.current?.querySelectorAll<HTMLInputElement>("input, select, textarea") ?? [])].find(
+    for (let at = step; at < next; at++) {
+      if (at === COLOUR && !colour.trim()) return setError("Pick a colour first.");
+      if (at === MODEL && !file) return setError("Add your 3D model first.");
+      const wrong = [...(steps.current?.querySelectorAll<HTMLInputElement>(`[data-step="${at}"] :is(input, select, textarea)`) ?? [])].find(
         (field) => !field.checkValidity(),
       );
-      if (wrong) return void (step === 1 ? wrong.reportValidity() : setStep(1));
+      if (wrong) return void wrong.reportValidity();
     }
     setError(null);
     setStep(next);
@@ -127,6 +138,7 @@ function Form({ settings }: { settings: PrintSettings }) {
     if (step < STEPS.length - 1) return go(step + 1);
     if (!e.currentTarget.reportValidity()) return;
     if (!file) return setError("Add your 3D model first.");
+    if (!size) return setStep(SIZE);
     if (!address) return setError("We can't deliver to that address yet.");
     const form = new FormData(e.currentTarget);
     const optional = (key: string) => {
@@ -138,7 +150,7 @@ function Form({ settings }: { settings: PrintSettings }) {
     const made = await createPrint(
       {
         name: name.trim(),
-        size: size.trim(),
+        size: sizeText(size),
         material,
         colour: colour.trim(),
         quantity: Number(quantity),
@@ -160,21 +172,25 @@ function Form({ settings }: { settings: PrintSettings }) {
     router.push(`/print/${made.link}`);
   }
 
+  const viewable = file && canPreview(file.name, file.size) ? file : null;
+  const last = step === STEPS.length - 1;
+
   return (
-    <form onSubmit={submit} noValidate>
-      <ol className="mb-8 grid grid-cols-3 gap-2">
-        {STEPS.map((label, i) => (
+    <form ref={steps} onSubmit={submit} noValidate>
+      <ol className="mb-6 grid grid-cols-6 gap-1.5 sm:mb-8 sm:gap-2">
+        {STEPS.map(({ name: label }, i) => (
           <li key={label} aria-current={i === step ? "step" : undefined}>
             <button
               type="button"
+              aria-label={label}
               disabled={sending || i > step}
               onClick={() => go(i)}
-              className="block w-full rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4"
+              className="block w-full rounded py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               <span className={cn("block h-1 rounded-full transition-colors", i <= step ? "bg-brand" : "bg-brand-soft")} />
               <span
                 className={cn(
-                  "mt-2 flex items-center gap-1 text-sm",
+                  "mt-2 hidden items-center gap-1 text-sm sm:flex",
                   i === step ? "font-semibold text-foreground" : "text-muted-foreground",
                 )}
               >
@@ -186,145 +202,162 @@ function Form({ settings }: { settings: PrintSettings }) {
         ))}
       </ol>
 
-      <div hidden={step !== 0}>
-        <div className="flex flex-col gap-4">
-          <FileDrop settings={settings} fileName={file?.name ?? null} progress={progress} onFile={pick} />
-          {file && canPreview(file.name, file.size) && (
+      <div className="grid gap-6 lg:grid-cols-2 lg:gap-12">
+        <div className={cn("min-w-0", step > SIZE && "hidden lg:block")}>
+          <div className="lg:sticky lg:top-24">
             <ModelPreview
-              key={`${file.name}-${file.lastModified}-${file.size}`}
-              name={file.name}
-              load={() => file.arrayBuffer()}
+              material={material}
+              colour={colour}
+              model={viewable && { key: `${viewable.name}-${viewable.lastModified}-${viewable.size}`, name: viewable.name, load: () => viewable.arrayBuffer() }}
+              compare={step === SIZE ? size : null}
               onSize={setModelSize}
+              className="lg:h-[28rem]"
             />
-          )}
+            <p className="mt-3 hidden text-center text-sm text-muted-foreground lg:block">
+              {[colour, material === UNSURE ? "" : material].filter(Boolean).join(" ")}
+              {file && size ? `, ${sizeText(size)}` : ""}
+            </p>
+          </div>
         </div>
-      </div>
 
-      <div hidden={step !== 1} ref={details}>
-        <div className="flex flex-col gap-6">
-          <Field id="print-name" label="What is it?" required>
-            <Input id="print-name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="Laptop stand bracket" />
-          </Field>
-          <Pills name="material" label="Material" options={[...settings.materials, UNSURE]} value={material} onChange={setMaterial} />
-          <div>
-            <Pills name="colour-pick" label="Colour" options={COLOURS} value={colour} onChange={setColour} />
+        <div className="min-w-0">
+          <p className="text-sm text-muted-foreground sm:hidden">
+            Step {step + 1} of {STEPS.length}
+          </p>
+          <h2 className="mb-5 text-xl font-semibold text-foreground">{STEPS[step]!.ask}</h2>
+
+          <div data-step={0} hidden={step !== 0}>
+            <fieldset className="grid grid-cols-2 gap-2">
+              <legend className="sr-only">Material</legend>
+              {[...settings.materials, UNSURE].map((option) => (
+                <label
+                  key={option}
+                  className={cn(
+                    "cursor-pointer rounded-xl px-4 py-3 ring-inset transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground",
+                    material === option ? "bg-brand text-brand-ink" : "bg-brand-soft/50 text-foreground hover:bg-brand-soft",
+                  )}
+                >
+                  <input type="radio" name="material" className="sr-only" checked={material === option} onChange={() => setMaterial(option)} />
+                  <span className="block font-semibold">{option}</span>
+                  <span className={cn("mt-0.5 block text-xs leading-5", material === option ? "text-brand-ink/80" : "text-muted-foreground")}>
+                    {option === UNSURE ? "We'll choose what suits it." : ABOUT_MATERIAL[option]}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          </div>
+
+          <div data-step={COLOUR} hidden={step !== COLOUR}>
+            <fieldset className="grid grid-cols-4 gap-y-4 sm:grid-cols-6 lg:grid-cols-4">
+              <legend className="sr-only">Colour</legend>
+              {COLOURS.map(({ name: option, hex }) => (
+                <label key={option} className="flex cursor-pointer flex-col items-center gap-1.5 text-xs text-foreground">
+                  <input type="radio" name="colour-pick" className="peer sr-only" checked={colour === option} onChange={() => setColour(option)} />
+                  <span
+                    aria-hidden="true"
+                    style={{ background: option === "Clear" ? "linear-gradient(135deg,#fff 35%,#cfdbe4 50%,#fff 65%)" : hex }}
+                    className="h-11 w-11 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.12)] ring-offset-2 ring-offset-background transition-transform hover:scale-105 peer-checked:ring-2 peer-checked:ring-brand peer-focus-visible:ring-2 peer-focus-visible:ring-foreground"
+                  />
+                  <span className={colour === option ? "font-semibold" : ""}>{option}</span>
+                </label>
+              ))}
+            </fieldset>
             <Input
-              aria-label="Colour"
-              required
+              aria-label="Another colour"
               maxLength={60}
-              value={colour}
+              value={COLOURS.some((c) => c.name === colour) ? "" : colour}
               onChange={(e) => setColour(e.target.value)}
-              placeholder="Or type another colour"
-              className="mt-2"
+              placeholder="Or type one, like navy blue"
+              className="mt-6"
             />
           </div>
-          <SizePicker key={modelSize ? `${modelSize.x} ${modelSize.y} ${modelSize.z}` : "typed"} fromFile={modelSize} onChange={setSize} />
-          <Field id="print-quantity" label="How many" required>
-            <Input
-              id="print-quantity"
-              type="number"
-              inputMode="numeric"
-              required
-              min={1}
-              max={1000}
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              className="max-w-32"
-            />
-          </Field>
-          <details className="group">
-            <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-brand [&::-webkit-details-marker]:hidden">
-              More options
-              <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="mt-4 flex flex-col gap-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Choice name="strength" label="Strength" initial="standard" options={["light", "standard", "strong", "solid"]} />
-                <Choice name="quality" label="Finish" initial="standard" options={["draft", "standard", "fine"]} />
-              </div>
-              <Field id="print-purpose" label="What will you use it for?">
-                <Input id="print-purpose" name="purpose" maxLength={500} placeholder="Holds a 3 kg laptop, stays outdoors" />
-              </Field>
-              <Field id="print-neededBy" label="Needed by">
-                <Input id="print-neededBy" name="neededBy" type="date" />
-              </Field>
-              <Field id="print-notes" label="Anything else?">
-                <Textarea id="print-notes" name="notes" rows={3} maxLength={2000} />
-              </Field>
-            </div>
-          </details>
-        </div>
-      </div>
 
-      {step === 2 && (
-        <div className="flex flex-col gap-6">
-          <div className="flex items-start justify-between gap-4 rounded-xl bg-brand-soft/50 px-4 py-3">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-foreground">{name}</p>
-              <p className="text-sm text-muted-foreground">
-                {quantity} x {colour}, {material === UNSURE ? "material not sure" : material}, {size}
-              </p>
-            </div>
-            <button type="button" onClick={() => go(1)} className="shrink-0 text-sm font-medium text-brand underline-offset-4 hover:underline">
-              Edit
-            </button>
-          </div>
-          <DeliveryAddress onChange={setAddress} />
-        </div>
-      )}
-
-      {error && (
-        <p role="alert" className="mt-5 text-sm font-medium text-destructive-strong">
-          {error}
-        </p>
-      )}
-      <div className="mt-8 flex gap-3">
-        {step > 0 && (
-          <Button type="button" variant="ghost" className="h-12 px-5" disabled={sending} onClick={() => go(step - 1)}>
-            Back
-          </Button>
-        )}
-        <Button type="submit" tone="primary" className="h-12 flex-1 text-base" disabled={sending}>
-          {sending && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}
-          {progress !== null ? `Uploading ${progress}%` : step < STEPS.length - 1 ? "Continue" : "Ask for a price"}
-        </Button>
-      </div>
-      <p className="mt-3 text-center text-sm text-muted-foreground">Free to ask. {settings.turnaround}</p>
-    </form>
-  );
-}
-
-function Pills({
-  name,
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  name: string;
-  label: string;
-  options: string[];
-  value: string;
-  onChange: (next: string) => void;
-}) {
-  return (
-    <fieldset>
-      <legend className="mb-2 text-sm font-medium text-foreground">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((option) => (
-          <label
-            key={option}
-            className={cn(
-              "cursor-pointer rounded-full px-4 py-2 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand has-[:focus-visible]:ring-offset-2",
-              value === option ? "bg-brand text-brand-ink" : "bg-brand-soft/60 text-foreground hover:bg-brand-soft",
+          <div data-step={MODEL} hidden={step !== MODEL}>
+            <FileDrop settings={settings} fileName={file?.name ?? null} progress={progress} onFile={pick} />
+            {file && !viewable && (
+              <p className="mt-3 text-sm text-muted-foreground">We can&apos;t preview this kind of file here, but we can print it.</p>
             )}
-          >
-            <input type="radio" name={name} className="sr-only" checked={value === option} onChange={() => onChange(option)} />
-            {option}
-          </label>
-        ))}
+          </div>
+
+          <div data-step={SIZE} hidden={step !== SIZE}>
+            <SizePicker key={modelSize ? modelSize.join(" ") : "typed"} fromFile={modelSize} onChange={setSize} />
+          </div>
+
+          <div data-step={4} hidden={step !== 4}>
+            <div className="flex flex-col gap-5">
+              <Field id="print-name" label="What is it?" required>
+                <Input id="print-name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="Laptop stand bracket" />
+              </Field>
+              <Field id="print-quantity" label="How many" required>
+                <Input
+                  id="print-quantity"
+                  type="number"
+                  inputMode="numeric"
+                  required
+                  min={1}
+                  max={1000}
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  className="max-w-32"
+                />
+              </Field>
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-brand [&::-webkit-details-marker]:hidden">
+                  More options
+                  <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="mt-4 flex flex-col gap-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Choice name="strength" label="Strength" initial="standard" options={["light", "standard", "strong", "solid"]} />
+                    <Choice name="quality" label="Finish" initial="standard" options={["draft", "standard", "fine"]} />
+                  </div>
+                  <Field id="print-purpose" label="What will you use it for?">
+                    <Input id="print-purpose" name="purpose" maxLength={500} placeholder="Holds a 3 kg laptop, stays outdoors" />
+                  </Field>
+                  <Field id="print-neededBy" label="Needed by">
+                    <Input id="print-neededBy" name="neededBy" type="date" />
+                  </Field>
+                  <Field id="print-notes" label="Anything else?">
+                    <Textarea id="print-notes" name="notes" rows={3} maxLength={2000} />
+                  </Field>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          {step === DELIVERY && (
+            <div className="flex flex-col gap-6">
+              <div className="rounded-xl bg-brand-soft/50 px-4 py-3">
+                <p className="truncate text-sm font-semibold text-foreground">{name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {quantity} x {colour}, {material === UNSURE ? "material not sure" : material}
+                  {size ? `, ${sizeText(size)}` : ""}
+                </p>
+              </div>
+              <DeliveryAddress onChange={setAddress} />
+            </div>
+          )}
+
+          {error && (
+            <p role="alert" className="mt-5 text-sm font-medium text-destructive-strong">
+              {error}
+            </p>
+          )}
+          <div className="mt-8 flex gap-3">
+            {step > 0 && (
+              <Button type="button" variant="ghost" className="h-12 px-5" disabled={sending} onClick={() => go(step - 1)}>
+                Back
+              </Button>
+            )}
+            <Button type="submit" tone="primary" className="h-12 flex-1 text-base" disabled={sending}>
+              {sending && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}
+              {progress !== null ? `Uploading ${progress}%` : last ? "Ask for a price" : "Continue"}
+            </Button>
+          </div>
+          <p className="mt-3 text-center text-sm text-muted-foreground">Free to ask. {settings.turnaround}</p>
+        </div>
       </div>
-    </fieldset>
+    </form>
   );
 }
 
