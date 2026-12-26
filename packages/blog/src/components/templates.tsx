@@ -1,4 +1,5 @@
 import { DocRenderer } from "./doc-renderer";
+import { AuthorMark } from "./author-mark";
 import { CoverImg } from "./cover-img";
 import { BLOG_DEFAULT_TEMPLATE, SHOW_READING_TIME } from "../data/config";
 import type { PublicPostDetail, ReadingTemplate } from "../data/types";
@@ -42,7 +43,7 @@ function Byline({ post }: { post: PublicPostDetail }) {
   return (
     <div className="tpl__byline">
       <span className="tpl__avatar" aria-hidden="true">
-        {author.slice(0, 1)}
+        <AuthorMark name={author} initials={author.slice(0, 1)} />
       </span>
       <div>
         <p className="tpl__author">{author}</p>

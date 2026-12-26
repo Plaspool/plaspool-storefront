@@ -7,6 +7,7 @@ import {
   POSTS_PER_PAGE,
 } from "./config";
 import { BlogAPIError, blogFetch } from "./client";
+import { localPost, withLocalPosts } from "../content";
 import type {
   ListParams,
   PostList,
@@ -37,17 +38,18 @@ export function publicImageId(url: string): string | null {
  * The presigned URL itself must still never reach HTML — that rule is
  * unchanged; the proxy follows the redirect server-side, per request.
  *
+ * `/media/` is this site's own `public/` folder, used by posts kept in the code.
  * Anything already absolute passes through untouched, which keeps pasted
  * remote images in post bodies working.
  */
 export function imageUrl(url: string): string {
   const id = publicImageId(url);
   if (id) return `${BLOG_IMAGE_PATH}/${id}`;
-  return url.startsWith("http") ? url : `${BLOG_API_BASE}${url}`;
+  return url.startsWith("http") || url.startsWith("/media/") ? url : `${BLOG_API_BASE}${url}`;
 }
 
-export function listPosts(params: ListParams = {}): Promise<PostList> {
-  return blogFetch<PostList>("/posts", {
+export async function listPosts(params: ListParams = {}): Promise<PostList> {
+  const page = await blogFetch<PostList>("/posts", {
     query: {
       category: params.category,
       tag: params.tag,
@@ -59,6 +61,7 @@ export function listPosts(params: ListParams = {}): Promise<PostList> {
     revalidate: LIST_REVALIDATE,
     tags: ["posts"],
   });
+  return withLocalPosts(page, params);
 }
 
 /** `null` for both absent and unpublished — the API makes them one 404. */
@@ -70,6 +73,8 @@ export async function getPostBySlug(slug: string): Promise<PublicPostDetail | nu
     );
     return post;
   } catch (error) {
+    const local = localPost(slug);
+    if (local) return local;
     if (error instanceof BlogAPIError && error.status === 404) return null;
     throw error;
   }

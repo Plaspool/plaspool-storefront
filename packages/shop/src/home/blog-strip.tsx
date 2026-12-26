@@ -17,7 +17,7 @@ export async function BlogStrip() {
   let posts: PublicPost[] = [];
   try {
     const list = await listPosts({ limit: 3 });
-    posts = list.items;
+    posts = list.items.slice(0, 3);
   } catch {
     return null;
   }

@@ -87,7 +87,10 @@ export default async function PostPage({
     description: post.excerpt || truncate(docToText(post.content)),
     datePublished: new Date(post.publishedAt).toISOString(),
     dateModified: new Date(post.updatedAt).toISOString(),
-    author: { "@type": "Person", name: post.author.name },
+    author: {
+      "@type": post.author.name === "PlaSpool" ? "Organization" : "Person",
+      name: post.author.name,
+    },
     publisher: {
       "@type": "Organization",
       name: "PlaSpool",
