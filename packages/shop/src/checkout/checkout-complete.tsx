@@ -25,6 +25,7 @@ import { majorUnits } from "../data/cart-api";
 import { formatNaira } from "../data/money";
 import { useCart } from "../cart/cart-context";
 import { addOnRowsFor } from "./add-ons";
+import { HeardFrom } from "./heard-from";
 import { basketIsSpent } from "./basket-spent";
 import {
   clearReceiptSnapshot,
@@ -441,6 +442,10 @@ export function CheckoutComplete({ lineImages }: { lineImages: LineImageIndex })
           ) : null
         }
       />
+
+      {captured && reference && (
+        <HeardFrom payment={referenceToIntentId(reference)} className="mx-auto mt-10 max-w-2xl" />
+      )}
 
       {showReceipt && snapshot && (
         <>

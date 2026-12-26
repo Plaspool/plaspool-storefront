@@ -46,6 +46,11 @@ export default function Page() {
               hosted page, not on ours.
             </li>
             <li>
+              <strong>How you heard about us.</strong> If you answer that question
+              after paying, we keep your answer with your email address. You can
+              skip it.
+            </li>
+            <li>
               <strong>3D prints.</strong> The model file you upload, what you ask
               us to make, and where to deliver it.
             </li>

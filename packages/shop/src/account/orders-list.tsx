@@ -18,6 +18,7 @@ import { majorUnits } from "../data/cart-api";
 import { formatNaira } from "../data/money";
 import { formatStamp } from "./stamp";
 import { AccountShell } from "./account-shell";
+import { HeardFrom } from "../checkout/heard-from";
 
 const PAGE_SIZE = 20;
 
@@ -255,6 +256,7 @@ export function OrdersList({
         </div>
       ) : (
         <>
+          <HeardFrom className="mt-6" />
           <OrdersTabs show={show} className="mt-8" />
 
           {shown.length === 0 && !loading ? (
