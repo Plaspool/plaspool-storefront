@@ -3,7 +3,8 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import { Link } from "../components/link";
-import { Loader2, Menu, Search, ShoppingCart, User, Sparkles } from "lucide-react";
+import { Loader2, Menu, Search, ShoppingCart, User } from "lucide-react";
+import { McpMark } from "../mcp/mcp-mark";
 import {
   Button,
   Input,
@@ -196,7 +197,7 @@ function MobileMenu({
             <MobileAccountLinks linkClassName={cn(SHEET_LINK, LINK_FOCUS)} />
             <SheetClose asChild>
               <Link href="/assistant" className={cn(SHEET_LINK, LINK_FOCUS)}>
-                <Sparkles aria-hidden="true" className="h-4 w-4" />
+                <McpMark className="h-4 w-4" />
                 AI assistant
               </Link>
             </SheetClose>
