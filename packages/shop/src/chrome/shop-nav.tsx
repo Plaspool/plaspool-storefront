@@ -3,7 +3,7 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import { Link } from "../components/link";
-import { Loader2, Menu, Search, ShoppingCart, User } from "lucide-react";
+import { Box, Loader2, Menu, Search, ShoppingCart, User } from "lucide-react";
 import { McpMark } from "../mcp/mcp-mark";
 import {
   Button,
@@ -195,6 +195,12 @@ function MobileMenu({
                 nested in one. A sheet that is already a list should not open a
                 second list inside itself. */}
             <MobileAccountLinks linkClassName={cn(SHEET_LINK, LINK_FOCUS)} />
+            <SheetClose asChild>
+              <Link href="/3d-printing" className={cn(SHEET_LINK, LINK_FOCUS)}>
+                <Box aria-hidden="true" className="h-4 w-4" />
+                Get it 3D printed
+              </Link>
+            </SheetClose>
             <SheetClose asChild>
               <Link href="/assistant" className={cn(SHEET_LINK, LINK_FOCUS)}>
                 <McpMark className="h-4 w-4" />

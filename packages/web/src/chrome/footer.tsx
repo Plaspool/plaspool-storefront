@@ -69,6 +69,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/3d-printing" className="hover:text-white font-mono text-sm">
+                  3D printing
+                </Link>
+              </li>
+              <li>
                 <Link href="/assistant" className="hover:text-white font-mono text-sm">
                   AI assistant
                 </Link>

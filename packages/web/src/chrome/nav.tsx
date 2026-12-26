@@ -98,7 +98,7 @@ export default function Nav() {
                         Contact Us
                       </Link>
                       <Link
-                        href="/contact"
+                        href="/3d-printing"
                         className={cn(
                           buttonVariants({ variant: "ghost" }),
                           "whitespace-nowrap text-muted-foreground hover:text-foreground tracking-wide",
@@ -184,7 +184,7 @@ export default function Nav() {
                       Contact us
                     </Link>
                     <Link onClick={() => setMobileMenuOpen(false)}
-                      href="/contact"
+                      href="/3d-printing"
                       className="block px-3 py-2 rounded-md text-base font-medium text-foreground hover:bg-muted"
                     >
                       Order a Print

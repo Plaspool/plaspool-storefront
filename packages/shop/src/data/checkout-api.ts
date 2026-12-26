@@ -363,7 +363,7 @@ export type CheckoutError =
 
 export type CheckoutResult<T> = { ok: true; data: T } | { ok: false; error: CheckoutError };
 
-function classify(status: number, body: Record<string, unknown> | null): CheckoutError {
+export function classify(status: number, body: Record<string, unknown> | null): CheckoutError {
   const errorCode = typeof body?.error === "string" ? body.error : null;
   const detail = typeof body?.detail === "string" ? body.detail : undefined;
   /* EVERY error the admin produces carries this, and repeats it as
