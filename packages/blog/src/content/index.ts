@@ -17,10 +17,10 @@ function matches(post: PublicPost, { category, tag, search }: ListParams): boole
 }
 
 /** First page only, newest first: later pages are fetched in the browser by cursor. */
-export function withLocalPosts(page: PostList, params: ListParams): PostList {
+export function withLocalPosts(page: PostList, params: ListParams, held: string[]): PostList {
   if (params.cursor || (params.sort && params.sort !== "published")) return page;
   const taken = new Set(page.items.map((post) => post.slug));
-  const mine = LOCAL_POSTS.filter((post) => !taken.has(post.slug) && matches(post, params)).map(
+  const mine = LOCAL_POSTS.filter((post) => !taken.has(post.slug) && !held.includes(post.slug) && matches(post, params)).map(
     ({ content: _content, ...post }) => post,
   );
   if (!mine.length) return page;

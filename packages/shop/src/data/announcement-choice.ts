@@ -1,31 +1,9 @@
 import { COMMERCE_API_BASE } from "./config";
-import type { PublicBanner } from "./marketing";
+import { canonicalPath } from "./currency-routing";
+import type { PopupSettings, PublicBanner } from "./marketing";
 
-/**
- * Which banner may show, and whether it still may.
- *
- * ═══════════════════════════════════════════════════════════════════════════
- * THREE RULES, ALL PURE, ALL HERE RATHER THAN IN THE COMPONENT, because a
- * component that decides while rendering is a decision a suite cannot reach
- * without a DOM — and this repo has no jsdom on purpose.
- *
- * ONE BANNER PER PAGE LOAD (spec D9): the first row that survives dismissal.
- * Rows arrive ordered, so this picks, it does not choose. Two competing modals
- * is a worse experience than a missed second message, and the top bar already
- * does exactly this (`announcement-bar.tsx:95` takes `const [banner] = banners`).
- *
- * DISMISSAL IS LOCAL AND PER BANNER ID (spec D6). No server write, so the
- * no-store route stays a pure read. The accepted cost is a shopper who closes it
- * on a phone and meets it again on a laptop.
- *
- * ONE KEY, NOT ONE PER BANNER. `intro-dismissed.ts` uses one key because it has
- * one thing to remember; a campaign-shaped feature has an unbounded number, and
- * keys that outlive their banners are the accumulation this design has to avoid.
- * The value is a JSON array, trimmed to the most recent MAX_DISMISSED.
- * ═══════════════════════════════════════════════════════════════════════════
- */
+// Written by the shop before showings were counted. Still read, so nobody gets an old popup again.
 const DISMISSED_KEY = "plaspool:announcements-dismissed";
-const MAX_DISMISSED = 20;
 
 /**
  * `imageUrl`'s rule, spelled a second time.
@@ -69,47 +47,99 @@ function storage(): Storage | undefined {
   }
 }
 
-/** Reads as "nothing dismissed" on any failure, including a key holding
- *  garbage. `intro-dismissed.ts`'s doctrine: a storage exception is not
- *  evidence, and the popup coming back is the harmless error. */
-export function dismissedBannerIds(): string[] {
+const SEEN_KEY = "plaspool:popups-seen";
+const VISIT_KEY = "plaspool:popups-this-visit";
+const MAX_REMEMBERED = 50;
+const HOUR = 3_600_000;
+
+interface Seen {
+  shown: number;
+  at: number;
+  clicked?: boolean;
+}
+
+const DEFAULTS: PopupSettings = {
+  template: "picture_left",
+  times: 1,
+  gapHours: 24,
+  countBy: "device",
+  delaySeconds: 0,
+  pages: "all",
+};
+
+export function popupOf(banner: PublicBanner): PopupSettings {
+  return { ...DEFAULTS, ...banner.popup };
+}
+
+function readJson<T>(store: Storage | undefined, key: string, fallback: T): T {
   try {
-    const raw = storage()?.getItem(DISMISSED_KEY);
-    if (raw == null) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((value): value is string => typeof value === "string");
+    return (JSON.parse(store?.getItem(key) ?? "null") as T | null) ?? fallback;
   } catch {
-    return [];
+    return fallback;
   }
 }
 
-export function isDismissed(id: string): boolean {
-  return dismissedBannerIds().includes(id);
+function writeJson(store: Storage | undefined, key: string, value: unknown): void {
+  try {
+    store?.setItem(key, JSON.stringify(value));
+  } catch {
+    // Full or blocked storage: the popup may show once more, which is harmless.
+  }
 }
 
-/** Appends and trims to the newest MAX_DISMISSED. Writes rather than removing
- *  on an empty result, because an empty array and a missing key mean the same
- *  thing and one of them is fewer bytes.
- *
- *  Filter-then-append, not push: dismissing the same banner twice would
- *  otherwise store it twice, and re-dismissing an old one should make it the
- *  newest rather than leave it next to the eviction line.
- *
- *  The write — not the read — is what is wrapped, because Safari in private
- *  mode keeps the property and throws on `setItem`. A popup that throws on
- *  close takes the page down with it. */
-export function dismissBanner(id: string): void {
-  const store = storage();
-  if (!store) return;
-  const next = [...dismissedBannerIds().filter((value) => value !== id), id].slice(
-    -MAX_DISMISSED,
-  );
+function visit(): Storage | undefined {
   try {
-    store.setItem(DISMISSED_KEY, JSON.stringify(next));
+    return globalThis.sessionStorage ?? undefined;
   } catch {
-    /* No answer is the safe answer: they see it again next visit. */
+    return undefined;
   }
+}
+
+function seenOf(id: string): Seen | undefined {
+  const seen = readJson<Record<string, Seen>>(storage(), SEEN_KEY, {})[id];
+  if (seen) return seen;
+  // Popups closed before showings were counted.
+  return readJson<string[]>(storage(), DISMISSED_KEY, []).includes(id) ? { shown: 1, at: 0 } : undefined;
+}
+
+function remember(id: string, next: Seen): void {
+  const all = { ...readJson<Record<string, Seen>>(storage(), SEEN_KEY, {}), [id]: next };
+  const kept = Object.entries(all)
+    .sort(([, a], [, z]) => z.at - a.at)
+    .slice(0, MAX_REMEMBERED);
+  writeJson(storage(), SEEN_KEY, Object.fromEntries(kept));
+}
+
+export function countShowing(id: string): void {
+  remember(id, { shown: (seenOf(id)?.shown ?? 0) + 1, at: Date.now() });
+  writeJson(visit(), VISIT_KEY, [...readJson<string[]>(visit(), VISIT_KEY, []), id]);
+}
+
+export function countClick(id: string): void {
+  remember(id, { shown: seenOf(id)?.shown ?? 1, at: Date.now(), clicked: true });
+}
+
+function mayShow(banner: PublicBanner): boolean {
+  const rule = popupOf(banner);
+  if (readJson<string[]>(visit(), VISIT_KEY, []).includes(banner.id)) return false;
+  const seen = seenOf(banner.id);
+  if (!seen) return true;
+  if (seen.clicked) return false;
+  if (rule.times !== null && seen.shown >= rule.times) return false;
+  return Date.now() - seen.at >= rule.gapHours * HOUR;
+}
+
+function onPage(banner: PublicBanner, pathname: string): boolean {
+  const { pages } = popupOf(banner);
+  const path = canonicalPath(pathname);
+  if (pages === "home") return path === "/" || path === "/store";
+  if (pages === "products") return path.startsWith("/store/products/");
+  return true;
+}
+
+/** The first popup, highest order first, that this page and this person may still get. */
+export function pickBanner(banners: readonly PublicBanner[], pathname: string): PublicBanner | null {
+  return banners.find((banner) => onPage(banner, pathname) && mayShow(banner)) ?? null;
 }
 
 /** Checkout, and anything under it. `/checkout` and `/checkout/complete` are the
@@ -127,18 +157,4 @@ export function dismissBanner(id: string): void {
  *  so nobody "fixes" this into `startsWith` later. */
 export function suppressesPopup(pathname: string): boolean {
   return pathname.split("/").includes("checkout");
-}
-
-/** The banner to show, or null. Rows arrive ordered; this picks, it does not
- *  sort. A banner with a null CTA is still a message, so the button is not a
- *  condition here.
- *
- *  `dismissed` defaults to a live read so the component can call this with one
- *  argument, and a caller that already knows the list — or a test, with no
- *  storage installed at all — can pass it in. */
-export function pickBanner(
-  banners: readonly PublicBanner[],
-  dismissed: readonly string[] = dismissedBannerIds(),
-): PublicBanner | null {
-  return banners.find((banner) => !dismissed.includes(banner.id)) ?? null;
 }
