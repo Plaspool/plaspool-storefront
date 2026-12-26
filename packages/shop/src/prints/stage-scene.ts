@@ -2,14 +2,14 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { ThreeMFLoader } from "three/addons/loaders/3MFLoader.js";
-import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
-import { STLLoader } from "three/addons/loaders/STLLoader.js";
+import { SAMPLES, type SampleName } from "./samples";
 import { SIDE_COLOURS, familiarTo, lookOf, shadeOf, type Trio } from "./looks";
 
 export interface StageView {
   material: string;
   colour: string;
+  /** How fine the layers are: "draft", "standard" or "fine". */
+  finish: string;
   /** Show it at this size beside something familiar. */
   compare: Trio | null;
 }
@@ -17,46 +17,21 @@ export interface StageView {
 const TURN_MS = 9000;
 const FRONT = new THREE.Vector3(0.5, 0.48, 1).normalize();
 
-function parse(data: ArrayBuffer, name: string): THREE.Object3D {
-  const type = name.split(".").pop()?.toLowerCase();
-  if (type === "3mf") return new ThreeMFLoader().parse(data);
-  if (type === "obj") return new OBJLoader().parse(new TextDecoder().decode(data));
-  return new THREE.Mesh(new STLLoader().parse(data));
-}
+const PRINT_MS = 2600;
+const FINISH: Record<string, { lines: number; depth: number }> = {
+  draft: { lines: 0.5, depth: 1.5 },
+  fine: { lines: 2, depth: 0.55 },
+};
 
-/** A twisted, open vase, 60 mm tall: curves, a rim and an inside, so every material has something to show. */
-function sampleGeometry(): THREE.BufferGeometry {
-  const around = 180;
-  const up = 60;
-  const height = 60;
-  const wall = 2.4;
-  const at = (turn: number, z: number, inset: number): Trio => {
-    const t = z / height;
-    const a = turn * Math.PI * 2;
-    const belly = 17 + 9 * Math.sin(0.35 + t * 2.3);
-    const r = belly * (1 + 0.075 * Math.cos(8 * a + t * 2.6)) - inset;
-    return [Math.cos(a) * r, Math.sin(a) * r, z];
-  };
-  const points: number[] = [];
-  const faces: number[] = [];
-  const rows: ((turn: number) => Trio)[] = [() => [0, 0, 0]];
-  for (let i = 0; i <= up; i++) rows.push((turn) => at(turn, (i / up) * height, 0));
-  for (let i = up; i >= 3; i--) rows.push((turn) => at(turn, (i / up) * height, wall));
-  rows.push(() => [0, 0, (3 / up) * height]);
-  for (const row of rows) for (let j = 0; j <= around; j++) points.push(...row(j / around));
-  const w = around + 1;
-  for (let i = 0; i < rows.length - 1; i++) {
-    for (let j = 0; j < around; j++) {
-      const a = i * w + j;
-      faces.push(a, a + 1, a + w, a + 1, a + w + 1, a + w);
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
-  geometry.setIndex(faces);
-  geometry.computeVertexNormals();
-  return geometry;
-}
+/** The sides a model can be stood on, the usual fix first. */
+const STANDS: Trio[] = [
+  [0, 0, 0],
+  [Math.PI / 2, 0, 0],
+  [Math.PI, 0, 0],
+  [-Math.PI / 2, 0, 0],
+  [0, Math.PI / 2, 0],
+  [0, -Math.PI / 2, 0],
+];
 
 function release(root: THREE.Object3D) {
   root.traverse((part) => part instanceof THREE.Mesh && part.geometry.dispose());
@@ -68,16 +43,19 @@ export class StageScene {
   private camera = new THREE.PerspectiveCamera(30, 1, 1, 1000);
   private controls: OrbitControls;
   private plastic = new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide });
-  private layers = { freq: { value: 1 }, depth: { value: 0.4 } };
+  private layers = { freq: { value: 1 }, depth: { value: 0.4 }, cut: { value: 1e9 } };
   private paint = new THREE.Color();
   private shown: THREE.Object3D;
   private shownSize: Trio;
-  private isSample = true;
+  private sample: SampleName | null = "vase";
+  private model: THREE.Object3D | null = null;
+  private standing = 0;
+  private printFrom: number | null = null;
   /** Holds the print the way it sits on a printer: its Z is up. */
   private stand = new THREE.Group();
   private extras = new THREE.Group();
   private shadow: THREE.Mesh;
-  private view: StageView = { material: "", colour: "", compare: null };
+  private view: StageView = { material: "", colour: "", finish: "", compare: null };
   private goal = { target: new THREE.Vector3(), distance: 100, moving: true, facing: false };
   private radius = 1;
   private squash = { value: 0, speed: 0 };
@@ -105,11 +83,14 @@ export class StageScene {
     plastic.onBeforeCompile = (shader) => {
       shader.uniforms.uFreq = this.layers.freq;
       shader.uniforms.uDepth = this.layers.depth;
+      shader.uniforms.uCut = this.layers.cut;
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>", "#include <common>\nvarying float vUp;")
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvUp = (modelMatrix * vec4(transformed, 1.0)).y;");
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", "#include <common>\nvarying float vUp;\nuniform float uFreq;\nuniform float uDepth;")
+        .replace("#include <common>", "#include <common>\nvarying float vUp;\nuniform float uFreq;\nuniform float uDepth;\nuniform float uCut;")
+        .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vUp > uCut) discard;")
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.32, 0.05) * smoothstep(uCut - 1.6 / uFreq, uCut, vUp);")
         .replace(
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>
@@ -135,8 +116,8 @@ export class StageScene {
     this.shadow.rotation.x = -Math.PI / 2;
 
     this.stand.rotation.x = -Math.PI / 2;
-    this.shown = new THREE.Mesh(sampleGeometry(), plastic);
-    this.shownSize = [52, 52, 60];
+    this.shown = new THREE.Mesh(SAMPLES.vase.shape(), plastic);
+    this.shownSize = SAMPLES.vase.size;
     this.stand.add(this.shown);
     scene.add(this.stand, this.extras, this.shadow);
 
@@ -179,22 +160,16 @@ export class StageScene {
       plastic.transparent = shade.clear;
       plastic.needsUpdate = true;
     }
-    this.layers.depth.value = look.lines;
     this.paint.set(shade.hex);
     if (was.material === "") plastic.color.copy(this.paint);
     if (was.material !== next.material) this.bounce(look.bounce);
+    if (was.finish !== next.finish || was.material !== next.material) this.score();
     if (JSON.stringify(was.compare) !== JSON.stringify(next.compare)) this.arrange(!was.compare !== !next.compare);
     this.wake();
   }
 
-  /** Swaps the sample for a real model. Answers its size in mm. */
-  show(data: ArrayBuffer, name: string): Trio {
-    const model = parse(data, name);
-    model.updateMatrixWorld(true);
-    const bounds = new THREE.Box3().setFromObject(model);
-    if (bounds.isEmpty()) throw new Error("empty");
-    const size = bounds.getSize(new THREE.Vector3());
-    const centre = bounds.getCenter(new THREE.Vector3());
+  /** Swaps the sample for a real model. Answers its size. */
+  show(model: THREE.Object3D): Trio {
     model.traverse((part) => {
       if (!(part instanceof THREE.Mesh)) return;
       part.material = this.plastic;
@@ -202,43 +177,73 @@ export class StageScene {
       part.geometry.deleteAttribute("normal");
       part.geometry.computeVertexNormals();
     });
-    model.position.sub(new THREE.Vector3(centre.x, centre.y, bounds.min.z));
+    this.standing = 0;
+    return this.place(model, 0);
+  }
+
+  /** Stands the model on its next side. Answers its new size. */
+  turn(): Trio | null {
+    if (!this.model) return null;
+    this.standing = (this.standing + 1) % STANDS.length;
+    return this.place(this.model, this.standing);
+  }
+
+  private place(model: THREE.Object3D, standing: number): Trio {
+    model.removeFromParent();
+    const turned = new THREE.Group();
+    turned.rotation.set(...STANDS[standing]!);
+    turned.add(model);
     const holder = new THREE.Group();
-    holder.add(model);
-    this.swap(holder, size.toArray(), false);
+    holder.add(turned);
+    holder.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(holder, true);
+    const size = bounds.getSize(new THREE.Vector3());
+    if (bounds.isEmpty() || !(size.length() > 0) || !Number.isFinite(size.length())) throw new Error("empty");
+    const centre = bounds.getCenter(new THREE.Vector3());
+    turned.position.set(-centre.x, -centre.y, -bounds.min.z);
+    const again = this.model === model;
+    this.model = model;
+    this.swap(holder, size.toArray(), null, again);
     return size.toArray();
   }
 
-  showSample() {
-    if (!this.isSample) this.swap(new THREE.Mesh(sampleGeometry(), this.plastic), [52, 52, 60], true);
+  showSample(name: SampleName) {
+    if (this.sample === name) return;
+    this.model = null;
+    this.swap(new THREE.Mesh(SAMPLES[name].shape(), this.plastic), SAMPLES[name].size, name);
   }
 
-  private swap(next: THREE.Object3D, size: Trio, isSample: boolean) {
+  /** Builds it up from the bed, one layer at a time. */
+  print() {
+    if (this.calm) return;
+    this.printFrom = performance.now();
+    this.layers.cut.value = 0;
+    this.wake();
+  }
+
+  private swap(next: THREE.Object3D, size: Trio, sample: SampleName | null, kept = false) {
     this.stand.remove(this.shown);
-    release(this.shown);
+    if (!kept) release(this.shown);
     this.shown = next;
     this.shownSize = size;
-    this.isSample = isSample;
+    this.sample = sample;
     this.stand.add(next);
-    this.arrange(true);
-    this.bounce(Math.max(0.1, lookOf(this.view.material).bounce));
+    this.arrange(!kept);
+    if (kept) this.bounce(0.1);
+    else this.print();
   }
 
-  private box: THREE.Mesh | null = null;
+  /** How many layers show, and how deep. */
+  private score() {
+    const [, , h] = this.view.compare ?? this.shownSize;
+    const finish = FINISH[this.view.finish] ?? { lines: 1, depth: 1 };
+    this.layers.freq.value = ((h < 12 ? 40 : Math.min(h / 0.9, 70)) * finish.lines) / Math.max(h, 0.001);
+    this.layers.depth.value = lookOf(this.view.material).lines * finish.depth;
+  }
 
   private arrange(face = false) {
     const mm = this.view.compare;
     const [l, w, h] = mm ?? this.shownSize;
-    const useBox = mm !== null && this.isSample;
-    this.shown.visible = !useBox;
-    if (useBox && !this.box) {
-      this.box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5), this.plastic);
-      this.stand.add(this.box);
-    }
-    if (this.box) {
-      this.box.visible = useBox;
-      this.box.scale.set(l, w, h);
-    }
     this.shown.scale.set(...(this.shownSize.map((s, i) => ([l, w, h][i]! / (s || 1)) || 1) as Trio));
 
     release(this.extras);
@@ -288,7 +293,7 @@ export class StageScene {
     this.extras.position.x = shift;
     this.shadow.position.set(shift, -0.01 * tall, 0);
     this.shadow.scale.set(l * 1.9, w * 1.9, 1);
-    this.layers.freq.value = THREE.MathUtils.clamp(h / 0.9, 14, 70) / Math.max(h, 0.001);
+    this.score();
     this.radius = Math.max(Math.hypot(right - left, tall, w) / 2, 0.001);
     this.goal.target.set(0, tall / 2, 0);
     this.aim();
@@ -305,7 +310,7 @@ export class StageScene {
   private aim() {
     const half = THREE.MathUtils.degToRad(this.camera.fov / 2);
     const narrow = Math.atan(Math.tan(half) * Math.min(1, this.camera.aspect));
-    this.goal.distance = (this.radius / Math.sin(narrow)) * 1.02;
+    this.goal.distance = (this.radius / Math.sin(narrow)) * 1.12;
     this.goal.moving = true;
     this.controls.minDistance = this.goal.distance * 0.3;
     this.controls.maxDistance = Infinity;
@@ -354,6 +359,14 @@ export class StageScene {
     const tall = 1 + this.squash.value;
     this.stand.scale.set(1 / Math.sqrt(tall), 1 / Math.sqrt(tall), tall);
 
+    if (this.printFrom !== null) {
+      const done = (now - this.printFrom) / PRINT_MS;
+      const tallest = (this.view.compare ?? this.shownSize)[2];
+      this.layers.cut.value = done < 1 ? tallest * (1 - (1 - done) ** 1.6) : 1e9;
+      if (done >= 1) this.printFrom = null;
+    }
+    const printing = this.printFrom !== null;
+
     controls.autoRotate = !goal.facing && now < this.turnUntil;
     if (goal.moving) {
       const offset = camera.position.clone().sub(controls.target);
@@ -373,7 +386,7 @@ export class StageScene {
     }
     const drifting = controls.update();
     this.renderer.render(this.scene, camera);
-    if (this.host.clientWidth && (painting || wobbling || goal.moving || controls.autoRotate || drifting)) {
+    if (this.host.clientWidth && (painting || printing || wobbling || goal.moving || controls.autoRotate || drifting)) {
       this.last = now;
       this.frame ||= requestAnimationFrame(this.tick);
     }

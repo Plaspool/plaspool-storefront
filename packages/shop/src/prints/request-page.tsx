@@ -3,6 +3,7 @@ import { ArrowRight, BadgeCheck, FileBox, Truck } from "lucide-react";
 import { Button } from "@plaspool/ui";
 import { Link } from "../components/link";
 import { MyPrints } from "./my-prints";
+import { PrintFilm } from "./print-film";
 import { RequestForm } from "./request-form";
 import { DeliverArt, PriceArt, PrinterArt, SendArt } from "./step-art";
 
@@ -47,44 +48,42 @@ function Start({ className }: { className?: string }) {
 
 export function PrintRequestsPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pb-24 sm:pt-12 lg:px-8">
-      <section className="grid items-center gap-7 lg:grid-cols-[6fr_5fr] lg:gap-14">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/media/educators/printed-parts.webp"
-          alt="Orange parts fresh off a 3D printer"
-          width={1600}
-          height={1067}
-          fetchPriority="high"
-          className="aspect-[3/2] w-full rounded-2xl object-cover"
-        />
-        <div>
-          <h1 className="text-4xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-5xl">
-            No 3D printer? Use ours.
-          </h1>
-          <p className="mt-4 max-w-md text-lg text-muted-foreground">
-            Need something printed? Send the file. We print it and bring it to you.
-          </p>
-          <div className="mt-7 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-center">
-            <Start />
-            <Link
-              href="/account/prints"
-              className="py-2 text-center text-sm font-medium text-brand underline-offset-4 hover:underline"
-            >
-              See your requests
-            </Link>
+    <>
+      <section className="relative isolate flex min-h-[calc(100svh-6.5rem)] items-end overflow-hidden bg-[#100c30] text-white lg:max-h-[54rem] lg:min-h-[min(42rem,calc(100svh-6.5rem))] lg:items-center">
+        <PrintFilm />
+        <div className="relative mx-auto w-full max-w-7xl px-4 pb-10 pt-[90vw] sm:px-6 sm:pt-[31rem] lg:px-8 lg:py-16">
+          <div className="max-w-2xl">
+            <h1 className="text-[min(2.6rem,10.4vw)] font-semibold leading-[1.05] tracking-tight sm:text-5xl xl:text-7xl">
+              No 3D printer? <span className="block">Use ours.</span>
+            </h1>
+            <p className="mt-4 max-w-md text-lg text-white/80">
+              Send the file, choose the look and we bring it to your door.
+            </p>
+            <div className="mt-7 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:items-center">
+              <Link
+                href="/3d-printing/new"
+                className="inline-flex h-13 items-center justify-center rounded-lg bg-white px-7 py-3.5 text-base font-semibold text-[#1d1747] transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f0b2c]"
+              >
+                Start a print
+                <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
+              </Link>
+              <Link href="/account/prints" className="py-2.5 text-center text-sm font-medium text-white underline-offset-4 hover:underline">
+                See your requests
+              </Link>
+            </div>
+            <ul className="mt-6 hidden flex-wrap gap-x-6 gap-y-2 text-sm text-white/75 sm:flex">
+              {PROMISES.map(({ icon: Icon, text }) => (
+                <li key={text} className="flex items-center gap-2">
+                  <Icon aria-hidden="true" className="h-4 w-4" />
+                  {text}
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="mt-7 flex flex-col gap-2.5 text-sm text-muted-foreground">
-            {PROMISES.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-2.5">
-                <Icon aria-hidden="true" className="h-4 w-4 text-brand" />
-                {text}
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
+      <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
       <MyPrints />
 
       <section aria-labelledby="how-prints-work" className="mt-14 sm:mt-20">
@@ -112,7 +111,8 @@ export function PrintRequestsPage() {
         </div>
         <Start className="shrink-0" />
       </section>
-    </div>
+      </div>
+    </>
   );
 }
 
