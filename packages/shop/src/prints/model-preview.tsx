@@ -9,8 +9,10 @@ const Viewer = dynamic(() => import("./model-viewer"), {
   loading: () => <Skeleton className="h-60 w-full rounded-2xl sm:h-80" />,
 });
 
-const MAX_BYTES = 60 * 1024 * 1024;
+export type { MeasuredModel } from "./model-viewer";
 
-export const canPreview = (name: string, bytes = 0) => /\.(stl|3mf|obj)$/i.test(name) && bytes <= MAX_BYTES;
+const MAX_BYTES = 100 * 1024 * 1024;
+
+export const canPreview = (name: string, bytes = 0) => /\.(stl|3mf|obj|step|stp)$/i.test(name) && bytes <= MAX_BYTES;
 
 export const ModelPreview = Viewer;

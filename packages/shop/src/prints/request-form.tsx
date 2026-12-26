@@ -12,7 +12,7 @@ import type { Address } from "../data/checkout-api";
 import { DeliveryAddress } from "./delivery-address";
 import { FileDrop } from "./file-drop";
 import { ABOUT_MATERIAL, COLOURS, type Trio } from "./looks";
-import { ModelPreview, canPreview } from "./model-preview";
+import { ModelPreview, canPreview, type MeasuredModel } from "./model-preview";
 import { SizePicker } from "./size-picker";
 import { createPrint, fileProblem, readPrintSettings, uploadModel, type PrintSettings } from "./prints-api";
 
@@ -28,6 +28,16 @@ const STEPS = [
 ];
 const [COLOUR, MODEL, SIZE, DELIVERY] = [1, 2, 3, 5];
 const UNSURE = "Not sure";
+
+const FINISHES = [
+  { value: "draft", label: "Draft", about: "Lines show" },
+  { value: "standard", label: "Standard", about: "Neat" },
+  { value: "fine", label: "Fine", about: "Smoothest" },
+];
+
+/** mm in one of what the file was made in. */
+const MADE_IN = { millimetres: 1, centimetres: 10, inches: 25.4, metres: 1000 };
+type MadeIn = keyof typeof MADE_IN;
 
 const sizeText = (mm: Trio) => `${mm.map((n) => Math.round(n * 10) / 10).join(" x ")} mm`;
 
@@ -98,7 +108,9 @@ function Form({ settings }: { settings: PrintSettings }) {
   const [file, setFile] = React.useState<File | null>(null);
   const [name, setName] = React.useState("");
   const [size, setSize] = React.useState<Trio | null>(null);
-  const [modelSize, setModelSize] = React.useState<Trio | null>(null);
+  const [measured, setMeasured] = React.useState<MeasuredModel | null>(null);
+  const [madeIn, setMadeIn] = React.useState<MadeIn | null>(null);
+  const [finish, setFinish] = React.useState("standard");
   const [address, setAddress] = React.useState<Address | null>(null);
   const [progress, setProgress] = React.useState<number | null>(null);
   const [sending, setSending] = React.useState(false);
@@ -128,7 +140,8 @@ function Form({ settings }: { settings: PrintSettings }) {
     setError(problem);
     if (problem) return;
     if (!name || (file && name === nameFrom(file.name))) setName(nameFrom(next.name));
-    setModelSize(null);
+    setMeasured(null);
+    setMadeIn(null);
     setFile(next);
   }
 
@@ -155,7 +168,7 @@ function Form({ settings }: { settings: PrintSettings }) {
         colour: colour.trim(),
         quantity: Number(quantity),
         strength: String(form.get("strength")),
-        quality: String(form.get("quality")),
+        quality: finish,
         ...optional("purpose"),
         ...optional("neededBy"),
         ...optional("notes"),
@@ -172,6 +185,11 @@ function Form({ settings }: { settings: PrintSettings }) {
     router.push(`/print/${made.link}`);
   }
 
+  const perUnit = MADE_IN[madeIn ?? "millimetres"];
+  const modelSize = React.useMemo(
+    () => (measured ? (measured.size.map((n) => n * perUnit) as Trio) : null),
+    [measured, perUnit],
+  );
   const viewable = file && canPreview(file.name, file.size) ? file : null;
   const last = step === STEPS.length - 1;
 
@@ -209,8 +227,10 @@ function Form({ settings }: { settings: PrintSettings }) {
               material={material}
               colour={colour}
               model={viewable && { key: `${viewable.name}-${viewable.lastModified}-${viewable.size}`, name: viewable.name, load: () => viewable.arrayBuffer() }}
+              finish={finish}
               compare={step === SIZE ? size : null}
-              onSize={setModelSize}
+              turnable={step === MODEL}
+              onMeasure={setMeasured}
               className="lg:h-[28rem]"
             />
             <p className="mt-3 hidden text-center text-sm text-muted-foreground lg:block">
@@ -270,16 +290,34 @@ function Form({ settings }: { settings: PrintSettings }) {
               placeholder="Or type one, like navy blue"
               className="mt-6"
             />
+            <fieldset className="mt-6">
+              <legend className="mb-2 text-sm font-medium text-foreground">How smooth?</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {FINISHES.map(({ value, label, about }) => (
+                  <label
+                    key={value}
+                    className={cn(
+                      "cursor-pointer rounded-xl px-3 py-2.5 ring-inset transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground",
+                      finish === value ? "bg-brand text-brand-ink" : "bg-brand-soft/50 text-foreground hover:bg-brand-soft",
+                    )}
+                  >
+                    <input type="radio" name="finish" className="sr-only" checked={finish === value} onChange={() => setFinish(value)} />
+                    <span className="block text-sm font-semibold">{label}</span>
+                    <span className={cn("block text-xs", finish === value ? "text-brand-ink/80" : "text-muted-foreground")}>{about}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           </div>
 
           <div data-step={MODEL} hidden={step !== MODEL}>
             <FileDrop settings={settings} fileName={file?.name ?? null} progress={progress} onFile={pick} />
-            {file && !viewable && (
-              <p className="mt-3 text-sm text-muted-foreground">We can&apos;t preview this kind of file here, but we can print it.</p>
-            )}
           </div>
 
           <div data-step={SIZE} hidden={step !== SIZE}>
+            {measured && !measured.knownUnits && (
+              <UnitCheck size={measured.size} value={madeIn} onChange={setMadeIn} />
+            )}
             <SizePicker key={modelSize ? modelSize.join(" ") : "typed"} fromFile={modelSize} onChange={setSize} />
           </div>
 
@@ -309,7 +347,6 @@ function Form({ settings }: { settings: PrintSettings }) {
                 <div className="mt-4 flex flex-col gap-4">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Choice name="strength" label="Strength" initial="standard" options={["light", "standard", "strong", "solid"]} />
-                    <Choice name="quality" label="Finish" initial="standard" options={["draft", "standard", "fine"]} />
                   </div>
                   <Field id="print-purpose" label="What will you use it for?">
                     <Input id="print-purpose" name="purpose" maxLength={500} placeholder="Holds a 3 kg laptop, stays outdoors" />
@@ -358,6 +395,41 @@ function Form({ settings }: { settings: PrintSettings }) {
         </div>
       </div>
     </form>
+  );
+}
+
+/** STL and OBJ files hold numbers without units, so a size that looks wrong is worth a question. */
+function UnitCheck({ size, value, onChange }: { size: Trio; value: MadeIn | null; onChange: (next: MadeIn) => void }) {
+  const longest = Math.max(...size);
+  const guess: MadeIn | null = longest < 1 ? "metres" : longest < 12 ? "inches" : null;
+  const huge = longest > 1000;
+  if (!guess && !huge && !value) return null;
+  const asking = value === null;
+  return (
+    <div className="mb-6 rounded-xl bg-brand-soft/60 p-4">
+      <p className="text-sm font-semibold text-foreground">
+        {!asking ? `Your model is in ${value}` : guess ? `This looks tiny. Is it in ${guess}?` : "This is over a metre long. Is that right?"}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {(Object.keys(MADE_IN) as MadeIn[]).map((option) => {
+          const picked = asking ? option === guess : option === value;
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={option === value}
+              onClick={() => onChange(option)}
+              className={cn(
+                "rounded-full px-3.5 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                picked ? "bg-brand text-brand-ink" : "bg-background text-foreground hover:bg-brand-soft",
+              )}
+            >
+              {asking && option === guess ? `Yes, ${option}` : option[0]!.toUpperCase() + option.slice(1)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

@@ -159,6 +159,7 @@ export function PrintRequestPage({ link }: { link: string }) {
           <ModelPreview
             material={spec.material}
             colour={spec.colour}
+            finish={spec.quality}
             model={{
               key: String(fileVersion),
               name: print.fileName,
