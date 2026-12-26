@@ -118,7 +118,7 @@ export const config = {
      * matters on Workers: the proxy runs per matched request, and pointing it
      * at `/_next/static/*` would put a session read in front of every chunk.
      */
-    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
+    '/((?!_next|mcp$|oauth/|\\.well-known/|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
     /* API and route handlers — `/api/auth/bridge` needs the session. */
     '/(api|trpc)(.*)',
     /*

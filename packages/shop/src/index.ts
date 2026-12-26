@@ -236,3 +236,6 @@ export {
   currencyFromSegment,
   withCurrency,
 } from "./data/currency-routing";
+
+export { ConnectAssistant } from "./mcp/connect-assistant";
+export { PrintRequestPage } from "./mcp/print-request-page";
