@@ -12,6 +12,7 @@ import type { Address } from "../data/checkout-api";
 import { DeliveryAddress } from "./delivery-address";
 import { FileDrop } from "./file-drop";
 import { ModelPreview, canPreview, type ModelSize } from "./model-preview";
+import { SizePicker } from "./size-picker";
 import { createPrint, fileProblem, readPrintSettings, uploadModel, type PrintSettings } from "./prints-api";
 
 const PATH = "/3d-printing/new";
@@ -19,8 +20,6 @@ const PATH = "/3d-printing/new";
 const STEPS = ["Your file", "Details", "Delivery"];
 const UNSURE = "Not sure";
 const COLOURS = ["Black", "White", "Grey", "Red", "Blue"];
-
-const sizeText = (s: ModelSize) => `${[s.x, s.y, s.z].map((n) => Math.round(n * 10) / 10).join(" x ")} mm`;
 
 const nameFrom = (file: string) =>
   file.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 100);
@@ -89,7 +88,7 @@ function Form({ settings }: { settings: PrintSettings }) {
   const [file, setFile] = React.useState<File | null>(null);
   const [name, setName] = React.useState("");
   const [size, setSize] = React.useState("");
-  const [sizeTyped, setSizeTyped] = React.useState(false);
+  const [modelSize, setModelSize] = React.useState<ModelSize | null>(null);
   const [address, setAddress] = React.useState<Address | null>(null);
   const [progress, setProgress] = React.useState<number | null>(null);
   const [sending, setSending] = React.useState(false);
@@ -118,7 +117,7 @@ function Form({ settings }: { settings: PrintSettings }) {
     setError(problem);
     if (problem) return;
     if (!name || (file && name === nameFrom(file.name))) setName(nameFrom(next.name));
-    if (!sizeTyped) setSize("");
+    setModelSize(null);
     setFile(next);
   }
 
@@ -195,9 +194,7 @@ function Form({ settings }: { settings: PrintSettings }) {
               key={`${file.name}-${file.lastModified}-${file.size}`}
               name={file.name}
               load={() => file.arrayBuffer()}
-              onSize={(next) => {
-                if (!sizeTyped) setSize(sizeText(next));
-              }}
+              onSize={setModelSize}
             />
           )}
         </div>
@@ -221,34 +218,20 @@ function Form({ settings }: { settings: PrintSettings }) {
               className="mt-2"
             />
           </div>
-          <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-            <Field id="print-size" label="Finished size" required help="We read this from your file. Change it to go bigger or smaller.">
-              <Input
-                id="print-size"
-                required
-                maxLength={200}
-                aria-describedby="print-size-help"
-                value={size}
-                onChange={(e) => {
-                  setSizeTyped(e.target.value !== "");
-                  setSize(e.target.value);
-                }}
-                placeholder="120 x 40 x 15 mm"
-              />
-            </Field>
-            <Field id="print-quantity" label="How many" required>
-              <Input
-                id="print-quantity"
-                type="number"
-                inputMode="numeric"
-                required
-                min={1}
-                max={1000}
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-              />
-            </Field>
-          </div>
+          <SizePicker key={modelSize ? `${modelSize.x} ${modelSize.y} ${modelSize.z}` : "typed"} fromFile={modelSize} onChange={setSize} />
+          <Field id="print-quantity" label="How many" required>
+            <Input
+              id="print-quantity"
+              type="number"
+              inputMode="numeric"
+              required
+              min={1}
+              max={1000}
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              className="max-w-32"
+            />
+          </Field>
           <details className="group">
             <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-brand [&::-webkit-details-marker]:hidden">
               More options
