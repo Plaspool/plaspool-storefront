@@ -51,7 +51,7 @@ export function PrintRequestsPage() {
     <>
       <section className="relative isolate flex min-h-[calc(100svh-6.5rem)] items-end overflow-hidden bg-[#100c30] text-white lg:max-h-[54rem] lg:min-h-[min(42rem,calc(100svh-6.5rem))] lg:items-center">
         <PrintFilm />
-        <div className="relative mx-auto w-full max-w-7xl px-4 pb-10 pt-[90vw] sm:px-6 sm:pt-[31rem] lg:px-8 lg:py-16">
+        <div className="relative mx-auto w-full max-w-7xl px-4 pb-10 pt-[98vw] sm:px-6 sm:pt-[31rem] lg:px-8 lg:py-16">
           <div className="max-w-2xl">
             <h1 className="text-[min(2.6rem,10.4vw)] font-semibold leading-[1.05] tracking-tight sm:text-5xl xl:text-7xl">
               No 3D printer? <span className="block">Use ours.</span>
