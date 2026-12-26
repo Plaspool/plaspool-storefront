@@ -244,7 +244,7 @@ export function CartPage() {
       </div>
 
       <aside>
-        <div className="sticky top-24 border-2 border-foreground p-4">
+        <div className="sticky top-24 rounded-xl bg-brand-soft/40 p-5">
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted-foreground">Subtotal</span>
             <span className="font-mono text-base font-bold tabular-nums text-foreground">

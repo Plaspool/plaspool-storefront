@@ -899,7 +899,7 @@ function PointsEarned({
   if (earned === null || earned <= 0 || !label) return null;
 
   return (
-    <p className="mt-6 border-2 border-brand-line bg-brand-soft px-4 py-3 text-sm text-foreground">
+    <p className="mt-6 rounded-lg bg-brand-soft px-4 py-3 text-sm text-foreground">
       You earned{" "}
       <span className="font-mono font-bold tabular-nums">{earned.toLocaleString()}</span>{" "}
       {label} on this order.
@@ -936,7 +936,7 @@ function NextSteps({ city, signedIn }: { city: string | null; signedIn: boolean 
           <li key={step.label} className="flex gap-3 sm:flex-col sm:gap-2">
             <span
               aria-hidden="true"
-              className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-foreground font-mono text-xs font-bold text-foreground"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand"
             >
               {index + 1}
             </span>

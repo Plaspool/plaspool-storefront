@@ -136,7 +136,7 @@ export default function ModelViewer({
   }, [name]);
 
   return (
-    <div className="relative h-72 overflow-hidden border border-brand-line bg-brand-soft/40 sm:h-80" role="img" aria-label={`3D preview of ${name}`}>
+    <div className="relative h-72 overflow-hidden rounded-xl bg-brand-soft/50 sm:h-80" role="img" aria-label={`3D preview of ${name}`}>
       <div ref={host} className="absolute inset-0 cursor-grab" />
       {state === 'ready' ? null : (
         <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-muted-foreground">{state === 'loading' ? 'Loading the model…' : "This model can't be previewed. Your file is fine."}</p>

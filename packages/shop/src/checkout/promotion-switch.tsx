@@ -68,55 +68,40 @@ export function PromotionSwitch({
   if (offers.length === 0) return null;
 
   return (
-    <div className="border-2 border-foreground px-4 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-2">
-          <Tag aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" />
-          {applied ? (
-            <span className="min-w-0 truncate text-sm text-foreground">
-              Code <span className="font-mono font-semibold">{applied.code}</span>
-              {" · "}
-              <span className="font-medium">Auto applied</span>
-            </span>
-          ) : (
-            <span className="min-w-0 truncate text-sm text-foreground">
-              No discount applied
-            </span>
-          )}
-        </span>
+    <div>
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 gap-3">
+          <Tag aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+          <div className="min-w-0">
+            <p className="break-words text-sm font-medium text-foreground">
+              {applied ? applied.label : "No discount"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {applied ? `${applied.code}, applied for you` : "You turned your offers off."}
+            </p>
+          </div>
+        </div>
         <button
           type="button"
           disabled={disabled}
           onClick={() => setOpen((was) => !was)}
           aria-expanded={open}
           aria-controls={`${group}-list`}
-          className="flex shrink-0 items-center gap-1.5 self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50"
+          className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50"
         >
           {disabled && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />}
-          {disabled ? "Working…" : open ? "Close" : applied ? "Switch" : "Choose one"}
+          {disabled ? "Working…" : open ? "Close" : "Change"}
         </button>
       </div>
-
-      {/* The rule's own wording, verbatim, so the line matches the totals row above
-          it rather than paraphrasing it into a disagreement. */}
-      {applied ? (
-        <p className="mt-1 break-words text-xs text-muted-foreground">{applied.label}</p>
-      ) : (
-        <p className="mt-1 text-xs text-muted-foreground">
-          You turned the offers off. Nothing was taken off this order.
-        </p>
-      )}
 
       {open && (
         <fieldset
           id={`${group}-list`}
           disabled={disabled}
-          className="mt-3 border-0 p-0"
+          className="mt-3 border-0 p-0 sm:pl-7"
         >
-          <legend className="mb-2 text-xs font-medium text-foreground">
-            Apply which one?
-          </legend>
-          <div className="flex flex-col gap-2">
+          <legend className="sr-only">Pick a discount</legend>
+          <div className="flex flex-col gap-1">
             {offers.map((offer) => (
               <Row
                 key={offer.id}
@@ -133,7 +118,7 @@ export function PromotionSwitch({
               value={`${group}-none`}
               chosen={applied === null}
               title="No discount"
-              detail="Pay the full price — you can put one back."
+              detail="Pay the full price"
               onChoose={() => onChoose(null)}
             />
           </div>
@@ -163,10 +148,8 @@ function Row({
   return (
     <label
       className={cn(
-        "flex cursor-pointer items-start gap-3 border px-3 py-2 transition-colors",
-        chosen
-          ? "border-foreground bg-brand-soft/40"
-          : "border-brand-line hover:border-foreground",
+        "flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 transition-colors",
+        chosen ? "bg-brand-soft/70" : "hover:bg-brand-soft/40",
       )}
     >
       <input

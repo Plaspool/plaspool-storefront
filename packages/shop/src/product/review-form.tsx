@@ -5,6 +5,7 @@ import { Check, Star } from "lucide-react";
 import { Button, Input, Textarea, cn } from "@plaspool/ui";
 
 import { Link } from "../components/link";
+import { STAR_OFF, STAR_ON } from "../components/rating-stars";
 import { ReviewSubmitError, submitReview } from "../data/reviews";
 import type { SubmitError } from "../data/reviews";
 import { ReviewPhotoField } from "./review-photo-field";
@@ -53,16 +54,14 @@ const MESSAGES: Record<SubmitError, string> = {
   "rate-limited":
     "That is a few reviews in a short time. Give it fifteen minutes and try again.",
   rejected:
-    "We could not accept a review from this page. Nothing is wrong with what you wrote — please try again later.",
+    "We could not accept a review from this page. Nothing is wrong with what you wrote. Please try again later.",
   invalid: "Something in the review was not accepted. Check the fields and try again.",
   failed: "The review could not be sent. Check your connection and try again.",
 };
 
-/**
- * A radiogroup rather than five buttons: arrow keys move between the stars,
- * the whole control is one tab stop, and a screen reader announces one rating
- * out of five instead of five unrelated toggles.
- */
+const WORDS = ["", "Poor", "Not great", "It's okay", "Good", "Excellent"];
+
+/** A radiogroup, so arrow keys move between the stars and it is one tab stop. */
 function StarPicker({
   value,
   onChange,
@@ -72,51 +71,58 @@ function StarPicker({
   onChange: (rating: number) => void;
   describedBy?: string;
 }) {
+  const [hovered, setHovered] = React.useState(0);
+  const lit = hovered || value;
   return (
-    <div
-      role="radiogroup"
-      aria-label="Rating, out of five"
-      aria-describedby={describedBy}
-      className="flex items-center gap-1"
-    >
-      {[1, 2, 3, 4, 5].map((star) => {
-        const filled = star <= value;
-        return (
-          <button
-            key={star}
-            type="button"
-            role="radio"
-            aria-checked={value === star}
-            aria-label={`${star} ${star === 1 ? "star" : "stars"}`}
-            /* Exactly one stop in the tab order: the chosen star, or the
-               first one while nothing is chosen. */
-            tabIndex={value === star || (value === 0 && star === 1) ? 0 : -1}
-            onClick={() => onChange(star)}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowRight" || event.key === "ArrowUp") {
-                event.preventDefault();
-                onChange(Math.min(5, (value || 0) + 1));
-              } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
-                event.preventDefault();
-                onChange(Math.max(1, (value || 1) - 1));
-              }
-            }}
-            className={cn(
-              "rounded-sm p-1 transition-transform motion-reduce:transition-none",
-              "hover:scale-110 active:scale-95",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-            )}
-          >
-            <Star
-              aria-hidden="true"
-              className={cn(
-                "h-7 w-7",
-                filled ? "fill-brand text-brand" : "fill-none text-brand-line",
-              )}
-            />
-          </button>
-        );
-      })}
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div
+        role="radiogroup"
+        aria-label="Rating, out of five"
+        aria-describedby={describedBy}
+        className="-ml-1.5 flex items-center"
+        onPointerLeave={() => setHovered(0)}
+      >
+        {[1, 2, 3, 4, 5].map((star) => {
+          const on = star <= lit;
+          return (
+            <button
+              key={star}
+              type="button"
+              role="radio"
+              aria-checked={value === star}
+              aria-label={`${star} ${star === 1 ? "star" : "stars"}`}
+              tabIndex={value === star || (value === 0 && star === 1) ? 0 : -1}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") setHovered(star);
+              }}
+              onClick={() => onChange(star)}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+                  event.preventDefault();
+                  onChange(Math.min(5, (value || 0) + 1));
+                } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+                  event.preventDefault();
+                  onChange(Math.max(1, (value || 1) - 1));
+                }
+              }}
+              className="rounded-full p-1.5 transition-transform active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none"
+            >
+              <Star
+                aria-hidden="true"
+                style={{ transitionDelay: on ? `${(star - 1) * 45}ms` : "0ms" }}
+                className={cn(
+                  "h-9 w-9 transition-all duration-200 ease-out motion-reduce:transition-none",
+                  on ? STAR_ON : STAR_OFF,
+                  on && hovered > 0 && "scale-110 drop-shadow-[0_0_6px_rgba(245,165,36,0.55)]",
+                )}
+              />
+            </button>
+          );
+        })}
+      </div>
+      <span aria-hidden="true" className="min-w-20 text-sm font-medium text-foreground">
+        {WORDS[lit]}
+      </span>
     </div>
   );
 }
@@ -167,9 +173,6 @@ export function ReviewForm({
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<SubmitError | null>(null);
   const [done, setDone] = React.useState<"submitted" | "already-reviewed" | null>(null);
-  /* Validation appears only after a submit attempt. Telling someone their
-     review is too short before they have finished the first sentence is the
-     form arguing with them while they type. */
   const [attempted, setAttempted] = React.useState(false);
   const photos = useReviewPhotoUploads(reviewLink);
 
@@ -181,9 +184,9 @@ export function ReviewForm({
     rating: rating < 1 ? "Choose a rating." : null,
     body:
       bodyLength === 0
-        ? "Write a few words about the spool."
+        ? "Write a few words about it."
         : bodyLength < BODY_MIN
-          ? `A little more — ${BODY_MIN} characters at least.`
+          ? `A little more, at least ${BODY_MIN} characters.`
           : null,
     authorName: requireAuthorName && authorName.trim().length === 0 ? NAME_MISSING : null,
     photos: photos.failed ? "Retry or remove the photo that didn't upload." : null,
@@ -231,7 +234,7 @@ export function ReviewForm({
       <div
         role="status"
         className={cn(
-          "flex items-start gap-3 rounded-lg border border-brand-line bg-brand-soft p-4",
+          "flex items-start gap-3 rounded-lg bg-brand-soft p-4",
           className,
         )}
       >
@@ -253,19 +256,43 @@ export function ReviewForm({
         </p>
       ) : (
         <div>
-          <h4 className="text-base font-semibold text-foreground">Write a review</h4>
+          <h3 className="text-base font-semibold text-foreground">Rate this product</h3>
           <p id={id("moderation")} className="mt-1 text-sm text-muted-foreground">
-            Tell other printers how {productName} behaved for you. Reviews are read
-            before they are published.
+            Tell others how {productName} printed for you.
           </p>
         </div>
       )}
 
       <div>
-        <span className="mb-2 block text-sm font-semibold text-foreground">Rating</span>
         <StarPicker value={rating} onChange={setRating} describedBy={id("moderation")} />
         {attempted && problems.rating && (
           <p className="mt-1.5 text-sm text-destructive-strong">{problems.rating}</p>
+        )}
+      </div>
+
+      {rating > 0 && (
+        <>
+      <div>
+        <label
+          htmlFor={id("body")}
+          className="mb-2 block text-sm font-semibold text-foreground"
+        >
+          Your review
+        </label>
+        <Textarea
+          id={id("body")}
+          value={body}
+          rows={4}
+          maxLength={BODY_MAX}
+          aria-invalid={attempted && problems.body ? true : undefined}
+          aria-describedby={attempted && problems.body ? id("body-error") : undefined}
+          onChange={(event) => setBody(event.target.value)}
+          placeholder="What went well? Anything others should know?"
+        />
+        {attempted && problems.body && (
+          <p id={id("body-error")} className="mt-1.5 text-sm text-destructive-strong">
+            {problems.body}
+          </p>
         )}
       </div>
 
@@ -281,32 +308,8 @@ export function ReviewForm({
           value={title}
           maxLength={200}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder="Prints clean straight out of the box"
+          placeholder="Sum it up in a few words"
         />
-      </div>
-
-      <div>
-        <label
-          htmlFor={id("body")}
-          className="mb-2 block text-sm font-semibold text-foreground"
-        >
-          Your review
-        </label>
-        <Textarea
-          id={id("body")}
-          value={body}
-          rows={5}
-          maxLength={BODY_MAX}
-          aria-invalid={attempted && problems.body ? true : undefined}
-          aria-describedby={attempted && problems.body ? id("body-error") : undefined}
-          onChange={(event) => setBody(event.target.value)}
-          placeholder="How did it print? Any stringing, warping, or trouble with the first layer?"
-        />
-        {attempted && problems.body && (
-          <p id={id("body-error")} className="mt-1.5 text-sm text-destructive-strong">
-            {problems.body}
-          </p>
-        )}
       </div>
 
       <ReviewPhotoField
@@ -364,15 +367,19 @@ export function ReviewForm({
         </p>
       )}
 
-      <div>
+      <div className="flex flex-wrap items-center gap-4">
         <Button
           type="submit"
+          tone="primary"
           disabled={sending || photos.uploading}
           className="h-11 px-6"
         >
-          {sending ? "Sending…" : photos.uploading ? "Uploading photos…" : "Submit review"}
+          {sending ? "Sending…" : photos.uploading ? "Uploading photos…" : "Post review"}
         </Button>
+        <span className="text-xs text-muted-foreground">We read every review before it goes up.</span>
       </div>
+        </>
+      )}
     </form>
   );
 }

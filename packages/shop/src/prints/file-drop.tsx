@@ -35,9 +35,9 @@ export function FileDrop({
         take(e.dataTransfer.files[0]);
       }}
       className={cn(
-        "flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed px-4 text-center transition-colors focus-within:ring-2 focus-within:ring-foreground focus-within:ring-offset-2",
-        fileName && !busy ? "min-h-24 py-4" : "min-h-44 py-8",
-        dragging ? "border-foreground bg-brand-soft/40" : "border-brand-line hover:border-foreground",
+        "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 text-center transition-colors focus-within:ring-2 focus-within:ring-foreground focus-within:ring-offset-2",
+        fileName && !busy ? "min-h-24 py-4" : "min-h-56 py-10",
+        dragging ? "border-brand bg-brand-soft" : "border-brand-line bg-brand-soft/30 hover:bg-brand-soft/60",
       )}
     >
       <input

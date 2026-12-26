@@ -123,7 +123,7 @@ export async function ProductPage({
         <ProductReviewsSection
           productSlug={product.slug}
           productName={product.name}
-          hasParameters={product.parameters !== null}
+         
           aggregate={reviewAggregate}
           initialReviews={reviewPage.items}
           initialCursor={reviewPage.nextCursor}

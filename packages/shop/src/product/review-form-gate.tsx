@@ -112,7 +112,7 @@ export function ReviewFormGate({
   );
 }
 
-const PANEL = "border-2 border-foreground bg-brand-soft px-4 py-3";
+const PANEL = "rounded-lg bg-brand-soft px-4 py-3";
 const PANEL_LINK =
   "mt-1.5 inline-block text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
@@ -137,11 +137,10 @@ export function AlreadyReviewedNotice({ className }: { className?: string }) {
   return (
     <div className={className ? `${PANEL} ${className}` : PANEL}>
       <p className="text-sm font-semibold text-foreground">
-        You have already reviewed this
+        You reviewed this
       </p>
       <p className="mt-0.5 text-sm text-muted-foreground">
-        Every shopper gets one review per product. If yours is not on this page yet, it
-        is still being read — a person reads each one before it goes up.
+        If you can&apos;t see it yet, we are still reading it.
       </p>
     </div>
   );

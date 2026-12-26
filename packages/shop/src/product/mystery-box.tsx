@@ -22,7 +22,7 @@ export function MysteryBoxLabel({ className }: { className?: string }) {
   return (
     <p
       className={cn(
-        "inline-flex items-center gap-1.5 border-2 border-foreground bg-brand-soft px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-foreground",
+        "inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-foreground",
         className,
       )}
     >

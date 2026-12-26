@@ -6,7 +6,7 @@ import type { Address } from "../data/checkout-api";
 import { BLANK_ADDRESS, NEW_ADDRESS, keyOfSaved } from "./saved-address";
 
 const CARD =
-  "relative flex items-center gap-3 border px-3 py-3 transition-colors focus-within:ring-2 focus-within:ring-foreground focus-within:ring-offset-2";
+  "relative flex items-center gap-3 rounded-lg px-4 py-3 ring-1 transition-colors focus-within:ring-2 focus-within:ring-foreground focus-within:ring-offset-2";
 
 export function SavedAddressList({
   addresses,
@@ -36,7 +36,7 @@ export function SavedAddressList({
         return (
           <div
             key={key}
-            className={cn(CARD, active ? "border-foreground bg-brand-soft/40" : "border-brand-line hover:border-foreground")}
+            className={cn(CARD, active ? "bg-brand-soft/60 ring-brand" : "bg-brand-soft/25 ring-transparent hover:bg-brand-soft/50")}
           >
             <MapPin aria-hidden="true" className={cn("h-4 w-4 shrink-0", active ? "text-foreground" : "text-muted-foreground")} />
             <label className="min-w-0 flex-1 cursor-pointer text-sm after:absolute after:inset-0">
@@ -84,7 +84,7 @@ export function SavedAddressList({
         className={cn(
           CARD,
           "cursor-pointer text-sm font-medium text-foreground",
-          chosen === NEW_ADDRESS ? "border-foreground bg-brand-soft/40" : "border-dashed border-brand-line hover:border-foreground",
+          chosen === NEW_ADDRESS ? "bg-brand-soft/60 ring-brand" : "bg-brand-soft/25 ring-transparent hover:bg-brand-soft/50",
         )}
       >
         <input

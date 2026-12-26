@@ -269,7 +269,7 @@ export function OrdersList({
                 href={`/account/orders/${encodeURIComponent(order.orderNumber)}`}
                 className={cn(
                   ROW_BOX,
-                  "transition-colors hover:border-foreground hover:bg-brand-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                  "transition-colors hover:bg-brand-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 )}
               >
                 {/* `truncate` ON BOTH LINES, AND IT IS LOAD-BEARING RATHER THAN
@@ -502,7 +502,7 @@ function TabEmpty({
 }) {
   const other: OrdersTab = show === "ongoing" ? "stopped" : "ongoing";
   return (
-    <div className="mt-6 border border-dashed border-brand-line px-4 py-8 text-center">
+    <div className="mt-6 rounded-xl bg-brand-soft/30 px-4 py-8 text-center">
       <p className="text-sm text-foreground">
         {more
           ? `Nothing ${show === "ongoing" ? "ongoing" : "cancelled or refunded"} in what’s loaded so far.`
@@ -697,7 +697,7 @@ const RAIL_PX = MAX_THUMBS * THUMB_PX + MAX_THUMBS * RAIL_GAP_PX + COUNT_PX;
  * the class string, and do not remove it from `RAIL_STYLE`.
  */
 const ROW_BOX =
-  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 border border-brand-line px-4 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]";
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 rounded-xl bg-brand-soft/30 px-4 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]";
 
 /** The rail's own box, shared by the row and the skeleton for the same reason
  *  `ROW_BOX` is. `gap-1.5` is `RAIL_GAP_PX`; the two have to agree. */
