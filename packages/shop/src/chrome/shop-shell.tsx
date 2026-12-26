@@ -6,6 +6,7 @@ import { CartProvider } from "../cart/cart-context";
 import { CartDrawer } from "../cart/cart-drawer";
 import { AnnouncementBar } from "./announcement-bar";
 import { AnnouncementPopup } from "./announcement-popup";
+import { HeardFromReminder } from "../checkout/heard-from-reminder";
 import { ShopFooter } from "./shop-footer";
 import { ShopNav } from "./shop-nav";
 import { StoreMaintenance } from "./store-maintenance";
@@ -128,6 +129,7 @@ export async function ShopShell({ children }: ShopShellProps) {
           flex item that reserves height the page does not want. It reads no cart,
           so being inside `CartProvider` is incidental rather than required. */}
       <AnnouncementPopup />
+      <HeardFromReminder />
     </CartProvider>
   );
 }
