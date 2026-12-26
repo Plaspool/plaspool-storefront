@@ -6,7 +6,7 @@ import { Button } from "@plaspool/ui";
 
 import type { AddOnOffer } from "../data/cart-api";
 import type { AddOnChoice } from "./add-on-offer-card";
-import { INCLUDED, addOnAmountLabel, potentialSavingOf, savingAmountLabel } from "./add-ons";
+import { addOnAmountLabel, potentialSavingOf, savingAmountLabel } from "./add-ons";
 import type { AddOnRow } from "./add-ons";
 
 /**
@@ -90,7 +90,7 @@ export function AddOnReviewControl({ offer, disabled = false, onChange }: AddOnR
         <span className="flex min-w-0 items-center gap-3">
           <PackagePlus aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" />
           <span className="min-w-0 truncate text-sm text-foreground">
-            {offer.title} · {INCLUDED}
+            {offer.title}
           </span>
         </span>
         <Button
