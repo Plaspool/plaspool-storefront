@@ -102,6 +102,7 @@ export async function ShopFooter() {
             <FooterLink href="/contact">Contact</FooterLink>
             <FooterLink href="/3d-printing">3D printing</FooterLink>
             <FooterLink href="/assistant">AI assistant</FooterLink>
+            <FooterLink href="/educators">For educators</FooterLink>
           </FooterColumn>
 
           <FooterColumn title="Company">

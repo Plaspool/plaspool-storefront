@@ -1,0 +1,301 @@
+"use client";
+
+import * as React from "react";
+import { BadgeCheck, Clock, GraduationCap, Loader2, PauseCircle, UserRound } from "lucide-react";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  Input,
+  Label,
+  Skeleton,
+} from "@plaspool/ui";
+import { Link } from "../components/link";
+import { readShopSession } from "../data/auth-api";
+import {
+  applyAsEducator,
+  readEducatorProgram,
+  type EducatorProgram,
+  type EducatorStatus,
+} from "../data/educator-api";
+
+type State =
+  | { kind: "loading" }
+  | { kind: "guest" }
+  | { kind: "failed" }
+  | { kind: "ready"; email: string | null; program: EducatorProgram };
+
+const Apply = React.createContext<{ label: string; open: () => void }>({
+  label: "Apply now",
+  open: () => {},
+});
+
+const LABEL: Partial<Record<EducatorStatus, string>> = {
+  approved: "See your discount",
+  pending: "See your application",
+  suspended: "See your application",
+};
+
+async function load(): Promise<State> {
+  const session = await readShopSession();
+  if (session.kind !== "customer") return { kind: session.kind === "guest" ? "guest" : "failed" };
+  const program = await readEducatorProgram();
+  return program ? { kind: "ready", email: session.customer.email, program } : { kind: "failed" };
+}
+
+/** Holds the application, so every button on the page opens the same one and closing it loses nothing. */
+export function EducatorApply({ children }: { children: React.ReactNode }) {
+  const [state, setState] = React.useState<State>({ kind: "loading" });
+  const [open, setOpen] = React.useState(false);
+  const [answers, setAnswers] = React.useState<Record<string, string>>({});
+
+  React.useEffect(() => {
+    let live = true;
+    void load().then((next) => {
+      if (!live) return;
+      setState(next);
+      if (new URLSearchParams(window.location.search).has("apply")) setOpen(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const status = state.kind === "ready" ? state.program.status : null;
+  const value = React.useMemo(
+    () => ({ label: (status && LABEL[status]) || "Apply now", open: () => setOpen(true) }),
+    [status],
+  );
+
+  return (
+    <Apply.Provider value={value}>
+      {children}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          mobile="sheet"
+          className="max-w-md outline-none max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:pt-7"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus();
+          }}
+        >
+          <Body
+            state={state}
+            answers={answers}
+            onAnswer={(key, answer) => setAnswers((was) => ({ ...was, [key]: answer }))}
+            onRetry={() => {
+              setState({ kind: "loading" });
+              void load().then(setState);
+            }}
+            onDone={(next) =>
+              setState((was) =>
+                was.kind === "ready" ? { ...was, program: { ...was.program, status: next } } : was,
+              )
+            }
+          />
+        </DialogContent>
+      </Dialog>
+    </Apply.Provider>
+  );
+}
+
+export function EducatorApplyButton({ className }: { className?: string }) {
+  const { label, open } = React.useContext(Apply);
+  return (
+    <Button size="lg" className={className} onClick={open}>
+      {label}
+    </Button>
+  );
+}
+
+interface BodyProps {
+  state: State;
+  answers: Record<string, string>;
+  onAnswer: (key: string, answer: string) => void;
+  onRetry: () => void;
+  onDone: (status: EducatorStatus) => void;
+}
+
+function Body({ state, answers, onAnswer, onRetry, onDone }: BodyProps) {
+  if (state.kind === "loading") {
+    return (
+      <>
+        <Head icon={<GraduationCap />} title="Become an educator" text="One moment." />
+        <Skeleton className="h-40 w-full" />
+      </>
+    );
+  }
+  if (state.kind === "guest") {
+    return (
+      <>
+        <Head icon={<UserRound />} title="Sign in to apply" text="Your discount is saved to your account." />
+        <Button asChild className="h-12 w-full">
+          <Link href={`/sign-in?next=${encodeURIComponent("/educators?apply=1")}`}>
+            Sign in or create an account
+          </Link>
+        </Button>
+      </>
+    );
+  }
+  if (state.kind === "failed") {
+    return (
+      <>
+        <Head icon={<GraduationCap />} title="We couldn’t load the form" text="Please try again in a moment." />
+        <Button variant="outline" className="h-12 w-full" onClick={onRetry}>
+          Try again
+        </Button>
+      </>
+    );
+  }
+
+  const { program, email } = state;
+  if (program.status === "approved") {
+    return (
+      <>
+        <Head
+          icon={<BadgeCheck />}
+          title="You’re a PlaSpool educator"
+          text={`Your discount comes off at checkout when you order with ${email ?? "this account"}.`}
+        />
+        <Button asChild className="h-12 w-full">
+          <Link href="/store">Go to the store</Link>
+        </Button>
+      </>
+    );
+  }
+  if (program.status === "pending") {
+    return (
+      <Head
+        icon={<Clock />}
+        title="We’ve got your application"
+        text="We’re reading it. Come back to this page to see your answer."
+      />
+    );
+  }
+  if (program.status === "suspended") {
+    return (
+      <>
+        <Head
+          icon={<PauseCircle />}
+          title="Your educator discount is paused"
+          text="Something not right? Send us a message."
+        />
+        <Button asChild variant="outline" className="h-12 w-full">
+          <Link href="/contact">Contact us</Link>
+        </Button>
+      </>
+    );
+  }
+  if (!program.key) {
+    return (
+      <Head
+        icon={<Clock />}
+        title="Applications are closed"
+        text="We’re not taking new educators right now. Please check back soon."
+      />
+    );
+  }
+  return (
+    <ApplyForm
+      program={program}
+      programKey={program.key}
+      email={email}
+      answers={answers}
+      onAnswer={onAnswer}
+      onDone={onDone}
+    />
+  );
+}
+
+function ApplyForm({
+  program,
+  programKey,
+  email,
+  answers,
+  onAnswer,
+  onDone,
+}: Pick<BodyProps, "answers" | "onAnswer" | "onDone"> & {
+  program: EducatorProgram;
+  programKey: string;
+  email: string | null;
+}) {
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const again = program.status === "rejected";
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await applyAsEducator(programKey, answers);
+    setBusy(false);
+    if (result.ok) onDone(result.status);
+    else setError(result.message);
+  }
+
+  return (
+    <>
+      <Head
+        icon={<GraduationCap />}
+        title={again ? "Apply again" : "Become an educator"}
+        text={
+          again
+            ? "We couldn’t say yes last time. Tell us a bit more about where you teach."
+            : "Get 15% off every order. It takes two minutes."
+        }
+      />
+      <form onSubmit={submit} className="space-y-4">
+        {program.questions.map((question) => (
+          <div key={question.key} className="space-y-2">
+            <Label htmlFor={`educator-${question.key}`} className="block leading-snug">
+              {question.label}
+              {question.required ? null : (
+                <span className="font-normal text-muted-foreground"> (optional)</span>
+              )}
+            </Label>
+            <Input
+              id={`educator-${question.key}`}
+              value={answers[question.key] ?? ""}
+              required={question.required}
+              maxLength={2000}
+              inputMode={question.kind === "link" ? "url" : undefined}
+              placeholder={question.kind === "link" ? "https://" : undefined}
+              className="h-12 text-base"
+              onChange={(e) => onAnswer(question.key, e.target.value)}
+            />
+          </div>
+        ))}
+        {error ? (
+          <p role="alert" className="text-sm text-destructive-strong">
+            {error}
+          </p>
+        ) : null}
+        <Button type="submit" disabled={busy} className="h-12 w-full gap-2">
+          {busy ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : null}
+          {busy ? "Sending" : "Send application"}
+        </Button>
+        {email ? (
+          <p className="break-words text-center text-xs text-muted-foreground">Applying as {email}</p>
+        ) : null}
+      </form>
+    </>
+  );
+}
+
+function Head({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
+  return (
+    <div className="flex flex-col items-center px-4 pb-2 text-center">
+      <span
+        aria-hidden="true"
+        className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-brand-soft text-brand [&>svg]:h-6 [&>svg]:w-6"
+      >
+        {icon}
+      </span>
+      <DialogTitle className="text-xl">{title}</DialogTitle>
+      <DialogDescription className="mt-1 max-w-full break-words">{text}</DialogDescription>
+    </div>
+  );
+}

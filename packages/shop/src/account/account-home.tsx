@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Link } from "../components/link";
 import { useRouter } from "next/navigation";
-import { Box, ChevronRight, Gift, LifeBuoy, LogOut, Package, Recycle, UserCog } from "lucide-react";
+import { Box, ChevronRight, Gift, GraduationCap, LifeBuoy, LogOut, Package, Recycle, UserCog } from "lucide-react";
 import { McpMark } from "../mcp/mcp-mark";
 import { Button, Skeleton, SkeletonRegion, TextSkeleton, cn } from "@plaspool/ui";
 
@@ -237,6 +237,12 @@ export function AccountHomeView({
             note="The email you're signed in with, and the addresses your orders have gone to."
           />
           <HubRow
+            href="/educators"
+            icon={<GraduationCap aria-hidden="true" className="h-5 w-5" />}
+            title="Educator discount"
+            note="Do you teach? Apply for 15% off every order."
+          />
+          <HubRow
             href="/assistant"
             icon={<McpMark className="h-5 w-5" />}
             title="AI assistant"
@@ -389,7 +395,7 @@ export function AccountHomeSkeleton({ programName }: { programName: string | nul
         </div>
 
         <div className="mt-8 divide-y divide-brand-line border-y border-brand-line">
-          {Array.from({ length: programName ? 5 : 3 }, (_, i) => (
+          {Array.from({ length: programName ? 8 : 6 }, (_, i) => (
             <div key={i} className="flex items-start gap-3 py-4">
               <Skeleton className="mt-0.5 h-5 w-5 shrink-0" />
               <div className="min-w-0 flex-1">
