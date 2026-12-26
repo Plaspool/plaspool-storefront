@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Link } from "../components/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Gift, LifeBuoy, LogOut, Package, Recycle, UserCog } from "lucide-react";
+import { Box, ChevronRight, Gift, LifeBuoy, LogOut, Package, Recycle, UserCog } from "lucide-react";
 import { McpMark } from "../mcp/mcp-mark";
 import { Button, Skeleton, SkeletonRegion, TextSkeleton, cn } from "@plaspool/ui";
 
@@ -195,6 +195,12 @@ export function AccountHomeView({
             icon={<Package aria-hidden="true" className="h-5 w-5" />}
             title="Your orders"
             note="Where each one has got to, every step it took, and one tap to buy it again."
+          />
+          <HubRow
+            href="/account/prints"
+            icon={<Box aria-hidden="true" className="h-5 w-5" />}
+            title="Your 3D prints"
+            note="Prices to accept, and where each print has got to."
           />
           {/* ONLY WHEN THE SHOP ACTUALLY RUNS A PROGRAMME. `programName` is the
               public marketing read; absent means there is nothing behind

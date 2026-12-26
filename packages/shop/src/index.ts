@@ -239,4 +239,7 @@ export {
 
 export { AssistantPage, assistantMetadata } from "./mcp/assistant-page";
 export { ConnectAssistant } from "./mcp/connect-assistant";
-export { PrintRequestPage } from "./mcp/print-request-page";
+export { AssistantHelpPage, assistantHelpMetadata } from "./mcp/assistant-help-page";
+export { PrintRequestPage } from "./prints/print-page";
+export { PrintRequestsPage, printRequestMetadata } from "./prints/request-page";
+export { AccountPrintsPage } from "./prints/prints-page";

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Link } from "../components/link";
 import { usePathname } from "next/navigation";
-import { LifeBuoy, LogOut, Package, Settings, User } from "lucide-react";
+import { Box, LifeBuoy, LogOut, Package, Settings, User } from "lucide-react";
 import { SheetClose, cn } from "@plaspool/ui";
 
 import { Avatar } from "./avatar";
@@ -145,6 +145,12 @@ export function SignedInAccountLinks({
         <Link href="/account/orders" className={linkClassName}>
           <Package aria-hidden="true" className="h-4 w-4" />
           Orders
+        </Link>
+      </SheetClose>
+      <SheetClose asChild>
+        <Link href="/account/prints" className={linkClassName}>
+          <Box aria-hidden="true" className="h-4 w-4" />
+          Your 3D prints
         </Link>
       </SheetClose>
       <SheetClose asChild>

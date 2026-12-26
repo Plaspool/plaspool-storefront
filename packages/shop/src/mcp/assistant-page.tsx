@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ENV } from "@plaspool/brand/environment";
+import { Link } from "../components/link";
 import { AssistantConnections, AssistantSetup } from "./assistant-setup";
 
 export const assistantMetadata: Metadata = {
@@ -14,10 +15,15 @@ export function AssistantPage() {
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
       <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Shop with your AI assistant</h1>
       <p className="mb-8 mt-3 text-base leading-7 text-muted-foreground">
-        Order filament, request a 3D print or track a delivery by asking. You always make the payment yourself.
+        Get something 3D printed, order filament or track a delivery by asking. You always make the payment yourself.
       </p>
       <AssistantConnections />
       <AssistantSetup url={`${ENV.site}/mcp`} />
+      <p className="mt-8 text-sm">
+        <Link href="/assistant/help" className="font-medium text-foreground underline underline-offset-4">
+          What can I ask?
+        </Link>
+      </p>
     </div>
   );
 }
