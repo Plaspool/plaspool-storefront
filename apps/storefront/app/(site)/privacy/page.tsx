@@ -48,7 +48,7 @@ export default function Page() {
             <li>
               <strong>How you heard about us.</strong> If you answer that question
               after paying, we keep your answer with your email address. You can
-              skip it.
+              skip it, and your browser will remember to ask again another day.
             </li>
             <li>
               <strong>3D prints.</strong> The model file you upload, what you ask
