@@ -78,6 +78,11 @@ export default function Footer() {
                   AI assistant
                 </Link>
               </li>
+              <li>
+                <Link href="/educators" className="hover:text-white font-mono text-sm">
+                  For educators
+                </Link>
+              </li>
               {/* TEMPORARILY HIDDEN with the `/shipping` route itself — the
                   policy page is not legible and 404s until it is redesigned.
                   See `apps/storefront/app/(site)/shipping/page.tsx`. */}

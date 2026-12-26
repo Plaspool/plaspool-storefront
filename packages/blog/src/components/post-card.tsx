@@ -1,5 +1,6 @@
 import { Link } from "./link";
 
+import { AuthorMark } from "./author-mark";
 import { CoverImg } from "./cover-img";
 import type { PublicPost } from "../data/types";
 
@@ -81,7 +82,7 @@ export function PostCard({ post, index = 0 }: { post: PublicPost; index?: number
 
         <footer className="card__by">
           <span className="card__avatar" aria-hidden="true">
-            {initials(post.author.name)}
+            <AuthorMark name={post.author.name} initials={initials(post.author.name)} />
           </span>
           <span className="card__byline">
             <span className="card__author">{post.author.name || "Unknown writer"}</span>
