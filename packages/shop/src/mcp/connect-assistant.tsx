@@ -99,7 +99,7 @@ export function ConnectAssistant() {
           </p>
           <p className="mt-4 text-sm text-muted-foreground">
             Signed in as <span className="font-medium text-foreground">{state.email}</span>. Returns to {returnsTo}.
-            Only allow this if you just started it.
+            Only allow this if you just started it. You can disconnect it any time from your account.
           </p>
           <div className="mt-6 flex gap-3">
             <Button type="button" tone="primary" className="h-12 px-6" disabled={busy} onClick={() => void answer(true)}>

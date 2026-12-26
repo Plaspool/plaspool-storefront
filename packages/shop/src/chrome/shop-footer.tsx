@@ -100,6 +100,7 @@ export async function ShopFooter() {
             {/* <FooterLink href="/shipping">Delivery</FooterLink> */}
             {/* <FooterLink href="/shipping">Returns</FooterLink> */}
             <FooterLink href="/contact">Contact</FooterLink>
+            <FooterLink href="/assistant">AI assistant</FooterLink>
           </FooterColumn>
 
           <FooterColumn title="Company">
