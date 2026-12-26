@@ -1,0 +1,26 @@
+import { ArrowRight, Sparkles } from "lucide-react";
+import { Link } from "../components/link";
+
+export function AssistantBand() {
+  return (
+    <section aria-labelledby="shop-assistant" className="border-b border-brand-line">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <Link
+          href="/assistant"
+          className="group flex items-center gap-4 border border-brand-line bg-brand-soft/50 px-4 py-4 transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-6"
+        >
+          <Sparkles aria-hidden="true" className="h-6 w-6 shrink-0 text-brand" />
+          <span className="min-w-0 flex-1">
+            <span id="shop-assistant" className="block text-base font-semibold text-foreground">
+              Shop with your AI assistant
+            </span>
+            <span className="block text-sm text-muted-foreground">
+              Ask Claude or ChatGPT to order filament, request a 3D print or track a delivery.
+            </span>
+          </span>
+          <ArrowRight aria-hidden="true" className="h-5 w-5 shrink-0 text-foreground" />
+        </Link>
+      </div>
+    </section>
+  );
+}

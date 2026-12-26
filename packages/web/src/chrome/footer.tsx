@@ -68,6 +68,11 @@ export default function Footer() {
                   Contact Us
                 </Link>
               </li>
+              <li>
+                <Link href="/assistant" className="hover:text-white font-mono text-sm">
+                  AI assistant
+                </Link>
+              </li>
               {/* TEMPORARILY HIDDEN with the `/shipping` route itself — the
                   policy page is not legible and 404s until it is redesigned.
                   See `apps/storefront/app/(site)/shipping/page.tsx`. */}

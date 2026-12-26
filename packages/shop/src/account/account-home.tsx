@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Link } from "../components/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Gift, LifeBuoy, LogOut, Package, Recycle, UserCog } from "lucide-react";
+import { ChevronRight, Gift, LifeBuoy, LogOut, Package, Recycle, UserCog, Sparkles } from "lucide-react";
 import { Button, Skeleton, SkeletonRegion, TextSkeleton, cn } from "@plaspool/ui";
 
 import { Avatar } from "./avatar";
@@ -228,6 +228,12 @@ export function AccountHomeView({
             icon={<UserCog aria-hidden="true" className="h-5 w-5" />}
             title="Account and addresses"
             note="The email you're signed in with, and the addresses your orders have gone to."
+          />
+          <HubRow
+            href="/assistant"
+            icon={<Sparkles aria-hidden="true" className="h-5 w-5" />}
+            title="AI assistant"
+            note="Connect Claude or ChatGPT to order, request a 3D print or track a delivery."
           />
           <HubRow
             href="/contact"

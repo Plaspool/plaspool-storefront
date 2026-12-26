@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { currencyFromSegment } from "../data/currency-routing";
+import { AssistantBand } from "./assistant-band";
 import { CategoryTiles } from "./category-tiles";
 import { FeaturedProducts } from "./featured-products";
 import { WhyShop } from "./why-shop";
@@ -98,6 +99,7 @@ export async function StoreHomePage({
           catalogue, so threading it into them would be plumbing with nothing
           on the other end. */}
       <FeaturedProducts currency={currency} />
+      <AssistantBand />
       <RewardsBand />
       <WhyShop />
       <BulkPromo currency={currency} />
