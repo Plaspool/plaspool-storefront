@@ -25,6 +25,7 @@ import { majorUnits } from "../data/cart-api";
 import { formatNaira } from "../data/money";
 import { useCart } from "../cart/cart-context";
 import { addOnRowsFor } from "./add-ons";
+import { HeardFromDialog } from "./heard-from";
 import { basketIsSpent } from "./basket-spent";
 import {
   clearReceiptSnapshot,
@@ -442,6 +443,8 @@ export function CheckoutComplete({ lineImages }: { lineImages: LineImageIndex })
         }
       />
 
+      {captured && reference && <HeardFromDialog payment={referenceToIntentId(reference)} />}
+
       {showReceipt && snapshot && (
         <>
           <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-12">
@@ -501,7 +504,7 @@ function statusFor(phase: Phase, signedIn: boolean | null): StatusCopy {
            exactly this case: "a wait that is a process the shopper is
            watching rather than content arriving". The payment is the process.
            The ORDER NUMBER, which is content arriving, gets a skeleton. */
-        body: "This takes a moment — do not close this page.",
+        body: "This takes a moment. Please keep this page open.",
         action: null,
       };
 
@@ -523,8 +526,8 @@ function statusFor(phase: Phase, signedIn: boolean | null): StatusCopy {
         affirmative: true,
         title: "Payment received",
         body: signedIn
-          ? "Your order is being created now — this usually finishes within a minute of paying. A receipt is also on its way to your email."
-          : "Your order is being created now — this usually finishes within a minute of paying. A receipt is on its way to your email; there is nowhere to track it on the store yet, so hold onto that email.",
+          ? "We are creating your order now. It takes about a minute. Your receipt is on its way to your email."
+          : "We are creating your order now. It takes about a minute. Your receipt is on its way to your email, so keep it safe.",
         action: (
           <div className="flex flex-wrap items-center justify-center gap-3">
             {signedIn ? (
