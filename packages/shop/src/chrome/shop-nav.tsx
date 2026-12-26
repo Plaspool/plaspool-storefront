@@ -4,6 +4,7 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import { Link } from "../components/link";
 import { Loader2, Menu, Search, ShoppingCart, User } from "lucide-react";
+import { McpMark } from "../mcp/mcp-mark";
 import {
   Button,
   Input,
@@ -194,6 +195,12 @@ function MobileMenu({
                 nested in one. A sheet that is already a list should not open a
                 second list inside itself. */}
             <MobileAccountLinks linkClassName={cn(SHEET_LINK, LINK_FOCUS)} />
+            <SheetClose asChild>
+              <Link href="/assistant" className={cn(SHEET_LINK, LINK_FOCUS)}>
+                <McpMark className="h-4 w-4" />
+                AI assistant
+              </Link>
+            </SheetClose>
             {/* ═══ THE SWITCHER'''S ONLY HOME BELOW `sm` ═══
                 The header row is four controls wide on a phone already, so the
                 switcher is `hidden sm:flex` up there and lives here instead —

@@ -330,6 +330,13 @@ export type CheckoutError =
    * Its `errorCopy` exists only so no call site can fall to "try again".
    */
   | { code: "add_on_not_offered" }
+  /**
+   * An answer for an automatic offer the cart is no longer offered, or a
+   * switch attempted while a typed code owns the discount slot. Same remedy as
+   * the add-on one — re-read the list and redraw, no banner — and its
+   * `errorCopy` exists only so no call site can fall through to "try again".
+   */
+  | { code: "promotion_not_offered" }
   | { code: "unresolved_lines"; variantIds: string[] }
   | { code: "currency_mismatch" }
   | { code: "gone" }
@@ -409,6 +416,10 @@ function classify(status: number, body: Record<string, unknown> | null): Checkou
      is no longer offered. Its own code, because the remedy is a silent
      re-read of the offers and not a sentence. */
   if (errorCode === "add_on_not_offered") return { code: "add_on_not_offered" };
+  /* `409 { error: "promotion_not_offered" }` — an answer for an automatic offer
+     the cart no longer qualifies for. Its own code for the add-on route's
+     reason: the remedy is a silent re-read of the list, not a sentence. */
+  if (errorCode === "promotion_not_offered") return { code: "promotion_not_offered" };
   /* `409 { error: "stale_write" }` is the add-on route's spelling of the
      stale-revision refusal that `/checkout/addresses` spells `400
      baseRevision`. Same meaning — read the revision again — so it is the
@@ -496,6 +507,54 @@ export async function currentCartRevision(): Promise<{
 }
 
 /**
+ * What `marketing_promotions.purpose` is, mirrored from the admin's
+ * `shared/marketing/promotions.ts`. Not rendered: the offer's `label` already
+ * carries the operator's wording, and this package spells no marketing noun
+ * itself. Kept on the wire so a future "why do I get this?" line needs no
+ * second call.
+ */
+export type PromotionPurpose = "campaign" | "educator" | "affiliate";
+
+/**
+ * One automatic offer the shop found for this shopper, priced against this basket.
+ *
+ * ═══ THE NUMBERS ARE THE SERVER'S ═══
+ * `savingMinor` is what THIS basket drops by if the offer is chosen, measured by
+ * `priceCart()` through the same engine that produces the total. Nothing here may
+ * recompute it from `label` or from a percentage: a "50 % off" that is capped, or
+ * scoped to one category, saves an amount no client arithmetic can know.
+ *
+ * `label` IS THE API'S OWN WORDING, rendered verbatim like an adjustment's.
+ */
+export interface PromotionOffer {
+  /** What `PUT /checkout/promotion` takes back. */
+  id: string;
+  key: string;
+  /** The literal, for the line that reads "PROMO-101 · Auto applied". */
+  code: string;
+  label: string;
+  purpose: PromotionPurpose;
+  /** Minor units of the cart's currency, against the undiscounted grand total. */
+  savingMinor: number;
+}
+
+/**
+ * The automatic offers on a preview read, or an empty list when the server sent none.
+ *
+ * THE ONE SEAM, mirroring `addOnsOf`: a preview from an admin that predates the
+ * switch lacks the key entirely, and this is where that absence becomes `[]`
+ * rather than a crash or a `?? []` that one call site forgets.
+ */
+export function promotionsOf(
+  view: { promotions?: PromotionOffer[] } | null | undefined,
+): PromotionOffer[] {
+  return view?.promotions ?? NO_PROMOTIONS;
+}
+
+/** One shared empty list, so "no offers" keeps a stable identity across renders. */
+const NO_PROMOTIONS: PromotionOffer[] = [];
+
+/**
  * What the freeze WILL do, without doing it.
  *
  * ═══ THE READ THAT DECIDES THE EXTRAS STEP ═══
@@ -523,6 +582,12 @@ export interface CheckoutPreview {
    *  freeze's own `adjustments` are what the review step shows. */
   redemption: unknown;
   addOns?: AddOnOffer[];
+  /**
+   * Every automatic offer this cart qualifies for, best first. Optional because
+   * an admin that predates the switch answers the same preview without it — read
+   * it through `promotionsOf`, the one seam.
+   */
+  promotions?: PromotionOffer[];
 }
 
 export function previewCheckout(): Promise<CheckoutResult<CheckoutPreview>> {
@@ -757,6 +822,47 @@ export function setAddOnChoice(
     method: "PUT",
     body: JSON.stringify(
       baseRevision === undefined ? { choice } : { choice, baseRevision },
+    ),
+  });
+}
+
+/**
+ * Pick which automatic offer applies, or decline them all.
+ *
+ * ═══════════════════════════════════════════════════════════════════════════
+ * THE BODY IS `{ promotionId, baseRevision }` AND THE ROUTE IS STRICT. `null` is
+ * the DECLINE and is not the same as omitting the key — the route refuses an
+ * omission, because a switch that silently meant "no discount" would be the worst
+ * possible reading of a shopper who meant to choose one.
+ *
+ * ═══ OPEN CARTS ONLY, LIKE EVERY OTHER WRITE ═══
+ * On a frozen (`converting`) cart it answers `409 precondition_failed` with
+ * `operation: "promotion_choice"`. Thaw with `cancelCheckout()` first, the way a
+ * code and an add-on answer are applied on the review step — `reprice` in
+ * `checkout-flow.tsx` does exactly that.
+ *
+ * `409 promotion_not_offered` means this id is not currently an offer for this
+ * cart: the basket changed, the campaign was switched off, or a typed code owns
+ * the discount slot. Re-read the list and redraw; no banner, because the shopper
+ * did nothing wrong.
+ *
+ * A STORED CHOICE THAT STOPS APPLYING IS NOT AN ERROR. The server falls back to
+ * its own best offer rather than refusing the checkout, and rebuilds the list
+ * from what qualifies now — which is why the response carries it.
+ *
+ * THE RESPONSE CARRIES THE RE-PRICED OFFER LIST, so the caller learns what the
+ * switch did to the other rows without previewing again.
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+export function setPromotionChoice(
+  /** The offer to apply, or `null` for "no discount". */
+  promotionId: string | null,
+  baseRevision?: number,
+): Promise<CheckoutResult<{ cart: ReopenedCart; promotions: PromotionOffer[] }>> {
+  return request("/checkout/promotion", {
+    method: "PUT",
+    body: JSON.stringify(
+      baseRevision === undefined ? { promotionId } : { promotionId, baseRevision },
     ),
   });
 }

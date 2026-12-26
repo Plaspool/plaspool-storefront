@@ -129,12 +129,12 @@ export function LocationCapture({
       <p aria-live="polite" className="text-xs text-muted-foreground">
         {shown.kind === "captured"
           ? shown.rough
-            ? `Saved, but it's rough — about ${shown.accuracyM}m out. Check the address above is right.`
+            ? `Saved, but about ${shown.accuracyM}m out. Check the address above.`
             : "Saved. The rider will see this spot."
           : shown.kind === "refused"
-            ? "We couldn't get your location. The address above is all we need."
+            ? "We couldn't get it. The address above is enough."
             : (config.location.help ??
-              "We'll save the spot so the rider can find you. It doesn't change your price.")}
+              "Helps the rider find you.")}
       </p>
     </div>
   );

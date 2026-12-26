@@ -7,7 +7,7 @@ import { Check, Loader2, MapPin } from "lucide-react";
 import { reverseGeocode, type GeocodedAddress } from "./address-autofill";
 
 /**
- * "Fill in from my location" — a tap that turns the device's fix into the
+ * "Use my location": a tap that turns the device's fix into the
  * address, with the shopper told to check it.
  *
  * ═══════════════════════════════════════════════════════════════════════════
@@ -104,8 +104,8 @@ export function AddressAutofill({
           {status.kind === "asking"
             ? "Finding your location…"
             : status.kind === "filled"
-              ? "Fill in again from my location"
-              : "Fill in from my location"}
+              ? "Use my location again"
+              : "Use my location"}
         </Button>
       </div>
 
@@ -114,19 +114,14 @@ export function AddressAutofill({
       <p aria-live="polite" className="text-xs text-muted-foreground">
         {status.kind === "filled" ? (
           <>
-            <span className="font-medium text-foreground">
-              Filled in from your location — please check every line before you continue.
-            </span>{" "}
-            A location can be a street or two out, and the area sets your delivery price.
+            <span className="font-medium text-foreground">Check every line before you continue.</span>{" "}
             Address data © OpenStreetMap contributors.
           </>
         ) : status.kind === "refused" ? (
-          "We couldn't get your location. Type the address in instead."
+          "We couldn't get your location. Type it in instead."
         ) : status.kind === "unplaced" ? (
-          "We found your location but couldn't turn it into an address. Type it in instead."
-        ) : (
-          "We'll read the address from your device's location. You can change anything it gets wrong."
-        )}
+          "We couldn't find an address there. Type it in instead."
+        ) : null}
       </p>
     </div>
   );

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Link } from "../components/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LifeBuoy, LogOut, Package, Settings, User } from "lucide-react";
+import { McpMark } from "../mcp/mcp-mark";
 import {
   Button,
   DropdownMenu,
@@ -193,6 +194,12 @@ export function AccountMenu({ className }: { className?: string }) {
           <Link href="/account/settings" className="cursor-pointer gap-2">
             <Settings aria-hidden="true" className="h-4 w-4" />
             Account settings
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/assistant" className="cursor-pointer gap-2">
+            <McpMark className="h-4 w-4" />
+            AI assistant
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

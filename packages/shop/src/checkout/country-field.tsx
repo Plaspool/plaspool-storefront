@@ -117,9 +117,9 @@ export function CountryField({
       {/* One sentence, and it changes with the value, so it is announced. */}
       <p id={helpId} aria-live="polite" className="text-xs text-muted-foreground">
         {!served
-          ? `We don't deliver to ${countryName(current)} yet — only to ${joinNames(allowed.map(countryName))}. Choose one of those to continue.`
+          ? `We don't deliver to ${countryName(current)} yet, only to ${joinNames(allowed.map(countryName))}.`
           : hint
-            ? `We set this to ${countryName(current)} from your ${hint === "gps" ? "location" : "connection"}. Change it if you're sending somewhere else.`
+            ? `Set from your ${hint === "gps" ? "location" : "connection"}.`
             : null}
       </p>
     </Field>

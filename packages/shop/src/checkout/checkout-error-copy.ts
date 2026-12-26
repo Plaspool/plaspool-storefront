@@ -174,6 +174,16 @@ export function errorCopy(
         title: "That extra is no longer offered",
         body: "The offer changed while you were deciding. Your order is otherwise ready — carry on without it.",
       };
+    case "promotion_not_offered":
+      /* The automatic offer was withdrawn, expired, or stopped matching the
+         basket between the list and the click. Like the add-on above, the flow
+         re-reads the list and redraws rather than showing this, so it is a
+         fallback. It must not read as a lost discount the shopper can go and
+         find again — nothing they do can bring an offer back. */
+      return {
+        title: "That discount is no longer offered",
+        body: "The offer changed while you were deciding. Your order is otherwise ready — carry on at the price shown.",
+      };
     case "outside_service_region":
       /* THE `simple`-MODE REFUSAL, AND IT NEEDS ITS OWN SENTENCE. The admin
          gave this a different code from `outside_delivery_area` precisely

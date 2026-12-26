@@ -21,7 +21,8 @@ import { formatNaira } from "../data/money";
 import { readShopSession } from "../data/auth-api";
 import { listSavedAddresses, type SavedAddress } from "../data/orders-api";
 import { listServiceAreas, type ServiceArea } from "../data/returns-api";
-import { BLANK_ADDRESS, NEW_ADDRESS, keyOfSaved, readSavedAddress } from "./saved-address";
+import { NEW_ADDRESS, keyOfSaved, readSavedAddress, BLANK_ADDRESS } from "./saved-address";
+import { SavedAddressList } from "./saved-address-list";
 import {
   DISTRICT_FALLBACK,
   readDeliveryConfig,
@@ -66,6 +67,8 @@ import type { PointsBalance } from "../data/points-api";
 import { PointsOffer } from "./points-offer";
 import { STEP_LABELS, stepsFor, type Step } from "./checkout-steps";
 import { DiscountCodeField } from "./discount-code-field";
+import { PromotionSwitch } from "./promotion-switch";
+import { appliedPromotionOf } from "./promotions";
 import { AddOnOfferList, AddOnPendingSummary, type AddOnChoice } from "./add-on-offer-card";
 import { AddOnReviewControl, AddOnTotalRows } from "./add-on-review-control";
 import { addOnRowsFor, askedAddOns, pendingAddOns } from "./add-ons";
@@ -80,8 +83,10 @@ import {
   applyDiscountCode,
   freezeCheckout,
   previewCheckout,
+  promotionsOf,
   removeDiscountCode,
   setAddOnChoice,
+  setPromotionChoice,
   readShippingOptions,
   setCheckoutAddress,
   setCheckoutShipping,
@@ -92,6 +97,7 @@ import type {
   Address,
   CheckoutError,
   FrozenTotals,
+  PromotionOffer,
   ShippingOption,
 } from "../data/checkout-api";
 
@@ -429,6 +435,11 @@ export function CheckoutFlow() {
   const [savedAddresses, setSavedAddresses] = React.useState<Address[]>([]);
   /** Which saved address is selected, or `NEW_ADDRESS` for the blank form. */
   const [chosenAddress, setChosenAddress] = React.useState<string>(NEW_ADDRESS);
+  /** The chosen saved address has its fields open. */
+  const [editingSaved, setEditingSaved] = React.useState(false);
+  const [showAllSaved, setShowAllSaved] = React.useState(false);
+  /** True until we know whether there are saved addresses, so the form never opens only to fold away. */
+  const [findingAddresses, setFindingAddresses] = React.useState(true);
   /**
    * Whether the shopper has typed into the address form.
    *
@@ -450,11 +461,10 @@ export function CheckoutFlow() {
     setAddressTouched(true);
   }, []);
 
-  /** Every field edit goes through here: it merges the change, marks the form
-   *  touched, and drops any claim that this is still a saved address. */
+  /** Every field edit goes through here: it merges the change and marks the
+   *  form touched. */
   const editAddress = React.useCallback((patch: Partial<Address>) => {
     touchAddress();
-    setChosenAddress(NEW_ADDRESS);
     setAddress((current) => ({ ...current, ...patch }));
   }, [touchAddress]);
 
@@ -620,6 +630,20 @@ export function CheckoutFlow() {
    * and nothing here prices one.
    */
   const [offers, setOffers] = React.useState<AddOnOffer[]>([]);
+  /**
+   * The automatic offers as the server last priced them for this cart.
+   *
+   * SAME ARRANGEMENT AS `offers`, and it has to be: whether a shopper qualifies for a
+   * promotion is judged from who they are AND what is in the basket, so only the
+   * checkout preview can answer it. Seeded from `continueToTotal` and from every
+   * switch response, and never derived locally — which of them actually applies is
+   * the shop's decision, read back off `totals.discount`.
+   *
+   * EMPTY WHILE A TYPED CODE IS ON. One discount per order, so the code owns the slot
+   * and there is nothing to switch between; the switch renders nothing and the code
+   * field keeps its `Remove`.
+   */
+  const [promotions, setPromotions] = React.useState<PromotionOffer[]>([]);
   /** Set once the cart's own offers have been read into `offers`, so the seed
    *  below cannot re-run over an answer the shopper has since given. */
   const [seededFromCart, setSeededFromCart] = React.useState(false);
@@ -874,12 +898,16 @@ export function CheckoutFlow() {
        * not written until the payment step, which runs after the freeze. So a
        * guest has no balance to offer, and asking would be a guaranteed 401.
        */
-      if (!customer?.email) return;
+      if (!customer?.email) {
+        setFindingAddresses(false);
+        return;
+      }
       void getPointsBalance().then((balance) => {
         if (!cancelled) setPointsBalance(balance);
       });
       void listSavedAddresses().then((saved) => {
         if (cancelled) return;
+        setFindingAddresses(false);
         const usable = saved
           .map(readSavedAddress)
           .filter((a): a is Address => a !== null);
@@ -890,20 +918,20 @@ export function CheckoutFlow() {
            them do the work of choosing before they can do the work of checking
            out. Selecting also fills the form, so "continue" is one click.
 
-           ONLY INTO A FORM NOBODY HAS TOUCHED. `setAddressTouched` is the guard;
-           a shopper who started typing before this landed keeps what they typed
-           and the list stays available above it, unselected. */
-        setAddress((current) => {
-          if (touchedRef.current) return current;
-          setChosenAddress(keyOfSaved(0));
-          return usable[0];
-        });
+           ONLY INTO A FORM NOBODY HAS TOUCHED. Marking it touched then keeps
+           the connection's country guess off an address that is folded away. */
+        if (touchedRef.current) return;
+        touchAddress();
+        setChosenAddress(keyOfSaved(0));
+        setAddress(usable[0]);
+      }).catch(() => {
+        if (!cancelled) setFindingAddresses(false);
       });
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [touchAddress]);
 
   const email = customerEmail ?? guestEmail;
 
@@ -1113,6 +1141,16 @@ export function CheckoutFlow() {
     );
   };
 
+  /* A saved address that cannot be submitted as it stands opens its own fields.
+     Sticky, so the form does not fold shut on the first character typed. */
+  const savedChosen = savedAddresses.length > 0 && chosenAddress !== NEW_ADDRESS;
+  const savedIncomplete =
+    savedChosen &&
+    (!isCountryServed(config, address.countryCode) ||
+      rows.flat().some((f) => f.required && !fieldValue(address, f.key, effectiveDistrict).trim()));
+  if (savedIncomplete && !editingSaved) setEditingSaved(true);
+  const addressFormOpen = savedChosen ? editingSaved : !findingAddresses || addressTouched;
+
   /**
    * The one form: address AND email, submitted together.
    *
@@ -1319,6 +1357,11 @@ export function CheckoutFlow() {
     }
     const current = addOnsOf(preview.data);
     setOffers(current);
+    /* The same read prices the automatic offers, so it is taken once and both lists
+       come from it. Seeded here rather than at the freeze because the freeze response
+       carries totals only — this is the one call that reports what the shopper
+       qualifies for. */
+    setPromotions(promotionsOf(preview.data));
     const pending = pendingAddOns(current);
     if (pending.length > 0) {
       askAboutAddOns(pending);
@@ -1452,6 +1495,47 @@ export function CheckoutFlow() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /**
+   * Switch which automatic offer the shop applies, or decline them all.
+   *
+   * THAW, RECORD, RE-FREEZE — the same journey as a code and an add-on answer,
+   * because the review step's cart is frozen and `/checkout/promotion` will not touch
+   * one. `promotionId: null` is the decline and is a real choice, not an absence: the
+   * server stores it, so an offer that appears later (an address landing, a
+   * shipping-scoped code starting to apply) does not override somebody who said no.
+   *
+   * `promotion_not_offered` IS A RE-READ, NOT A BANNER, exactly like its add-on twin:
+   * the campaign changed or the basket stopped matching it, the shopper did nothing
+   * wrong, and the rebuilt list is what they should now see.
+   *
+   * WHAT GETS HIGHLIGHTED AFTERWARDS IS NOT THIS CALL'S ANSWER. `PromotionSwitch`
+   * reads the applied offer off the new frozen total, so if the shop reverted a stale
+   * choice to its own best, the control says so rather than repeating a request that
+   * was not granted.
+   */
+  function choosePromotion(promotionId: string | null) {
+    void reprice({
+      mutate: async () => {
+        const rev = await currentCartRevision();
+        if (!rev) {
+          setError({ code: "gone" });
+          return;
+        }
+        const result = await setPromotionChoice(promotionId, rev.revision);
+        if (result.ok) {
+          setPromotions(result.data.promotions);
+          return;
+        }
+        if (result.error.code === "promotion_not_offered") {
+          const again = await previewCheckout();
+          if (again.ok) setPromotions(promotionsOf(again.data));
+          return;
+        }
+        applyError(result.error);
+      },
+    });
   }
 
   async function payNow() {
@@ -1672,93 +1756,34 @@ export function CheckoutFlow() {
 
         {step === "details" && (
           <form onSubmit={submitDetails} className="flex flex-col gap-4">
-            {savedAddresses.length > 0 && (
-              <fieldset className="flex flex-col gap-2">
-                <legend className="mb-2 text-sm font-semibold text-foreground">
-                  Deliver to
-                </legend>
-                {savedAddresses.map((parsed, i) => {
-                  const key = keyOfSaved(i);
-                  return (
-                    <label
-                      key={key}
-                      className={cn(
-                        "flex cursor-pointer items-start gap-3 border px-3 py-2.5 transition-colors",
-                        chosenAddress === key
-                          ? "border-foreground bg-brand-soft/40"
-                          : "border-brand-line hover:border-foreground",
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="saved-address"
-                        className="mt-1 accent-brand"
-                        checked={chosenAddress === key}
-                        onChange={() => {
-                          setChosenAddress(key);
-                          setAddress(parsed);
-                          /* Choosing from the list is a deliberate act, so the
-                             async prefill must not overwrite it either. */
-                          touchAddress();
-                        }}
-                      />
-                      <span className="min-w-0 text-sm">
-                        <span className="block font-medium text-foreground">{parsed.name}</span>
-                        {/* EVERY FIELD THAT DISTINGUISHES ONE FROM ANOTHER.
-                            The API dedupes on the whole snapshot, so two orders
-                            to the same house differing only in phone or postcode
-                            come back as two entries — and with those two fields
-                            omitted they rendered as identical rows the shopper
-                            had to choose between blind. */}
-                        <span className="block text-muted-foreground">
-                          {[parsed.line1, parsed.line2, parsed.city, parsed.region, parsed.postalCode]
-                            .filter(Boolean)
-                            .join(", ")}
-                        </span>
-                        {parsed.phone && (
-                          <span className="block text-muted-foreground">{parsed.phone}</span>
-                        )}
-                      </span>
-                    </label>
-                  );
-                })}
+            {findingAddresses && !addressTouched ? (
+              <SkeletonRegion label="Loading your addresses" className="flex flex-col gap-2">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </SkeletonRegion>
+            ) : null}
 
-                <label
-                  className={cn(
-                    "flex cursor-pointer items-center gap-3 border px-3 py-2.5 transition-colors",
-                    chosenAddress === NEW_ADDRESS
-                      ? "border-foreground bg-brand-soft/40"
-                      : "border-brand-line hover:border-foreground",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="saved-address"
-                    className="accent-brand"
-                    checked={chosenAddress === NEW_ADDRESS}
-                    onChange={() => {
-                      setChosenAddress(NEW_ADDRESS);
-                      /* CLEARED, not left holding the last selection. Picking
-                         "somewhere else" and finding the previous address still
-                         in the fields is how a parcel goes to the wrong place. */
-                      setAddress(BLANK_ADDRESS);
-                      touchAddress();
-                    }}
-                  />
-                  <span className="text-sm font-medium text-foreground">
-                    Somewhere else
-                  </span>
-                </label>
-              </fieldset>
+            {savedAddresses.length > 0 && (
+              <SavedAddressList
+                addresses={showAllSaved ? savedAddresses : savedAddresses.slice(0, 3)}
+                chosen={chosenAddress}
+                current={address}
+                editing={editingSaved}
+                onChoose={(key, next) => {
+                  setChosenAddress(key);
+                  setEditingSaved(false);
+                  setAddress(next);
+                  touchAddress();
+                }}
+                onEdit={() => setEditingSaved(true)}
+                onShowAll={
+                  !showAllSaved && savedAddresses.length > 3 ? () => setShowAllSaved(true) : undefined
+                }
+              />
             )}
 
-            {/* ═══ EDITING A FIELD DETACHES THE SELECTION ═══
-                The card renders the immutable snapshot while the fields edit
-                state, so with the radio left checked the step displayed one
-                address and submitted another — the highlighted card still
-                reading "14 Bourdillon Road" over fields saying something else.
-                Any edit means this is no longer that saved address, and the
-                selection has to say so. */}
+            {addressFormOpen && (
+              <>
             {/* ═══ THE FORM IS THE CONFIG'S, NOT THIS FILE'S ═══
                 Order, labels, which fields appear at all and what each one
                 will accept are the shop's setting, read from
@@ -1811,6 +1836,8 @@ export function CheckoutFlow() {
                 onChange={(location) => editAddress({ location })}
               />
             )}
+              </>
+            )}
 
             {/* ═══ THE CONTACT STEP, FOLDED IN ═══
                 This was step three of four, carrying one field — and for a
@@ -1824,18 +1851,13 @@ export function CheckoutFlow() {
                    swaps in at the same height when the session comes back a
                    guest. See `CLAUDE.md`, "Loading states — skeletons, never
                    prose". */
-                <SkeletonRegion
-                  label="Checking your account"
-                  className="border border-brand-line px-4 py-3"
-                >
-                  <Skeleton className="h-3 w-20" />
-                  <Skeleton className="mt-1.5 h-4 w-48" />
+                <SkeletonRegion label="Checking your account">
+                  <Skeleton className="h-5 w-48" />
                 </SkeletonRegion>
               ) : customerEmail ? (
-                <div className="border-2 border-foreground bg-brand-soft px-4 py-3">
-                  <p className="text-xs text-muted-foreground">Signed in as</p>
-                  <p className="text-sm font-semibold text-foreground">{customerEmail}</p>
-                </div>
+                <p className="truncate text-sm text-muted-foreground">
+                  Receipt to <span className="font-medium text-foreground">{customerEmail}</span>
+                </p>
               ) : (
                 <Field id="co-email" label="Email" required>
                   <Input
@@ -1847,7 +1869,7 @@ export function CheckoutFlow() {
                     placeholder="you@example.com"
                   />
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Your receipt and order access go to this address.
+                    For your receipt and order updates.
                   </p>
                 </Field>
               )}
@@ -1855,7 +1877,7 @@ export function CheckoutFlow() {
 
             <Button
               type="submit"
-              disabled={busy || rateLimited || !email || !countryServed}
+              disabled={busy || rateLimited || !email || !countryServed || (findingAddresses && !addressTouched)}
               tone="primary"
               className="mt-2 h-12 text-base"
             >
@@ -2192,6 +2214,20 @@ export function CheckoutFlow() {
                     }}
                     disabled={busy || redirecting}
                   />
+                  {/* ═══ THE DISCOUNT THE SHOP FOUND ON ITS OWN ═══
+                      Above the code field deliberately: this one is already on the
+                      order and needs an answer, whereas the field below is an
+                      invitation to go looking for something that might not exist. No
+                      `Remove` here — an entitlement is switched, not cancelled, and the
+                      list always carries a way back to it. */}
+                  <PromotionSwitch
+                    offers={promotions}
+                    /* The freeze's answer, not this click's request — same rule as
+                       `granted` on the points panel above. */
+                    applied={appliedPromotionOf(promotions, totals.discount)}
+                    disabled={busy || redirecting}
+                    onChoose={choosePromotion}
+                  />
                   <DiscountCodeField
                     applied={appliedDiscount}
                     disabled={busy || redirecting}
@@ -2200,6 +2236,12 @@ export function CheckoutFlow() {
                         mutate: async () => {
                           const result = await applyDiscountCode(code);
                           if (!result.ok) applyError(result.error);
+                          /* A TYPED CODE OWNS THE DISCOUNT SLOT, so the automatic list
+                             is empty while one is on and comes back when it is taken
+                             off. Re-read rather than assume: on a rejection the cart is
+                             unchanged and the list has to stay as it was. */
+                          const again = await previewCheckout();
+                          setPromotions(again.ok ? promotionsOf(again.data) : []);
                         },
                       })
                     }
@@ -2208,6 +2250,8 @@ export function CheckoutFlow() {
                         mutate: async () => {
                           const result = await removeDiscountCode();
                           if (!result.ok) applyError(result.error);
+                          const again = await previewCheckout();
+                          setPromotions(again.ok ? promotionsOf(again.data) : []);
                         },
                       })
                     }
