@@ -24,7 +24,6 @@ function render(reviews: PublicReview[]) {
     <ReviewsTab
       productSlug="pla-silk"
       productName="PLA Silk"
-      hasParameters={false}
       aggregate={{ ...emptyAggregate("pla-silk"), count: reviews.length, averageRating: 500 }}
       initialReviews={reviews}
       initialCursor={null}
