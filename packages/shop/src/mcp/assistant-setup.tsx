@@ -6,7 +6,7 @@ import { Button, Dialog, DialogContent, DialogTitle } from "@plaspool/ui";
 import { readShopSession } from "../data/auth-api";
 import { COMMERCE_API_BASE } from "../data/config";
 import { AssistantLogo } from "./assistant-logo";
-import { assistantApps } from "./assistants";
+import { assistantApps, assistantIdFor } from "./assistants";
 
 function CopyText({ label, text }: { label: string; text: string }) {
   const [state, setState] = React.useState<"idle" | "copied" | "failed">("idle");
@@ -137,14 +137,15 @@ export function AssistantConnections() {
   }
 
   return (
-    <section aria-labelledby="assistant-connected" className="mt-10">
+    <section aria-labelledby="assistant-connected" className="mb-8 rounded-lg border border-brand-line p-4">
       <h2 id="assistant-connected" className="text-base font-semibold text-foreground">
         Connected
       </h2>
       <ul className="mt-2 divide-y divide-brand-line">
         {list.map((c) => (
           <li key={c.clientId} className="flex items-center justify-between gap-3 py-2">
-            <span className="min-w-0">
+            <AssistantLogo id={assistantIdFor(c.name)} />
+            <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium text-foreground">{c.name}</span>
               <span className="block text-xs text-muted-foreground">
                 Since {new Date(c.connectedAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}

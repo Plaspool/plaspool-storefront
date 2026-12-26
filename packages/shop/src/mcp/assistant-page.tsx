@@ -16,8 +16,8 @@ export function AssistantPage() {
       <p className="mb-8 mt-3 text-base leading-7 text-muted-foreground">
         Order filament, request a 3D print or track a delivery by asking. You always make the payment yourself.
       </p>
-      <AssistantSetup url={`${ENV.site}/mcp`} />
       <AssistantConnections />
+      <AssistantSetup url={`${ENV.site}/mcp`} />
     </div>
   );
 }
