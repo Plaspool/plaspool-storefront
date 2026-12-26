@@ -39,7 +39,6 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         <ProductReviewsSection
           productSlug={product.slug}
           productName={product.name}
-          hasParameters={product.parameters !== null}
           aggregate={reviewAggregate}
           initialReviews={reviewPage.items}
           initialCursor={reviewPage.nextCursor}

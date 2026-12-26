@@ -56,9 +56,9 @@ function DistributionBars({ aggregate }: { aggregate: ReviewAggregate }) {
             </span>
             <span
               aria-hidden="true"
-              className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-brand-soft"
+              className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-brand-soft"
             >
-              <span className="block h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+              <span className="block h-full rounded-full bg-[#f5a524]" style={{ width: `${pct}%` }} />
             </span>
             <span className="w-8 shrink-0 text-right font-mono tabular-nums text-muted-foreground">
               {n}
@@ -86,7 +86,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-NG", {
 /** Shown only for `verifiedPurchase === true` — see `PublicReview`. */
 export function VerifiedPurchaseBadge() {
   return (
-    <span className="inline-flex items-center gap-1 font-semibold text-foreground">
+    <span className="inline-flex items-center gap-1">
       <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5 text-brand" />
       Verified purchase
     </span>
@@ -113,35 +113,34 @@ function ReviewCard({
 }) {
   const date = new Date(review.createdAt);
   return (
-    <li className="border-b border-brand-line py-6 last:border-b-0">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <RatingStars rating={review.rating} />
-        {review.title && (
-          <h4 className="text-sm font-semibold text-foreground">{review.title}</h4>
-        )}
+    <li className="py-6">
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-semibold text-brand"
+        >
+          {review.authorName.trim().charAt(0).toUpperCase() || "?"}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-foreground">{review.authorName}</p>
+          {review.verifiedPurchase === true && (
+            <p className="text-xs text-muted-foreground">
+              <VerifiedPurchaseBadge />
+            </p>
+          )}
+        </div>
       </div>
 
-      {/* Customer-written text, rendered as a text node. It never becomes
-          markup — see the blog's DocRenderer for the same rule stated at
-          length. */}
-      <p className="mt-3 whitespace-pre-line text-sm leading-6 text-muted-foreground">
-        {review.body}
-      </p>
+      <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+        <RatingStars rating={review.rating} />
+        <time dateTime={date.toISOString()}>{DATE_FORMAT.format(date)}</time>
+      </div>
+      {review.title && <h4 className="mt-2 text-sm font-semibold text-foreground">{review.title}</h4>}
 
-      <ReviewPhotoStrip
-        photos={reviewPhotos(review)}
-        authorName={review.authorName}
-        className="mt-3"
-      />
+      {/* Customer-written text, always a text node and never markup. */}
+      <p className="mt-1.5 whitespace-pre-line text-sm leading-6 text-foreground/80">{review.body}</p>
 
-      <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        <span className="text-foreground">{review.authorName}</span>
-        {review.verifiedPurchase === true && <VerifiedPurchaseBadge />}
-        <span aria-hidden="true">·</span>
-        <time dateTime={date.toISOString()} className="font-mono tabular-nums">
-          {DATE_FORMAT.format(date)}
-        </time>
-      </p>
+      <ReviewPhotoStrip photos={reviewPhotos(review)} authorName={review.authorName} className="mt-3" />
 
       {/* THE COUNT IS THE SERVER'S, OVERRIDDEN BY THE LAST VOTE'S ANSWER. The
           reactions endpoint returns the new `helpfulCount`, so a click updates
@@ -185,15 +184,6 @@ function ReviewCard({
 export interface ReviewsTabProps {
   productSlug: string;
   productName: string;
-  /**
-   * Whether the printing-parameters tab is actually on the page.
-   *
-   * The empty state used to send readers to it unconditionally, which became a
-   * dangling reference the moment `product.parameters` could be null: the tab is
-   * hidden when the catalogue has no figures for a product, and pointing at a
-   * tab that is not there is worse than not offering the consolation.
-   */
-  hasParameters: boolean;
   aggregate: ReviewAggregate;
   /** The first page, server-rendered. */
   initialReviews: PublicReview[];
@@ -204,7 +194,6 @@ export interface ReviewsTabProps {
 export function ReviewsTab({
   productSlug,
   productName,
-  hasParameters,
   aggregate,
   initialReviews,
   initialCursor,
@@ -332,41 +321,26 @@ export function ReviewsTab({
      re-run on every render. */
   const reviews = shown;
 
+  const write =
+    gate === "form" || gate === "reviewed" ? (
+      <div className="mt-8 first:mt-0">
+        <ReviewFormGate gate={gate} productSlug={productSlug} productName={productName} signInHref={signIn} />
+      </div>
+    ) : null;
+
   return (
     <div className={cn("max-w-3xl", className)}>
-      {/* ═══ THE WRITING CONTROL COMES FIRST ═══
-          It sat under the whole list, so on a product with reviews you had to
-          scroll past every one of them to add your own — and on a product with
-          none it was below an empty state telling you to be the first. Above
-          the list is where every threaded comment UI puts it, and it is outside
-          the branch below so it renders in both states rather than only when
-          there is already something to read. */}
-      {(gate === "form" || gate === "reviewed") && (
-        <div className="mb-8 border-b border-brand-line pb-8">
-          <ReviewFormGate
-            gate={gate}
-            productSlug={productSlug}
-            productName={productName}
-            signInHref={signIn}
-          />
-        </div>
-      )}
-
       {aggregate.count === 0 ? (
-        <EmptyState
+        write ?? <EmptyState
           icon={<MessageSquareText aria-hidden="true" className="h-6 w-6" />}
           title="No reviews yet"
-          body={
-            hasParameters
-              ? "Nobody has reviewed this spool. If you have printed with it, yours would be the first — the printing parameters tab has the temperatures and tolerance in the meantime."
-              : "Nobody has reviewed this spool. If you have printed with it, yours would be the first."
-          }
+          body="Printed with it? Yours would be the first."
         />
       ) : (
         <>
-          <div className="flex flex-col gap-6 border-b border-brand-line pb-8 sm:flex-row sm:items-center sm:gap-12">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-12">
             <div className="flex flex-col gap-1">
-              <p className="font-mono text-4xl font-bold tabular-nums text-foreground">
+              <p className="text-5xl font-bold tabular-nums text-foreground">
                 {/* One decimal from the API's integer hundredths: `433` reads
                     as `4.3`, never `4.33` and never `4.0`. */}
                 {Number(starsFromAggregate(aggregate).toFixed(1))}
@@ -383,7 +357,9 @@ export function ReviewsTab({
             <DistributionBars aggregate={aggregate} />
           </div>
 
-          <ul className="flex flex-col">
+          {write}
+
+          <ul className="mt-6 flex flex-col divide-y divide-brand-line/50">
             {reviews.map((review) => (
               <ReviewCard
                 key={review.id}
@@ -400,7 +376,7 @@ export function ReviewsTab({
                 the orders list, and `CLAUDE.md`'s "Loading states" rule. */}
             {loading &&
               Array.from({ length: 2 }, (_, i) => (
-                <li key={`pending-${i}`} aria-hidden="true" className="border-b border-brand-line py-6">
+                <li key={`pending-${i}`} aria-hidden="true" className="py-6">
                   <div className="flex items-center gap-2">
                     <Skeleton className="h-3 w-24" />
                     <Skeleton className="h-3 w-20" />
@@ -418,12 +394,12 @@ export function ReviewsTab({
                 disabled={loading}
                 aria-busy={loading}
                 className={cn(
-                  "inline-flex h-10 items-center justify-center rounded-md border border-brand-line px-4 text-sm",
-                  "transition-colors hover:border-foreground motion-reduce:transition-none disabled:opacity-50",
+                  "inline-flex h-10 items-center justify-center rounded-full bg-brand-soft/60 px-5 text-sm font-medium",
+                  "transition-colors hover:bg-brand-soft motion-reduce:transition-none disabled:opacity-50",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 )}
               >
-                Load more reviews
+                See more reviews
               </button>
               {failed && (
                 <p role="alert" className="text-sm text-destructive-strong">

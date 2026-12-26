@@ -397,7 +397,7 @@ export function BuyBox({
       {outOfStock && !isBox && (
         <p
           role="status"
-          className="rounded-lg border-2 border-foreground bg-background px-3 py-2.5 text-sm font-semibold text-foreground"
+          className="rounded-lg bg-brand-soft px-3 py-2.5 text-sm font-semibold text-foreground"
         >
           {outOfStockMessage(colour, product.colours)}
         </p>

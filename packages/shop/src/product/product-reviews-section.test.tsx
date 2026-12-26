@@ -67,7 +67,6 @@ describe("the reviews section", () => {
       <ProductReviewsSection
         productSlug="pla-silk"
         productName="PLA Silk"
-        hasParameters={false}
         aggregate={aggregate(1)}
         initialReviews={[review("a")]}
         initialCursor={null}

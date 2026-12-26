@@ -6,7 +6,7 @@ import { Button } from "@plaspool/ui";
 
 import type { AddOnOffer } from "../data/cart-api";
 import type { AddOnChoice } from "./add-on-offer-card";
-import { INCLUDED, addOnAmountLabel, potentialSavingOf, savingAmountLabel } from "./add-ons";
+import { addOnAmountLabel, potentialSavingOf, savingAmountLabel } from "./add-ons";
 import type { AddOnRow } from "./add-ons";
 
 /**
@@ -61,10 +61,10 @@ export function AddOnReviewControl({ offer, disabled = false, onChange }: AddOnR
     if (offer.choice === "declined") {
       return (
         <div className="flex items-center justify-between gap-3">
-          <span className="flex min-w-0 items-center gap-2">
+          <span className="flex min-w-0 items-center gap-3">
             <PackageMinus aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" />
             <span className="min-w-0 truncate text-sm text-foreground">
-              {offer.title} removed · <span className="font-mono tabular-nums">{price}</span>
+              {offer.title} removed
             </span>
           </span>
           <Button
@@ -73,7 +73,7 @@ export function AddOnReviewControl({ offer, disabled = false, onChange }: AddOnR
             size="sm"
             disabled={disabled}
             onClick={() => onChange("accepted")}
-            className="shrink-0 gap-1.5"
+            className="-mr-3 shrink-0 gap-1.5 text-brand"
           >
             {disabled ? (
               <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
@@ -87,10 +87,10 @@ export function AddOnReviewControl({ offer, disabled = false, onChange }: AddOnR
     }
     return (
       <div className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-3">
           <PackagePlus aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" />
           <span className="min-w-0 truncate text-sm text-foreground">
-            {offer.title} · {INCLUDED}
+            {offer.title}
           </span>
         </span>
         <Button
@@ -99,14 +99,14 @@ export function AddOnReviewControl({ offer, disabled = false, onChange }: AddOnR
           size="sm"
           disabled={disabled}
           onClick={() => onChange("declined")}
-          className="shrink-0 gap-1.5"
+          className="-mr-3 shrink-0 gap-1.5 text-brand"
         >
           {disabled ? (
             <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
           ) : (
             <X aria-hidden="true" className="h-3.5 w-3.5" />
           )}
-          {saving > 0 ? `Send it without — save ${savingAmountLabel(saving)}` : "Send it without"}
+          {saving > 0 ? `Remove, save ${savingAmountLabel(saving)}` : "Remove"}
         </Button>
       </div>
     );
@@ -115,10 +115,10 @@ export function AddOnReviewControl({ offer, disabled = false, onChange }: AddOnR
   if (offer.choice === "accepted") {
     return (
       <div className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-3">
           <PackagePlus aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" />
           <span className="min-w-0 truncate text-sm text-foreground">
-            {offer.title} · <span className="font-mono tabular-nums">{price}</span>
+            {offer.title}
           </span>
         </span>
         <Button
@@ -127,7 +127,7 @@ export function AddOnReviewControl({ offer, disabled = false, onChange }: AddOnR
           size="sm"
           disabled={disabled}
           onClick={() => onChange("declined")}
-          className="shrink-0 gap-1.5"
+          className="-mr-3 shrink-0 gap-1.5 text-brand"
         >
           {disabled ? (
             <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
@@ -150,9 +150,12 @@ export function AddOnReviewControl({ offer, disabled = false, onChange }: AddOnR
       type="button"
       disabled={disabled}
       onClick={() => onChange("accepted")}
-      className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50"
+      className="flex items-center gap-3 self-start text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50"
     >
-      Add {offer.title} · <span className="font-mono tabular-nums">{price}</span>
+      <PackagePlus aria-hidden="true" className="h-4 w-4 shrink-0" />
+      <span>
+        Add {offer.title} · <span className="font-mono tabular-nums">{price}</span>
+      </span>
     </button>
   );
 }

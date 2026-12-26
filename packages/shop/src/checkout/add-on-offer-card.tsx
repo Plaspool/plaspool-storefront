@@ -63,7 +63,7 @@ export function AddOnOfferCard({ offer, disabled = false, onChoose }: AddOnOffer
   return (
     <article
       aria-labelledby={titleId}
-      className="flex flex-col gap-4 border-2 border-foreground p-4 sm:flex-row sm:items-start"
+      className="flex flex-col gap-4 rounded-xl bg-brand-soft/40 p-4 sm:flex-row sm:items-start"
     >
       <AddOnPicture src={src} />
 
@@ -130,7 +130,7 @@ export function AddOnOfferCard({ offer, disabled = false, onChoose }: AddOnOffer
             onClick={() => onChoose("declined")}
             className="h-11 sm:min-w-32"
           >
-            {optOut && saving > 0 ? `Send it without — save ${savingAmountLabel(saving)}` : "No thanks"}
+            {optOut && saving > 0 ? `Remove, save ${savingAmountLabel(saving)}` : "No thanks"}
           </Button>
         </div>
       </div>
@@ -155,7 +155,7 @@ function AddOnPicture({ src }: { src: string | null }) {
       <div
         style={box}
         aria-hidden="true"
-        className="flex shrink-0 items-center justify-center border border-dashed border-brand-line bg-brand-soft/40"
+        className="flex shrink-0 items-center justify-center rounded-lg bg-background"
       >
         <BrandLogo
           variant="mark"
@@ -179,7 +179,7 @@ function AddOnPicture({ src }: { src: string | null }) {
       height={PICTURE_PX}
       loading="lazy"
       style={box}
-      className="shrink-0 border border-brand-line bg-background object-cover"
+      className="shrink-0 rounded-lg bg-background object-cover"
     />
   );
 }

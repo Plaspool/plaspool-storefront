@@ -37,15 +37,15 @@ export function ReviewPhotoField({
       <span className="mb-2 block text-sm font-semibold text-foreground">
         Photos <span className="font-normal text-muted-foreground">(optional)</span>
       </span>
-      <p id={hintId} className="mb-3 text-sm text-muted-foreground">
-        Add up to {MAX_REVIEW_PHOTOS}. They appear with your review once it&apos;s published.
+      <p id={hintId} className="sr-only">
+        Up to {MAX_REVIEW_PHOTOS} photos.
       </p>
 
       <ul className="flex flex-wrap gap-2">
         {items.map((item, index) => (
           <li
             key={item.key}
-            className="relative h-20 w-20 overflow-hidden rounded-md border border-brand-line bg-brand-soft"
+            className="relative h-20 w-20 overflow-hidden rounded-lg bg-brand-soft"
             aria-busy={item.status === "uploading" || undefined}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -92,8 +92,8 @@ export function ReviewPhotoField({
             <label
               htmlFor={inputId}
               className={cn(
-                "flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-brand-line text-xs text-muted-foreground",
-                "hover:border-foreground hover:text-foreground",
+                "flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg bg-brand-soft/50 text-xs text-muted-foreground transition-colors",
+                "hover:bg-brand-soft hover:text-foreground",
                 "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background",
                 disabled && "pointer-events-none opacity-50",
               )}

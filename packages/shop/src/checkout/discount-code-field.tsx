@@ -49,7 +49,7 @@ export function DiscountCodeField({
   if (applied) {
     return (
       <div className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-3">
           <Tag aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" />
           <span className="min-w-0 truncate text-sm text-foreground">
             Code <span className="font-mono font-semibold">{applied}</span> applied
@@ -65,7 +65,7 @@ export function DiscountCodeField({
           size="sm"
           disabled={disabled}
           onClick={() => void onRemove()}
-          className="shrink-0 gap-1.5"
+          className="-mr-3 shrink-0 gap-1.5 text-brand"
         >
           {disabled ? (
             <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
@@ -83,8 +83,9 @@ export function DiscountCodeField({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="flex items-center gap-3 self-start text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
+        <Tag aria-hidden="true" className="h-4 w-4 shrink-0" />
         Have a discount code?
       </button>
     );

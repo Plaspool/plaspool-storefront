@@ -20,7 +20,7 @@ import { Link } from "../components/link";
  */
 export function GuestPrompt() {
   return (
-    <div className="border-2 border-foreground bg-brand-soft px-4 py-3">
+    <div className="rounded-lg bg-brand-soft px-4 py-3">
       <p className="text-sm font-semibold text-foreground">
         Sign in to send a return request.
       </p>

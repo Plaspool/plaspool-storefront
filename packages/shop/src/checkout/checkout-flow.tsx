@@ -154,7 +154,7 @@ function ErrorBanner({
        what that token is tuned for. Only the glyph moves: an icon owes 3:1 and
        passed either way, but it should not be a different red from the failure
        text everywhere else in the shop. */
-    <div className="mb-4 flex gap-3 border-2 border-foreground bg-destructive/10 p-4">
+    <div className="mb-4 flex gap-3 rounded-lg bg-destructive/10 p-4">
       <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-destructive-strong" />
       <div>
         <p className="text-sm font-semibold text-foreground">{title}</p>
@@ -1693,13 +1693,7 @@ export function CheckoutFlow() {
   }
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_320px] lg:py-16">
-      {/* ═══ `min-w-0`, OR A LONG WORD WIDENS THE WHOLE PAGE ═══
-          A grid item's min-width is `auto`, so this column refuses to shrink
-          below its longest unbreakable string — an email with no spaces, a
-          mono discount label — and the 1fr track grows past the viewport
-          instead of wrapping. The row's own rules below (`min-w-0` labels,
-          `shrink-0` amounts) only hold once this one does. */}
+    <div className="mx-auto max-w-xl px-4 py-10 sm:px-6 lg:py-16">
       <div className="min-w-0">
         <Link
           href="/cart"
@@ -1903,8 +1897,8 @@ export function CheckoutFlow() {
               <label
                 key={option.id}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between border-2 border-foreground px-4 py-3",
-                  selectedShippingId === option.id ? "bg-brand-soft" : "bg-background",
+                  "flex cursor-pointer items-center justify-between rounded-lg px-4 py-3.5 transition-colors",
+                  selectedShippingId === option.id ? "bg-brand-soft" : "bg-brand-soft/30 hover:bg-brand-soft/60",
                 )}
               >
                 <span className="flex items-center gap-3">
@@ -1993,12 +1987,12 @@ export function CheckoutFlow() {
             {busy && !totals && (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-                Locking in your total…
+                Working out your total…
               </p>
             )}
             {totals && (
               <>
-                <div className="border-2 border-foreground p-4">
+                <div className="border-b border-brand-line/60 pb-5">
                   {/* ═══ THE LAST PLACE A CORRECTION HAS TO BE ONE CLICK AWAY ═══
                       This panel showed the address with no way to change it, and
                       no step in the flow had a back control — `setStep` was only
@@ -2009,7 +2003,7 @@ export function CheckoutFlow() {
                       from; it is the worst possible place to make "that's wrong"
                       a dead end. */}
                   <div className="flex items-start justify-between gap-3">
-                    <p className="text-sm font-semibold text-foreground">Deliver to</p>
+                    <h2 className="text-sm font-semibold text-foreground">Deliver to</h2>
                     {/* ═══ THAWS ON THE WAY OUT, AND THAT IS WHAT MAKES THE
                         BUTTON HONEST ═══
                         This sent the shopper to the address step while the
@@ -2066,9 +2060,116 @@ export function CheckoutFlow() {
                   <p className="mt-2 break-all text-sm text-muted-foreground">{email}</p>
                 </div>
 
-                <div className="border-2 border-foreground p-4">
+                {/* What changes the total, right above it. Off while a reprice is in flight,
+                    or two could race and leave a total that matches neither. */}
+                <div className="flex flex-col gap-5 py-1">
+                  <PointsOffer
+                    balance={pointsBalance}
+                    chosen={redeemPoints}
+                    /* WHAT THE FREEZE GRANTED, not what was asked for. The
+                       quote is re-decided server-side and can come back empty
+                       on a 200 — the panel's own header lists the ways — so
+                       the widget is handed the answer rather than assuming
+                       its request succeeded. */
+                    granted={
+                      totals.adjustments.find(
+                        (a) => a.code === REDEMPTION_ADJUSTMENT_CODE,
+                      ) ?? null
+                    }
+                    onChange={(next) => {
+                      setRedeemPoints(next);
+                      void reprice({ redeem: next });
+                    }}
+                    disabled={busy || redirecting}
+                  />
+                  {/* ═══ THE DISCOUNT THE SHOP FOUND ON ITS OWN ═══
+                      Above the code field deliberately: this one is already on the
+                      order and needs an answer, whereas the field below is an
+                      invitation to go looking for something that might not exist. No
+                      `Remove` here — an entitlement is switched, not cancelled, and the
+                      list always carries a way back to it. */}
+                  <PromotionSwitch
+                    offers={promotions}
+                    /* The freeze's answer, not this click's request — same rule as
+                       `granted` on the points panel above. */
+                    applied={appliedPromotionOf(promotions, totals.discount)}
+                    disabled={busy || redirecting}
+                    onChoose={choosePromotion}
+                  />
+                  <DiscountCodeField
+                    applied={appliedDiscount}
+                    disabled={busy || redirecting}
+                    onApply={(code) =>
+                      reprice({
+                        mutate: async () => {
+                          const result = await applyDiscountCode(code);
+                          if (!result.ok) applyError(result.error);
+                          /* A TYPED CODE OWNS THE DISCOUNT SLOT, so the automatic list
+                             is empty while one is on and comes back when it is taken
+                             off. Re-read rather than assume: on a rejection the cart is
+                             unchanged and the list has to stay as it was. */
+                          const again = await previewCheckout();
+                          setPromotions(again.ok ? promotionsOf(again.data) : []);
+                        },
+                      })
+                    }
+                    onRemove={() =>
+                      reprice({
+                        mutate: async () => {
+                          const result = await removeDiscountCode();
+                          if (!result.ok) applyError(result.error);
+                          const again = await previewCheckout();
+                          setPromotions(again.ok ? promotionsOf(again.data) : []);
+                        },
+                      })
+                    }
+                  />
+                  {/* ═══ EVERY ADD-ON THE SHOP ASKED ABOUT, CHANGEABLE HERE ═══
+                      An answer given on the extras step is a line in the
+                      frozen total, and this is the last place a correction
+                      has to be one click away — including an `ask` offer the
+                      rules raised only once the address was in, which arrives
+                      here unanswered and off the order. Same journey as a
+                      code: thaw, record the answer, re-freeze.
+                      `add_on_not_offered` is a silent re-read of the offers
+                      — the cart is thawed by then, so the preview answers —
+                      and never a banner. */}
+                  {askedAddOns(offers).map((offer) => (
+                    <AddOnReviewControl
+                      key={offer.id}
+                      offer={offer}
+                      disabled={busy || redirecting}
+                      onChange={(choice) =>
+                        reprice({
+                          mutate: async () => {
+                            const rev = await currentCartRevision();
+                            if (!rev) {
+                              setError({ code: "gone" });
+                              return;
+                            }
+                            const result = await setAddOnChoice(offer.id, choice, rev.revision);
+                            if (result.ok) {
+                              setOffers(result.data.addOns);
+                              return;
+                            }
+                            if (result.error.code === "add_on_not_offered") {
+                              const again = await previewCheckout();
+                              if (again.ok) setOffers(addOnsOf(again.data));
+                              return;
+                            }
+                            applyError(result.error);
+                          },
+                        })
+                      }
+                    />
+                  ))}
+                </div>
+
+                <div className="rounded-xl bg-brand-soft/40 p-5">
                   <div className="flex items-start justify-between gap-3 py-1">
-                    <span className="min-w-0 text-sm text-muted-foreground">Subtotal</span>
+                    <span className="min-w-0 text-sm text-muted-foreground">
+                      {`Items (${cart.resolved.reduce((sum, line) => sum + line.qty, 0)})`}
+                    </span>
                     <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
                       {formatNaira(majorUnits(totals.subtotal))}
                     </span>
@@ -2179,124 +2280,6 @@ export function CheckoutFlow() {
                   </div>
                 </div>
 
-                {/* ═══════════════════════════════════════════════════════════
-                    THE TWO THINGS THAT CHANGE THE TOTAL, BESIDE THE TOTAL.
-
-                    Points used to be asked for on a step BEFORE the total
-                    existed — a shopper was invited to spend a balance without
-                    being shown what it came off. Discount codes had nowhere to
-                    go at all. Both belong here, next to the number they move,
-                    and both work the same way: thaw, apply, re-freeze (see
-                    `reprice`). That round trip is only possible because the
-                    cancel route exists.
-
-                    DISABLED WHILE ANYTHING IS IN FLIGHT. Two repricings racing
-                    would resolve in whichever order the network chose and leave
-                    the shopper looking at a total that matches neither control.
-                    ═══════════════════════════════════════════════════════════ */}
-                <div className="flex flex-col gap-4 border-2 border-foreground p-4">
-                  <PointsOffer
-                    balance={pointsBalance}
-                    chosen={redeemPoints}
-                    /* WHAT THE FREEZE GRANTED, not what was asked for. The
-                       quote is re-decided server-side and can come back empty
-                       on a 200 — the panel's own header lists the ways — so
-                       the widget is handed the answer rather than assuming
-                       its request succeeded. */
-                    granted={
-                      totals.adjustments.find(
-                        (a) => a.code === REDEMPTION_ADJUSTMENT_CODE,
-                      ) ?? null
-                    }
-                    onChange={(next) => {
-                      setRedeemPoints(next);
-                      void reprice({ redeem: next });
-                    }}
-                    disabled={busy || redirecting}
-                  />
-                  {/* ═══ THE DISCOUNT THE SHOP FOUND ON ITS OWN ═══
-                      Above the code field deliberately: this one is already on the
-                      order and needs an answer, whereas the field below is an
-                      invitation to go looking for something that might not exist. No
-                      `Remove` here — an entitlement is switched, not cancelled, and the
-                      list always carries a way back to it. */}
-                  <PromotionSwitch
-                    offers={promotions}
-                    /* The freeze's answer, not this click's request — same rule as
-                       `granted` on the points panel above. */
-                    applied={appliedPromotionOf(promotions, totals.discount)}
-                    disabled={busy || redirecting}
-                    onChoose={choosePromotion}
-                  />
-                  <DiscountCodeField
-                    applied={appliedDiscount}
-                    disabled={busy || redirecting}
-                    onApply={(code) =>
-                      reprice({
-                        mutate: async () => {
-                          const result = await applyDiscountCode(code);
-                          if (!result.ok) applyError(result.error);
-                          /* A TYPED CODE OWNS THE DISCOUNT SLOT, so the automatic list
-                             is empty while one is on and comes back when it is taken
-                             off. Re-read rather than assume: on a rejection the cart is
-                             unchanged and the list has to stay as it was. */
-                          const again = await previewCheckout();
-                          setPromotions(again.ok ? promotionsOf(again.data) : []);
-                        },
-                      })
-                    }
-                    onRemove={() =>
-                      reprice({
-                        mutate: async () => {
-                          const result = await removeDiscountCode();
-                          if (!result.ok) applyError(result.error);
-                          const again = await previewCheckout();
-                          setPromotions(again.ok ? promotionsOf(again.data) : []);
-                        },
-                      })
-                    }
-                  />
-                  {/* ═══ EVERY ADD-ON THE SHOP ASKED ABOUT, CHANGEABLE HERE ═══
-                      An answer given on the extras step is a line in the
-                      frozen total, and this is the last place a correction
-                      has to be one click away — including an `ask` offer the
-                      rules raised only once the address was in, which arrives
-                      here unanswered and off the order. Same journey as a
-                      code: thaw, record the answer, re-freeze.
-                      `add_on_not_offered` is a silent re-read of the offers
-                      — the cart is thawed by then, so the preview answers —
-                      and never a banner. */}
-                  {askedAddOns(offers).map((offer) => (
-                    <AddOnReviewControl
-                      key={offer.id}
-                      offer={offer}
-                      disabled={busy || redirecting}
-                      onChange={(choice) =>
-                        reprice({
-                          mutate: async () => {
-                            const rev = await currentCartRevision();
-                            if (!rev) {
-                              setError({ code: "gone" });
-                              return;
-                            }
-                            const result = await setAddOnChoice(offer.id, choice, rev.revision);
-                            if (result.ok) {
-                              setOffers(result.data.addOns);
-                              return;
-                            }
-                            if (result.error.code === "add_on_not_offered") {
-                              const again = await previewCheckout();
-                              if (again.ok) setOffers(addOnsOf(again.data));
-                              return;
-                            }
-                            applyError(result.error);
-                          },
-                        })
-                      }
-                    />
-                  ))}
-                </div>
-
                 <Button
                   type="button"
                   onClick={payNow}
@@ -2322,37 +2305,13 @@ export function CheckoutFlow() {
                   {redirecting ? "Taking you to payment…" : "Pay now"}
                 </Button>
                 <p className="text-center text-xs text-muted-foreground">
-                  {"The store never sees your card. You'll pay on Paystack's own page."}
+                  {"You pay on Paystack's secure page."}
                 </p>
               </>
             )}
           </div>
         )}
       </div>
-
-      <aside className="hidden lg:block">
-        <div className="sticky top-24 border-2 border-foreground p-4">
-          <p className="text-sm font-semibold text-foreground">In your cart</p>
-          <ul className="mt-3 flex flex-col gap-3">
-            {cart.resolved.map((line) => (
-              <li key={line.key} className="flex justify-between gap-2 text-sm">
-                <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                  {line.product.name} × {line.qty}
-                </span>
-                <span className="shrink-0 font-mono tabular-nums text-foreground">
-                  {formatNaira(line.total)}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 flex items-center justify-between border-t border-brand-line pt-3">
-            <span className="text-sm text-muted-foreground">Subtotal</span>
-            <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
-              {formatNaira(cart.subtotal)}
-            </span>
-          </div>
-        </div>
-      </aside>
     </div>
   );
 }

@@ -171,7 +171,7 @@ export function AccountHomeView({
         {first ? `Hello, ${first}` : "Your account"}
       </h1>
 
-      <div className="mt-6 flex items-center gap-3 border border-brand-line px-4 py-3">
+      <div className="mt-6 flex items-center gap-3 rounded-xl bg-brand-soft/30 px-4 py-3">
         <Avatar
           name={customer.name}
           email={customer.email}
@@ -299,7 +299,7 @@ function BalanceLine({
   return (
     <Link
       href="/account/rewards"
-      className="mt-4 flex items-center justify-between gap-3 border border-brand-line bg-brand-soft/50 px-4 py-3 transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-brand-soft/50 px-4 py-3 transition-colors hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
       <div className="min-w-0">
         <p className="text-xs uppercase tracking-wider text-muted-foreground">
@@ -386,7 +386,7 @@ export function AccountHomeSkeleton({ programName }: { programName: string | nul
             stands in for real text. `text-2xl`/`sm:text-3xl` line boxes. */}
         <Skeleton className="h-8 w-52 max-w-full sm:h-9" />
 
-        <div className="mt-6 flex items-center gap-3 border border-brand-line px-4 py-3">
+        <div className="mt-6 flex items-center gap-3 rounded-xl bg-brand-soft/30 px-4 py-3">
           <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
           <div className="min-w-0 flex-1">
             <TextSkeleton className="w-36 max-w-full text-sm" />
