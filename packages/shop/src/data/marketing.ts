@@ -50,6 +50,19 @@ export type BannerPlacement = "top_bar" | "popup" | "section";
  * client to re-implement the decision and get a third opinion into it. A banner
  * that arrives here is a banner that should be shown.
  */
+export type PopupTemplate = "picture_left" | "picture_top" | "picture_full" | "offer" | "corner";
+
+export interface PopupSettings {
+  template: PopupTemplate;
+  /** Null means no limit. */
+  times: number | null;
+  /** 0 means every visit. */
+  gapHours: number;
+  countBy: "device" | "account";
+  delaySeconds: number;
+  pages: "all" | "home" | "products";
+}
+
 export interface PublicBanner {
   id: string;
   title: string;
@@ -69,6 +82,9 @@ export interface PublicBanner {
    * slot for an image.
    */
   imageUrl: string | null;
+  popup?: PopupSettings;
+  /** When it stops, sent only when the shop wants it shown. */
+  endsAt?: number | null;
 }
 
 /**
