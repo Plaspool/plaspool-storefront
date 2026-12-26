@@ -3,7 +3,8 @@
 import * as React from "react";
 import { Link } from "../components/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LifeBuoy, LogOut, Package, Settings, User, Sparkles } from "lucide-react";
+import { LifeBuoy, LogOut, Package, Settings, User } from "lucide-react";
+import { McpMark } from "../mcp/mcp-mark";
 import {
   Button,
   DropdownMenu,
@@ -197,7 +198,7 @@ export function AccountMenu({ className }: { className?: string }) {
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/assistant" className="cursor-pointer gap-2">
-            <Sparkles aria-hidden="true" className="h-4 w-4" />
+            <McpMark className="h-4 w-4" />
             AI assistant
           </Link>
         </DropdownMenuItem>

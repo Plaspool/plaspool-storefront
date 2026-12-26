@@ -3,7 +3,8 @@
 import * as React from "react";
 import { Link } from "../components/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Gift, LifeBuoy, LogOut, Package, Recycle, UserCog, Sparkles } from "lucide-react";
+import { ChevronRight, Gift, LifeBuoy, LogOut, Package, Recycle, UserCog } from "lucide-react";
+import { McpMark } from "../mcp/mcp-mark";
 import { Button, Skeleton, SkeletonRegion, TextSkeleton, cn } from "@plaspool/ui";
 
 import { Avatar } from "./avatar";
@@ -231,9 +232,9 @@ export function AccountHomeView({
           />
           <HubRow
             href="/assistant"
-            icon={<Sparkles aria-hidden="true" className="h-5 w-5" />}
+            icon={<McpMark className="h-5 w-5" />}
             title="AI assistant"
-            note="Connect Claude or ChatGPT to order, request a 3D print or track a delivery."
+            note="Order and track from Claude, ChatGPT and more."
           />
           <HubRow
             href="/contact"

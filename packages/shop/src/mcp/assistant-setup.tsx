@@ -1,22 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { Check, Copy, ExternalLink } from "lucide-react";
-import { Button, cn } from "@plaspool/ui";
+import { Check, Copy, ExternalLink, Plus } from "lucide-react";
+import { Button, Dialog, DialogContent, DialogTitle } from "@plaspool/ui";
 import { readShopSession } from "../data/auth-api";
 import { COMMERCE_API_BASE } from "../data/config";
+import { AssistantLogo } from "./assistant-logo";
 import { assistantApps } from "./assistants";
 
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
-export function CopyText({ label, text, mono = true }: { label: string; text: string; mono?: boolean }) {
+function CopyText({ label, text }: { label: string; text: string }) {
   const [state, setState] = React.useState<"idle" | "copied" | "failed">("idle");
   return (
-    <div className="flex items-center gap-3 border border-brand-line bg-brand-soft/40 px-3 py-2">
+    <div className="flex items-center min-w-0 gap-3 rounded-md border border-brand-line bg-brand-soft/40 px-3 py-2">
       <div className="min-w-0 flex-1">
-        {mono && <span className="block text-xs text-muted-foreground">{label}</span>}
-        <span className={cn("block whitespace-pre-wrap break-words text-foreground", mono ? "font-mono text-xs sm:text-sm" : "text-sm")}>{text}</span>
+        <span className="block text-xs text-muted-foreground">{label}</span>
+        <span className="block whitespace-pre-wrap break-words font-mono text-xs text-foreground sm:text-sm">{text}</span>
       </div>
       <Button
         type="button"
@@ -42,52 +40,57 @@ export function CopyText({ label, text, mono = true }: { label: string; text: st
 
 export function AssistantSetup({ url }: { url: string }) {
   const apps = React.useMemo(() => assistantApps("plaspool", url), [url]);
-  const [picked, setPicked] = React.useState(apps[0].id);
-  const app = apps.find((a) => a.id === picked) ?? apps[0];
+  const [picked, setPicked] = React.useState(apps[0]);
+  const [open, setOpen] = React.useState(false);
 
   return (
-    <div>
-      <div role="group" aria-label="Choose your app" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+    <>
+      <div className="grid gap-3 sm:grid-cols-2">
         {apps.map((a) => (
           <button
             key={a.id}
             type="button"
-            aria-pressed={a.id === app.id}
-            onClick={() => setPicked(a.id)}
-            className={cn(
-              "flex flex-col items-start border px-3 py-3 text-left transition-colors",
-              FOCUS,
-              a.id === app.id ? "border-foreground bg-brand-soft" : "border-brand-line hover:border-foreground",
-            )}
+            onClick={() => {
+              setPicked(a);
+              setOpen(true);
+            }}
+            className="flex items-center gap-3 rounded-lg border border-brand-line bg-white p-4 text-left transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
-            <span className="block text-sm font-semibold text-foreground">{a.name}</span>
-            <span className="block text-xs text-muted-foreground">{a.hint}</span>
+            <AssistantLogo id={a.id} />
+            <span className="flex-1 text-sm font-semibold text-foreground">{a.name}</span>
+            <Plus aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
           </button>
         ))}
       </div>
 
-      <div className="mt-4 flex flex-col gap-3">
-        {app.snippets.map((s) => (
-          <CopyText key={`${app.id}-${s.label}`} label={s.label} text={s.text} />
-        ))}
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-6 text-foreground">
-          {app.steps.map((s) => (
-            <li key={s}>{s}</li>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent mobile="sheet" aria-describedby={undefined} className="max-sm:pb-6">
+          <DialogTitle className="flex items-center gap-3 text-lg">
+            <AssistantLogo id={picked.id} />
+            Connect {picked.name}
+          </DialogTitle>
+          {picked.copy.map((c) => (
+            <CopyText key={`${picked.id}-${c.label}`} label={c.label} text={c.text} />
           ))}
-        </ol>
-        {app.open && (
-          <Button asChild tone="primary" className="h-12 self-start px-6">
-            <a
-              href={app.open.href}
-              {...(app.open.href.startsWith("https:") ? { target: "_blank", rel: "noreferrer" } : {})}
-            >
-              {app.open.label}
-              <ExternalLink aria-hidden="true" className="ml-2 h-4 w-4" />
-            </a>
-          </Button>
-        )}
-      </div>
-    </div>
+          <ol className="list-decimal space-y-1.5 pl-6 text-sm leading-6 text-foreground">
+            {picked.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          {picked.open && (
+            <Button asChild tone="primary" className="h-12 w-full">
+              <a
+                href={picked.open.href}
+                {...(picked.open.href.startsWith("https:") ? { target: "_blank", rel: "noreferrer" } : {})}
+              >
+                {picked.open.label}
+                <ExternalLink aria-hidden="true" className="ml-2 h-4 w-4" />
+              </a>
+            </Button>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -134,9 +137,9 @@ export function AssistantConnections() {
   }
 
   return (
-    <section aria-labelledby="assistant-connected" className="mt-8 border border-brand-line p-4">
+    <section aria-labelledby="assistant-connected" className="mt-10">
       <h2 id="assistant-connected" className="text-base font-semibold text-foreground">
-        {list.length === 1 ? "1 assistant connected" : `${list.length} assistants connected`}
+        Connected
       </h2>
       <ul className="mt-2 divide-y divide-brand-line">
         {list.map((c) => (
