@@ -83,8 +83,9 @@ export function DiscountCodeField({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="self-start pl-7 text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="flex items-center gap-3 self-start text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
+        <Tag aria-hidden="true" className="h-4 w-4 shrink-0" />
         Have a discount code?
       </button>
     );

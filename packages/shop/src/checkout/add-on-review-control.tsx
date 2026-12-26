@@ -6,7 +6,7 @@ import { Button } from "@plaspool/ui";
 
 import type { AddOnOffer } from "../data/cart-api";
 import type { AddOnChoice } from "./add-on-offer-card";
-import { INCLUDED, addOnAmountLabel, potentialSavingOf, savingAmountLabel } from "./add-ons";
+import { addOnAmountLabel, potentialSavingOf, savingAmountLabel } from "./add-ons";
 import type { AddOnRow } from "./add-ons";
 
 /**
@@ -64,7 +64,7 @@ export function AddOnReviewControl({ offer, disabled = false, onChange }: AddOnR
           <span className="flex min-w-0 items-center gap-3">
             <PackageMinus aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" />
             <span className="min-w-0 truncate text-sm text-foreground">
-              {offer.title} removed · <span className="font-mono tabular-nums">{price}</span>
+              {offer.title} removed
             </span>
           </span>
           <Button
@@ -90,7 +90,7 @@ export function AddOnReviewControl({ offer, disabled = false, onChange }: AddOnR
         <span className="flex min-w-0 items-center gap-3">
           <PackagePlus aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" />
           <span className="min-w-0 truncate text-sm text-foreground">
-            {offer.title} · {INCLUDED}
+            {offer.title}
           </span>
         </span>
         <Button
@@ -118,7 +118,7 @@ export function AddOnReviewControl({ offer, disabled = false, onChange }: AddOnR
         <span className="flex min-w-0 items-center gap-3">
           <PackagePlus aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" />
           <span className="min-w-0 truncate text-sm text-foreground">
-            {offer.title} · <span className="font-mono tabular-nums">{price}</span>
+            {offer.title}
           </span>
         </span>
         <Button
@@ -150,9 +150,12 @@ export function AddOnReviewControl({ offer, disabled = false, onChange }: AddOnR
       type="button"
       disabled={disabled}
       onClick={() => onChange("accepted")}
-      className="self-start pl-7 text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50"
+      className="flex items-center gap-3 self-start text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50"
     >
-      Add {offer.title} · <span className="font-mono tabular-nums">{price}</span>
+      <PackagePlus aria-hidden="true" className="h-4 w-4 shrink-0" />
+      <span>
+        Add {offer.title} · <span className="font-mono tabular-nums">{price}</span>
+      </span>
     </button>
   );
 }
