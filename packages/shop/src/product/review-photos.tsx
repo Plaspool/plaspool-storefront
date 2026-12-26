@@ -40,7 +40,7 @@ export function ReviewPhotoStrip({
               type="button"
               onClick={() => setOpen(index)}
               className={cn(
-                "block h-20 w-20 overflow-hidden rounded-md border border-brand-line bg-brand-soft",
+                "block h-20 w-20 overflow-hidden rounded-lg bg-brand-soft",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background",
               )}
               aria-label={`Open photo ${index + 1} of ${photos.length}`}

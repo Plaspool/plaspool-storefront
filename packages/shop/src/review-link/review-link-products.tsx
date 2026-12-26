@@ -124,7 +124,7 @@ export function ReviewLinkCard({
 
 export function ReviewLinkThanks() {
   return (
-    <div role="status" className="border-2 border-foreground bg-brand-soft px-4 py-4">
+    <div role="status" className="rounded-lg bg-brand-soft px-4 py-4">
       <p className="text-base font-semibold text-foreground">
         Thank you for reviewing your order
       </p>

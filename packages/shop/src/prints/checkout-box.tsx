@@ -73,7 +73,7 @@ export function CheckoutBox({ link }: { link: string }) {
   const typed = totals?.discount && !applied ? totals.discount.code : null;
 
   return (
-    <div className="mt-6 flex flex-col gap-5 border border-brand-line p-4 sm:p-5">
+    <div className="mt-6 flex flex-col gap-5 rounded-xl bg-brand-soft/40 p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-foreground">Deliver to</p>
@@ -102,8 +102,8 @@ export function CheckoutBox({ link }: { link: string }) {
             <label
               key={o.id}
               className={cn(
-                "flex cursor-pointer items-center gap-3 border px-3 py-3 text-sm",
-                o.id === chosenId ? "border-foreground bg-brand-soft/40" : "border-brand-line hover:border-foreground",
+                "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-3 text-sm",
+                o.id === chosenId ? "bg-background font-medium" : "hover:bg-background/60",
               )}
             >
               <input

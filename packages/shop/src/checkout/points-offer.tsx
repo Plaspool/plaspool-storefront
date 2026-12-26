@@ -103,7 +103,7 @@ export function PointsOffer({
   const spending = chosen > 0;
 
   return (
-    <div className="border-2 border-foreground bg-brand-soft px-4 py-3">
+    <div>
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-xs text-muted-foreground">Your balance</p>
@@ -143,7 +143,7 @@ export function PointsOffer({
         */}
       {spending && granted && (
         <p className="mt-2 text-xs text-muted-foreground">
-          Applied — see your total above.
+          Taken off your total below.
         </p>
       )}
       {/*

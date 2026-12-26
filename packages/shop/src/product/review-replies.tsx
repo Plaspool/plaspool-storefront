@@ -52,7 +52,7 @@ export function ReviewReplies({
   if (thread.length === 0) return null;
 
   return (
-    <ul className={cn("mt-4 flex flex-col gap-3 border-l-2 border-brand-line pl-4", className)}>
+    <ul className={cn("mt-4 flex flex-col gap-3 pl-6", className)}>
       {thread.map((node) => (
         <li key={node.reply.id}>
           <ReplyRow reply={node.reply} />
@@ -61,7 +61,7 @@ export function ReviewReplies({
             /* ONE LEVEL, THEN STOP. `depth` is 0 or 1 and the API refuses a
                reply to a depth-1 reply with `400 parentId`, so there is no
                third rung to render and no recursion here. */
-            <ul className="mt-3 flex flex-col gap-3 border-l-2 border-brand-line pl-4">
+            <ul className="mt-3 flex flex-col gap-3 pl-6">
               {node.children.map((child) => (
                 <li key={child.id}>
                   <ReplyRow reply={child} />
@@ -79,7 +79,7 @@ function ReplyRow({ reply }: { reply: ReviewReply }) {
   const owner = reply.authorKind === "owner";
 
   return (
-    <div className={cn("px-3 py-2", owner && "border border-brand-line bg-brand-soft")}>
+    <div className={cn("rounded-lg px-3 py-2", owner && "bg-brand-soft/50")}>
       <div className="flex items-center gap-2">
         {owner && (
           /* `priority={false}`: a thread can hold several of these, and
@@ -99,7 +99,7 @@ function ReplyRow({ reply }: { reply: ReviewReply }) {
           {reply.authorName}
         </span>
         {owner && (
-          <span className="shrink-0 border border-brand-line bg-background px-1.5 py-0 text-[11px] font-semibold uppercase tracking-wide text-brand">
+          <span className="shrink-0 text-xs text-muted-foreground">
             Shop
           </span>
         )}

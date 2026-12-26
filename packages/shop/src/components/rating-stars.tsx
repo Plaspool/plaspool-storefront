@@ -1,10 +1,9 @@
 import { Star } from "lucide-react";
 import { cn } from "@plaspool/ui";
 
-/**
- * Five stars, filled to the nearest half. Navy rather than gold, because on
- * this store the only colour on a page belongs to the filament.
- */
+/** Shared with the star picker, so a rating looks the same being given and being read. */
+export const STAR_ON = "fill-[#f5a524] text-[#f5a524]";
+export const STAR_OFF = "fill-brand-line/60 text-transparent";
 
 const STAR: Record<NonNullable<RatingStarsProps["size"]>, string> = {
   sm: "h-4 w-4",
@@ -47,19 +46,19 @@ export function RatingStars({ rating, count, size = "sm", className }: RatingSta
         {[0, 1, 2, 3, 4].map((index) => {
           const filledHalves = Math.min(2, Math.max(0, halves - index * 2));
           if (filledHalves === 2) {
-            return <Star key={index} className={cn(STAR[size], "fill-brand text-brand")} />;
+            return <Star key={index} className={cn(STAR[size], STAR_ON)} />;
           }
           if (filledHalves === 0) {
-            return <Star key={index} className={cn(STAR[size], "fill-none text-brand-line")} />;
+            return <Star key={index} className={cn(STAR[size], STAR_OFF)} />;
           }
           /* Half: an outline star with a filled one clipped to its left half.
              Lucide has no half-star glyph, and clipping keeps the two shapes
              identical so the join is invisible. */
           return (
             <span key={index} className={cn("relative inline-block", STAR[size])}>
-              <Star className={cn(STAR[size], "fill-none text-brand-line")} />
+              <Star className={cn(STAR[size], STAR_OFF)} />
               <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
-                <Star className={cn(STAR[size], "fill-brand text-brand")} />
+                <Star className={cn(STAR[size], STAR_ON)} />
               </span>
             </span>
           );

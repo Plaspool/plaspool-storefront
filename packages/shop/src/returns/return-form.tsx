@@ -713,7 +713,7 @@ export function ReturnForm({ program, areas, onDone, pinSubmit, className }: Ret
           ref={blockAlertRef}
           role="alert"
           tabIndex={-1}
-          className="border-2 border-foreground bg-brand-soft px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-background"
+          className="rounded-lg bg-brand-soft px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-background"
         >
           <p className="text-sm font-semibold text-foreground">
             You already have an open return request.
@@ -736,7 +736,7 @@ export function ReturnForm({ program, areas, onDone, pinSubmit, className }: Ret
           ref={blockAlertRef}
           role="alert"
           tabIndex={-1}
-          className="border-2 border-foreground bg-brand-soft px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-background"
+          className="rounded-lg bg-brand-soft px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-background"
         >
           <p className="text-sm font-semibold text-foreground">Sign in to send this request.</p>
           <p className="mt-0.5 text-sm text-muted-foreground">

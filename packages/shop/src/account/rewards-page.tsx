@@ -320,7 +320,7 @@ function RewardsBalance({ balance }: { balance: PointsBalance | null }) {
   const lifetimeLabel = pointsLabel(balance, balance.lifetimeEarned);
 
   return (
-    <div className="mt-6 border border-brand-line bg-brand-soft/50 px-4 py-4 sm:px-6 sm:py-5">
+    <div className="mt-6 rounded-xl bg-brand-soft/50 px-4 py-4 sm:px-6 sm:py-5">
       <p className="text-xs uppercase tracking-wider text-muted-foreground">
         Balance
       </p>
@@ -469,7 +469,7 @@ function FilterEmpty({
 }) {
   const word = filter === "earned" ? "earned" : "spent";
   return (
-    <div className="mt-6 border border-dashed border-brand-line px-4 py-8 text-center">
+    <div className="mt-6 rounded-xl bg-brand-soft/30 px-4 py-8 text-center">
       <p className="text-sm text-foreground">
         {more
           ? `Nothing ${word} in what’s loaded so far.`
@@ -508,7 +508,7 @@ export function RewardsSkeleton({ title }: { title: string | null }) {
     <Shell>
       <RewardsHeading title={title} />
       <SkeletonRegion label="Loading your balance and history">
-        <div className="mt-6 border border-brand-line bg-brand-soft/50 px-4 py-4 sm:px-6 sm:py-5">
+        <div className="mt-6 rounded-xl bg-brand-soft/50 px-4 py-4 sm:px-6 sm:py-5">
           <Skeleton className="h-4 w-20" />
           {/* The two line boxes the resolved panel now has — the figure and
               the noun under it. Each carries its own type rather than a height

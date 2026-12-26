@@ -129,7 +129,7 @@ export function PrintRequestPage({ link }: { link: string }) {
         </p>
       )}
       {print.note && (
-        <p className="mt-6 whitespace-pre-line border-l-2 border-foreground pl-4 text-sm text-foreground">{print.note}</p>
+        <p className="mt-6 whitespace-pre-line rounded-lg bg-brand-soft/50 px-4 py-3 text-sm text-foreground">{print.note}</p>
       )}
 
       {print.orderNumber && (
@@ -168,7 +168,7 @@ export function PrintRequestPage({ link }: { link: string }) {
         </div>
       )}
 
-      <dl className="mt-6 divide-y divide-brand-line border-y border-brand-line text-sm">
+      <dl className="mt-6 divide-y divide-brand-line/60 text-sm">
         {facts.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-6 py-2.5">
             <dt className="text-muted-foreground">{label}</dt>

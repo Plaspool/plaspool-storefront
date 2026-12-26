@@ -7,7 +7,6 @@ import type { PublicReview, ReviewAggregate } from "../data/reviews";
 export interface ProductReviewsSectionProps {
   productSlug: string;
   productName: string;
-  hasParameters: boolean;
   aggregate: ReviewAggregate;
   initialReviews: PublicReview[];
   initialCursor: string | null;
@@ -17,7 +16,6 @@ export interface ProductReviewsSectionProps {
 export function ProductReviewsSection({
   productSlug,
   productName,
-  hasParameters,
   aggregate,
   initialReviews,
   initialCursor,
@@ -41,7 +39,6 @@ export function ProductReviewsSection({
         <ReviewsTab
           productSlug={productSlug}
           productName={productName}
-          hasParameters={hasParameters}
           aggregate={aggregate}
           initialReviews={initialReviews}
           initialCursor={initialCursor}

@@ -240,7 +240,7 @@ function ReturnCard({ item, program }: { item: MyReturn; program: RewardsProgram
   const award = item.pointsAwarded != null ? awardLine(item.pointsAwarded, program) : null;
 
   return (
-    <div className="border border-brand-line px-4 py-4 sm:px-6 sm:py-5">
+    <div className="rounded-xl bg-brand-soft/30 px-4 py-4 sm:px-6 sm:py-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-foreground">{stageOf(item.status)}</p>
@@ -310,7 +310,7 @@ export function ReturnsSkeleton({ title }: { title: string | null }) {
  *  on the trailing edge. */
 function ReturnCardSkeleton() {
   return (
-    <div aria-hidden="true" className="border border-brand-line px-4 py-4 sm:px-6 sm:py-5">
+    <div aria-hidden="true" className="rounded-xl bg-brand-soft/30 px-4 py-4 sm:px-6 sm:py-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <TextSkeleton className="w-32 max-w-full text-sm" />

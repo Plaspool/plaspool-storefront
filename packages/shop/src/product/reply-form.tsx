@@ -115,7 +115,7 @@ export function ReplyForm({
     return (
       <p role="status" className="text-xs text-muted-foreground">
         {/* THE SENTENCE THIS COMPONENT EXISTS FOR. */}
-        Thanks — your reply is with us and will appear once it has been read.
+        Thanks. Your reply will appear once we have read it.
       </p>
     );
   }
