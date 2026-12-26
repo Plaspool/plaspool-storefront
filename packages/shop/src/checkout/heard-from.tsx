@@ -1,13 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, X } from "lucide-react";
+import { Heart, PenLine, X } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, cn } from "@plaspool/ui";
 
 import { COMMERCE_API_BASE } from "../data/config";
+import { AnswerIcon } from "./heard-from-icons";
+import { askAgainLater, isWaiting, rememberAnswered } from "./heard-from-memory";
 
 const SOMETHING_ELSE = "Something else";
-const LATER = "plaspool.heard-from.later";
 /* Long enough to read "Payment received" before anything covers it. */
 const OPEN_AFTER = 1200;
 const THANKS_FOR = 1800;
@@ -19,20 +20,19 @@ interface Survey {
 
 const url = `${COMMERCE_API_BASE}/api/shop/survey`;
 
+const always = () => true;
+const notWaiting = () => !isWaiting();
+
 /**
  * Who is asked is the API's decision: it reads the payment or the session and
  * answers `null` when the question is off or already answered.
  */
-function useSurvey(payment?: string) {
+function useSurvey(payment?: string, enabled: () => boolean = always) {
   const [survey, setSurvey] = React.useState<Survey | null>(null);
   const [state, setState] = React.useState<"asking" | "sending" | "thanks" | "failed">("asking");
 
   React.useEffect(() => {
-    try {
-      if (!payment && window.sessionStorage.getItem(LATER)) return;
-    } catch {
-      /* Storage can be blocked. Asking again is harmless. */
-    }
+    if (!enabled()) return;
     const controller = new AbortController();
     fetch(payment ? `${url}?payment=${encodeURIComponent(payment)}` : url, {
       credentials: "include",
@@ -42,7 +42,7 @@ function useSurvey(payment?: string) {
       .then((body: { survey?: Survey | null } | null) => setSurvey(body?.survey ?? null))
       .catch(() => {});
     return () => controller.abort();
-  }, [payment]);
+  }, [payment, enabled]);
 
   async function send(answer: string, detail?: string) {
     setState("sending");
@@ -52,18 +52,11 @@ function useSurvey(payment?: string) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...(payment ? { payment } : {}), answer, ...(detail ? { detail } : {}) }),
     }).catch(() => null);
+    if (res?.ok) rememberAnswered();
     setState(res?.ok ? "thanks" : "failed");
   }
 
-  function later() {
-    try {
-      window.sessionStorage.setItem(LATER, "1");
-    } catch {
-      /* Closing it for this view is enough. */
-    }
-  }
-
-  return { survey, state, send, later };
+  return { survey, state, send };
 }
 
 type SurveyState = ReturnType<typeof useSurvey>;
@@ -89,7 +82,7 @@ function Answers({ options, state, send }: Pick<SurveyState, "state" | "send"> &
             onChange={(event) => setDetail(event.target.value)}
             aria-label="Tell us where"
             placeholder="Tell us where"
-            className="h-12 w-full border-2 border-brand-line bg-background px-3 text-base text-foreground focus-visible:border-brand focus-visible:outline-none"
+            className="h-12 w-full rounded-lg border-2 border-brand-line bg-background px-3 text-base text-foreground focus-visible:border-brand focus-visible:outline-none"
           />
           <div className="mt-3 flex justify-between gap-2">
             <Button type="button" variant="outline" className="h-11" onClick={() => setTyping(false)}>
@@ -101,19 +94,31 @@ function Answers({ options, state, send }: Pick<SurveyState, "state" | "send"> &
           </div>
         </form>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
-          {[...options, SOMETHING_ELSE].map((option) => (
-            <button
-              key={option}
-              type="button"
-              disabled={busy}
-              onClick={() => (option === SOMETHING_ELSE ? setTyping(true) : void send(option))}
-              className="min-h-12 break-words border-2 border-brand-line bg-background px-3 py-2 text-sm font-medium text-foreground transition-colors last:odd:col-span-2 hover:border-brand hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 active:bg-brand-soft disabled:opacity-60"
-            >
-              {option}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-3 gap-2">
+            {options.map((option) => (
+              <button
+                key={option}
+                type="button"
+                disabled={busy}
+                onClick={() => void send(option)}
+                className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-lg border border-brand-line bg-background px-1 py-3 text-center text-xs font-medium leading-tight text-foreground transition hover:border-brand hover:bg-brand-soft active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-60"
+              >
+                <AnswerIcon answer={option} />
+                <span className="max-w-full break-words">{option}</span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setTyping(true)}
+            className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-brand-line bg-background px-3 text-sm font-medium text-foreground transition hover:border-brand hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-60"
+          >
+            <PenLine aria-hidden="true" className="h-4 w-4 text-brand" />
+            {SOMETHING_ELSE}
+          </button>
+        </>
       )}
       {state === "failed" && (
         <p role="alert" className="mt-3 text-sm text-destructive-strong">
@@ -124,16 +129,20 @@ function Answers({ options, state, send }: Pick<SurveyState, "state" | "send"> &
   );
 }
 
-/** Opens over the confirmation once a payment has gone through. */
-export function HeardFromDialog({ payment }: { payment: string }) {
-  const { survey, state, send, later } = useSurvey(payment);
+/** Opens over the confirmation once a payment has gone through, and again as a reminder. */
+export function HeardFromDialog({ payment }: { payment?: string }) {
+  const { survey, state, send } = useSurvey(payment);
   const [open, setOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (!survey) return;
-    const timer = window.setTimeout(() => setOpen(true), OPEN_AFTER);
+    const timer = window.setTimeout(() => {
+      /* Written on opening, so leaving without a tap counts as a skip too. */
+      askAgainLater(payment);
+      setOpen(true);
+    }, OPEN_AFTER);
     return () => window.clearTimeout(timer);
-  }, [survey]);
+  }, [survey, payment]);
 
   React.useEffect(() => {
     if (state !== "thanks") return;
@@ -143,13 +152,8 @@ export function HeardFromDialog({ payment }: { payment: string }) {
 
   if (!survey) return null;
 
-  function close() {
-    if (state !== "thanks") later();
-    setOpen(false);
-  }
-
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         mobile="sheet"
         className="max-w-md outline-none pb-[max(1.5rem,env(safe-area-inset-bottom))] print:hidden max-sm:pt-6"
@@ -160,22 +164,27 @@ export function HeardFromDialog({ payment }: { payment: string }) {
       >
         {state === "thanks" ? (
           <div role="status" className="flex flex-col items-center gap-3 py-8 text-center">
-            <CheckCircle2 aria-hidden="true" className="h-8 w-8 text-brand" />
+            <span
+              aria-hidden="true"
+              className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-soft text-brand duration-300 animate-in zoom-in-50 motion-reduce:animate-none"
+            >
+              <Heart className="h-7 w-7 fill-current" />
+            </span>
             <DialogTitle>Thank you!</DialogTitle>
             <DialogDescription>That helps us a lot.</DialogDescription>
           </div>
         ) : (
           <>
-            <div className="space-y-1 pr-8">
+            <div className="space-y-1 px-6 text-center">
               <DialogTitle>{survey.question}</DialogTitle>
-              <DialogDescription>Just one tap.</DialogDescription>
+              <DialogDescription>One tap and you&apos;re done.</DialogDescription>
             </div>
             <div>
               <Answers options={survey.options} state={state} send={send} />
             </div>
             <button
               type="button"
-              onClick={close}
+              onClick={() => setOpen(false)}
               className="mx-auto min-h-11 px-4 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >
               Not now
@@ -189,7 +198,7 @@ export function HeardFromDialog({ payment }: { payment: string }) {
 
 /** The quiet version, for people who paid before and are looking at their orders. */
 export function HeardFrom({ className }: { className?: string }) {
-  const { survey, state, send, later } = useSurvey();
+  const { survey, state, send } = useSurvey(undefined, notWaiting);
   const [closed, setClosed] = React.useState(false);
   const id = React.useId();
 
@@ -198,7 +207,7 @@ export function HeardFrom({ className }: { className?: string }) {
   return (
     <section
       aria-labelledby={id}
-      className={cn("max-w-xl border-2 border-brand-line bg-brand-soft p-5 print:hidden", className)}
+      className={cn("max-w-xl rounded-lg border border-brand-line bg-brand-soft p-5 print:hidden", className)}
     >
       {state === "thanks" ? (
         <p id={id} role="status" className="text-sm font-semibold text-foreground">
@@ -213,7 +222,7 @@ export function HeardFrom({ className }: { className?: string }) {
             <button
               type="button"
               onClick={() => {
-                later();
+                askAgainLater();
                 setClosed(true);
               }}
               aria-label="Not now"
