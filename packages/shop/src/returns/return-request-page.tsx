@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { Recycle } from "lucide-react";
+import { Button } from "@plaspool/ui";
 
+import { Link } from "../components/link";
 import { ReturnFormGate } from "./return-form-gate";
 import { getRewardsProgram } from "../data/marketing";
 import { listServiceAreas } from "../data/returns-api";
@@ -115,18 +118,22 @@ export const returnRequestMetadata: Metadata = {
  *  rather than rendering nothing the way `RewardsBand` does. */
 function NotRunning() {
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
-      {/* "Returns" is the API's own vocabulary — the endpoints this package
-          calls are `/api/marketing/me/returns` and
-          `/api/public/marketing/areas` — the same fallback shape
-          `RewardsHeading` uses with "Rewards" when no programme name is
-          available. Not a programme noun invented here. */}
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        Returns
+    <div className="mx-auto flex w-full max-w-md flex-col items-center px-4 pb-20 pt-14 text-center sm:px-6 sm:pt-24">
+      <span
+        aria-hidden="true"
+        className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-soft text-foreground"
+      >
+        <Recycle className="h-7 w-7" />
+      </span>
+      <h1 className="mt-6 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        Spool returns are paused
       </h1>
-      <p className="mt-3 max-w-prose text-base leading-7 text-muted-foreground">
-        We are not taking returns right now. Check back later.
+      <p className="mt-3 text-base leading-7 text-muted-foreground">
+        We are not collecting empty spools right now. Keep yours safe and check back soon.
       </p>
+      <Button asChild tone="primary" className="mt-7 h-11 px-6">
+        <Link href="/store">Go to the store</Link>
+      </Button>
     </div>
   );
 }
