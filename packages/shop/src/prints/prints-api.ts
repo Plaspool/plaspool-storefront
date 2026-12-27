@@ -39,9 +39,18 @@ export interface Print {
 }
 
 export interface PrintSettings {
+  /** Whether the 3D printing pages are out, and whether they take requests. */
+  launched: boolean;
   enabled: boolean;
   maxFileMb: number;
   materials: string[];
+  notSure: boolean;
+  colours: { name: string; hex: string }[];
+  /** Colours each material does not come in. */
+  without: Record<string, string[]>;
+  otherColours: boolean;
+  /** The biggest print in mm: length, width, height. */
+  maxSize: [number, number, number] | null;
   turnaround: string;
   fileTypes: string[];
 }
@@ -107,7 +116,7 @@ export async function createPrint(spec: PrintSpec, address: Address): Promise<{ 
     const body = (await res.json().catch(() => null)) as { link?: string; error?: string; detail?: string } | null;
     if (res.ok && body?.link) return { link: body.link };
     if (res.status === 401) return { problem: "Sign in again, then send it." };
-    const worded = body?.error && ["prints_closed", "material", "too_many_open"].includes(body.error);
+    const worded = body?.error && ["prints_closed", "material", "colour", "too_many_open"].includes(body.error);
     return { problem: worded && body?.detail ? body.detail : "That didn't send. Check the form and try again." };
   } catch {
     return { problem: "We couldn't reach the shop. Check your connection and try again." };
