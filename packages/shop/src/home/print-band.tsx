@@ -1,20 +1,10 @@
 import { ArrowRight, Box } from "lucide-react";
 import { Link } from "../components/link";
-import { COMMERCE_API_BASE, MARKETING_REVALIDATE, MARKETING_TAG } from "../data/config";
-
-async function takingPrints(): Promise<boolean> {
-  try {
-    const res = await fetch(`${COMMERCE_API_BASE}/api/public/shop/print-settings`, {
-      next: { revalidate: MARKETING_REVALIDATE, tags: [MARKETING_TAG] },
-    });
-    return res.ok && ((await res.json()) as { settings: { enabled: boolean } }).settings.enabled;
-  } catch {
-    return false;
-  }
-}
+import { readLaunch } from "../prints/launch";
 
 export async function PrintBand() {
-  if (!(await takingPrints())) return null;
+  const { launched, enabled } = await readLaunch();
+  if (!launched || !enabled) return null;
   return (
     <section aria-labelledby="shop-prints" className="border-b border-brand-line">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">

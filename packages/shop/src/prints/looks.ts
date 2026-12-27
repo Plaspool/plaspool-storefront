@@ -50,10 +50,11 @@ const UNPICKED = "#5b54c9";
 const UNKNOWN = "#b9b6c6";
 
 /** The nearest screen colour to what somebody typed: "navy", "dark green" and "light sky blue" all work. */
-export function shadeOf(colour: string): { hex: string; clear: boolean } {
+export function shadeOf(colour: string, known?: string): { hex: string; clear: boolean } {
   const typed = colour.trim().toLowerCase();
   if (!typed) return { hex: UNPICKED, clear: false };
   const clear = /clear|transparent|see.?through|natural/.test(typed);
+  if (known && !clear) return { hex: known, clear };
   const ours = (word: string) => COLOURS.find((c) => c.name.toLowerCase() === word)?.hex;
   if (clear) return { hex: ours("clear")!, clear };
   const words = typed.split(/[^a-z#0-9]+/).filter(Boolean);
