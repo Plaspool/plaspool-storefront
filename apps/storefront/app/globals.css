@@ -164,6 +164,11 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  /* A browser will not let a fieldset shrink below its longest line, which pushes a phone page wide. */
+  fieldset {
+    min-width: 0;
+  }
 }
 
 @layer prose-m-none {

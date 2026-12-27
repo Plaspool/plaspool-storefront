@@ -141,7 +141,7 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
               <div className="space-y-4">
                 <Badge
                   variant="secondary"
-                  className="font-mono text-xs tracking-wider"
+                  className="bg-brand-soft font-mono text-xs tracking-wider text-brand"
                 >
                   Featured
                 </Badge>

@@ -29,8 +29,8 @@ function toKey(line: ResolvedLine): CartLineKey {
 }
 
 /* ═══ THE TRACK HAS TO BE ALLOWED TO SHRINK, OR THE PHONE SCROLLS SIDEWAYS ═══
-   Every name on this page is `truncate`, which is `white-space: nowrap` — so a
-   row's MIN-CONTENT width is the product name at full length, ellipsis or not.
+   A name that does not wrap is `white-space: nowrap`, so a row's
+   MIN-CONTENT width is the product name at full length, ellipsis or not.
    A grid track written `1fr` is `minmax(auto, 1fr)`, and `auto` as a MINIMUM is
    exactly that min-content: the column is floored at the longest name, and the
    items overflow a container that is itself the correct width.
@@ -174,11 +174,11 @@ export function CartPage() {
                   <div className="min-w-0">
                     <Link
                       href={`/store/products/${line.product.slug}`}
-                      className="block truncate text-sm font-semibold text-foreground hover:underline"
+                      className="block break-words text-sm font-semibold leading-5 text-foreground hover:underline"
                     >
                       {line.product.name}
                     </Link>
-                    <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
+                    <p className="mt-1 break-words font-mono text-xs text-muted-foreground">
                       {variantDescriptor(line.colour.name, line.size.label)}
                     </p>
                   </div>

@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogTitle, Skeleton, cn } from "@plaspool/ui";
 import { errorCopy } from "../checkout/checkout-error-copy";
 import { DiscountCodeField } from "../checkout/discount-code-field";
+import { etaLabel } from "../checkout/shipping-options";
 import { PromotionSwitch } from "../checkout/promotion-switch";
 import { appliedPromotionOf } from "../checkout/promotions";
 import { majorUnits, type ApiMoney } from "../data/cart-api";
@@ -115,7 +116,7 @@ export function CheckoutBox({ link }: { link: string }) {
               />
               <span className="min-w-0 flex-1">
                 <span className="block font-medium text-foreground">{o.label}</span>
-                {o.eta && <span className="block text-xs text-muted-foreground">{o.eta}</span>}
+                {o.eta && <span className="block text-xs text-muted-foreground">{etaLabel(o.eta)}</span>}
               </span>
               <span className="font-mono tabular-nums text-foreground">{money(o.amount)}</span>
             </label>
