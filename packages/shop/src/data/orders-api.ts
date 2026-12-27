@@ -1,3 +1,4 @@
+import { shopFetch } from "./http";
 import { COMMERCE_API_BASE } from "./config";
 
 /**
@@ -171,7 +172,7 @@ export async function listOrders(
 
   let res: Response;
   try {
-    res = await fetch(url.toString(), { credentials: "include" });
+    res = await shopFetch(url.toString(), { credentials: "include" });
   } catch {
     return { ok: false, reason: "network" };
   }
@@ -202,7 +203,7 @@ export async function listOrders(
  */
 export async function listSavedAddresses(): Promise<SavedAddress[]> {
   try {
-    const res = await fetch(`${COMMERCE_API_BASE}/api/shop/orders/addresses`, {
+    const res = await shopFetch(`${COMMERCE_API_BASE}/api/shop/orders/addresses`, {
       credentials: "include",
     });
     if (!res.ok) return [];
@@ -234,7 +235,7 @@ export async function getOrder(
 
   let res: Response;
   try {
-    res = await fetch(url.toString(), { credentials: "include" });
+    res = await shopFetch(url.toString(), { credentials: "include" });
   } catch {
     return { ok: false, reason: "network" };
   }
@@ -269,7 +270,7 @@ export async function getOrderEvents(
 
   let res: Response;
   try {
-    res = await fetch(url.toString(), { credentials: "include" });
+    res = await shopFetch(url.toString(), { credentials: "include" });
   } catch {
     return { ok: false, reason: "network" };
   }

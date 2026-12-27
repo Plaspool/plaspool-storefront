@@ -1,3 +1,4 @@
+import { shopFetch } from "../data/http";
 import type { ApiMoney } from "../data/cart-api";
 import { classify, type Address, type CheckoutError, type FrozenTotals, type PromotionOffer, type ShippingOption } from "../data/checkout-api";
 import { COMMERCE_API_BASE } from "../data/config";
@@ -88,7 +89,7 @@ export const linkUrl = (link: string) => `${COMMERCE_API_BASE}/api/prints/link/$
 
 export async function readPrintSettings(): Promise<PrintSettings | null> {
   try {
-    const res = await fetch(`${COMMERCE_API_BASE}/api/public/shop/print-settings`);
+    const res = await shopFetch(`${COMMERCE_API_BASE}/api/public/shop/print-settings`);
     return res.ok ? ((await res.json()) as { settings: PrintSettings }).settings : null;
   } catch {
     return null;
@@ -97,7 +98,7 @@ export async function readPrintSettings(): Promise<PrintSettings | null> {
 
 export async function listPrints(): Promise<(Print & { link: string })[] | null> {
   try {
-    const res = await fetch(`${COMMERCE_API_BASE}/api/shop/prints`, { credentials: "include" });
+    const res = await shopFetch(`${COMMERCE_API_BASE}/api/shop/prints`, { credentials: "include" });
     return res.ok ? ((await res.json()) as { prints: (Print & { link: string })[] }).prints : null;
   } catch {
     return null;
@@ -107,7 +108,7 @@ export async function listPrints(): Promise<(Print & { link: string })[] | null>
 /** The link of the new request, or the reason to show the customer. */
 export async function createPrint(spec: PrintSpec, address: Address): Promise<{ link: string } | { problem: string }> {
   try {
-    const res = await fetch(`${COMMERCE_API_BASE}/api/shop/prints`, {
+    const res = await shopFetch(`${COMMERCE_API_BASE}/api/shop/prints`, {
       method: "POST",
       credentials: "include",
       headers: { "content-type": "application/json" },
@@ -128,7 +129,7 @@ export async function printCheckout(
   change?: CheckoutChange,
 ): Promise<{ ok: true; data: PrintCheckout } | { ok: false; error: CheckoutError }> {
   try {
-    const res = await fetch(`${linkUrl(link)}/checkout`, {
+    const res = await shopFetch(`${linkUrl(link)}/checkout`, {
       method: change ? "PUT" : "GET",
       ...(change ? { headers: { "content-type": "application/json" }, body: JSON.stringify(change) } : {}),
     });

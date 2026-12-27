@@ -1,3 +1,4 @@
+import { serverFetch, shopFetch } from "./http";
 import {
   COMMERCE_API_BASE,
   REVIEWS_BULK_REVALIDATE,
@@ -250,7 +251,7 @@ export async function listReviewAggregates(
       url.searchParams.set("products", batch.join(","));
       const tags = [REVIEWS_TAG];
       const startedAt = Date.now();
-      const res = await fetch(url, { next: { revalidate: REVIEWS_BULK_REVALIDATE, tags } });
+      const res = await serverFetch(url, { next: { revalidate: REVIEWS_BULK_REVALIDATE, tags } });
       console.info(
         "[cache:fetch]",
         JSON.stringify({
@@ -312,7 +313,7 @@ export async function listReviews(
     url.searchParams.set("limit", String(limit));
     const tags = [REVIEWS_TAG, reviewsTag(productSlug)];
     const startedAt = Date.now();
-    const res = await fetch(url, { next: { revalidate: REVIEWS_REVALIDATE, tags } });
+    const res = await serverFetch(url, { next: { revalidate: REVIEWS_REVALIDATE, tags } });
     console.info(
       "[cache:fetch]",
       JSON.stringify({
@@ -337,7 +338,7 @@ export async function getReviewAggregate(productSlug: string): Promise<ReviewAgg
     url.searchParams.set("product", productSlug);
     const tags = [REVIEWS_TAG, reviewsTag(productSlug)];
     const startedAt = Date.now();
-    const res = await fetch(url, { next: { revalidate: REVIEWS_REVALIDATE, tags } });
+    const res = await serverFetch(url, { next: { revalidate: REVIEWS_REVALIDATE, tags } });
     console.info(
       "[cache:fetch]",
       JSON.stringify({
@@ -367,7 +368,7 @@ export async function listReviewsFromBrowser(
   url.searchParams.set("product", productSlug);
   url.searchParams.set("limit", String(limit));
   url.searchParams.set("cursor", cursor);
-  const res = await fetch(url.toString());
+  const res = await shopFetch(url.toString());
   if (!res.ok) throw new Error(String(res.status));
   return (await res.json()) as ReviewPage;
 }
@@ -468,7 +469,7 @@ export async function postReply(
 ): Promise<PostReplyResult> {
   let res: Response;
   try {
-    res = await fetch(
+    res = await shopFetch(
       `${COMMERCE_API_BASE}/api/shop/reviews/${encodeURIComponent(reviewId)}/replies`,
       {
         method: "POST",
@@ -525,7 +526,7 @@ export async function setReaction(
 ): Promise<ReactionResult> {
   let res: Response;
   try {
-    res = await fetch(
+    res = await shopFetch(
       `${COMMERCE_API_BASE}/api/shop/reviews/${encodeURIComponent(reviewId)}/reactions`,
       {
         method: "PUT",
@@ -573,7 +574,7 @@ export async function myReactions(
     const url = new URL(`${COMMERCE_API_BASE}/api/shop/reviews/reactions/mine`);
     url.searchParams.set("reviews", batch.join(","));
     try {
-      const res = await fetch(url.toString(), { credentials: "include" });
+      const res = await shopFetch(url.toString(), { credentials: "include" });
       if (!res.ok) continue;
       const body = (await res.json()) as { reactions?: Record<string, ReactionKind> };
       Object.assign(out, body.reactions ?? {});
@@ -636,7 +637,7 @@ export async function reviewEligibility(
     const url = new URL(`${COMMERCE_API_BASE}/api/shop/reviews/eligibility`);
     url.searchParams.set("products", batch.join(","));
     try {
-      const res = await fetch(url.toString(), { credentials: "include" });
+      const res = await shopFetch(url.toString(), { credentials: "include" });
       if (!res.ok) continue;
       const body = (await res.json()) as { eligible?: Record<string, ProductEligibility> };
       Object.assign(out, body.eligible ?? {});
@@ -696,7 +697,7 @@ export async function submitReview(input: SubmitReviewInput): Promise<SubmitRevi
   const authorName = input.authorName?.trim();
   let res: Response;
   try {
-    res = await fetch(`${COMMERCE_API_BASE}/api/shop/reviews/submit`, {
+    res = await shopFetch(`${COMMERCE_API_BASE}/api/shop/reviews/submit`, {
       method: "POST",
       /* THE COOKIE IS THE AUTHOR. This call sent no credentials at all, which
          was harmless while the author was typed into the body and is a 401 on
@@ -874,7 +875,7 @@ export async function getReviewLink(token: string): Promise<ReviewLinkResult> {
   try {
     const url = new URL(`${COMMERCE_API_BASE}/api/shop/reviews/link`);
     url.searchParams.set("token", token);
-    const res = await fetch(url, { cache: "no-store" });
+    const res = await shopFetch(url, { cache: "no-store" });
     if (res.status === 400 || res.status === 403) return { kind: "invalid" };
     if (!res.ok) return { kind: "failed" };
     const link = (await res.json()) as ReviewLink;

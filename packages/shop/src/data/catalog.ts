@@ -1,3 +1,4 @@
+import { isDown, serverFetch } from "./http";
 import {
   CATALOG_DETAIL_REVALIDATE,
   CATALOG_LIST_REVALIDATE,
@@ -119,10 +120,10 @@ async function getJsonStatus<T>(
   revalidate: number,
   tags: string[],
   fresh = false,
-): Promise<{ data: T | null; reachable: boolean }> {
+): Promise<{ data: T | null; status: number }> {
   const startedAt = Date.now();
   try {
-    const res = await fetch(
+    const res = await serverFetch(
       `${COMMERCE_API_BASE}${path}`,
       fresh ? { cache: "no-store" } : { next: { revalidate, tags } },
     );
@@ -138,8 +139,10 @@ async function getJsonStatus<T>(
         durationMs: Date.now() - startedAt,
       }),
     );
-    if (!res.ok) return { data: null, reachable: true };
-    return { data: (await res.json()) as T, reachable: true };
+    /* An HTML answer comes from whatever stands where our API should be. */
+    const ours = !(res.headers?.get?.("content-type") ?? "").includes("text/html");
+    if (!res.ok) return { data: null, status: ours ? res.status : 0 };
+    return { data: (await res.json()) as T, status: res.status };
   } catch (err) {
     console.warn(
       "[cache:fetch]",
@@ -152,7 +155,7 @@ async function getJsonStatus<T>(
         durationMs: Date.now() - startedAt,
       }),
     );
-    return { data: null, reachable: false };
+    return { data: null, status: 0 };
   }
 }
 
@@ -163,6 +166,23 @@ async function getJson<T>(
   fresh = false,
 ): Promise<T | null> {
   return (await getJsonStatus<T>(path, revalidate, tags, fresh)).data;
+}
+
+/**
+ * Thrown instead of answering "no such page" while the API is down. A throw keeps the last good
+ * copy of a cached page; a not-found would replace it.
+ */
+export class CatalogueDownError extends Error {
+  constructor() {
+    super("The catalogue is not answering");
+    this.name = "CatalogueDownError";
+  }
+}
+
+async function getJsonOrThrow<T>(path: string, revalidate: number, tags: string[], fresh = false): Promise<T | null> {
+  const { data, status } = await getJsonStatus<T>(path, revalidate, tags, fresh);
+  if (data === null && isDown(status)) throw new CatalogueDownError();
+  return data;
 }
 
 // ----------------------------------------------------------------- categories
@@ -186,7 +206,13 @@ export async function listActiveCategories(fresh = false): Promise<Category[]> {
 }
 
 export async function getCategory(slug: string, fresh = false): Promise<Category | null> {
-  return (await listCategories(fresh)).find((c) => c.slug === slug) ?? null;
+  const body = await getJsonOrThrow<{ items: ApiCategory[] }>(
+    "/api/shop/categories",
+    CATALOG_LIST_REVALIDATE,
+    [CATALOG_TAG],
+    fresh,
+  );
+  return (body?.items ?? []).map(toCategory).find((c) => c.slug === slug) ?? null;
 }
 
 /**
@@ -308,7 +334,8 @@ export async function readCatalogue(
     .map((item) => toProduct(item, { ...ctx, ratings }))
     .filter((p): p is Product => p !== null);
 
-  return { products, reachable: list.reachable };
+  /* A currency that is switched off is a 400, which is an answer. */
+  return { products, reachable: list.data !== null || list.status === 400 };
 }
 
 export async function listProducts(fresh = false, currency?: CurrencyCode): Promise<Product[]> {
@@ -320,7 +347,7 @@ async function fetchProduct(
   fresh = false,
   currency?: CurrencyCode,
 ): Promise<ApiProduct | null> {
-  const body = await getJson<{ product: ApiProduct }>(
+  const body = await getJsonOrThrow<{ product: ApiProduct }>(
     `/api/shop/products/${encodeURIComponent(slug)}${currencyQuery(currency)}`,
     CATALOG_DETAIL_REVALIDATE,
     /* BOTH TAGS, NOT JUST ITS OWN. `CATALOG_TAG` so a "the catalogue moved"

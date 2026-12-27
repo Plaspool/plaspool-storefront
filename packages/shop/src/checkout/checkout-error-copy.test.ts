@@ -104,8 +104,8 @@ describe("the copy that was already right, which must not drift", () => {
 
   it("keeps the transport-failure wording distinct from a refusal", () => {
     expect(errorCopy({ code: "network" })).toEqual({
-      title: "Couldn't reach the store",
-      body: "Check your connection and try again.",
+      title: "We can't reach the shop",
+      body: "Your cart is safe. Give it a moment, then try again.",
     });
   });
 });

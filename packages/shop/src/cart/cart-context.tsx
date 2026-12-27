@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { isDown, troubleText } from "../data/http";
 import { isSwitchable, type CurrencyCode, type CurrencyConfig } from "../data/currency-config";
 import { resolveCurrency, storedCurrency } from "../data/currency-preference";
 import {
@@ -239,8 +240,13 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
     function onPageShow(event: PageTransitionEvent) {
       if (event.persisted) void load();
     }
+    const onOnline = () => void load();
     window.addEventListener("pageshow", onPageShow);
-    return () => window.removeEventListener("pageshow", onPageShow);
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("online", onOnline);
+    };
   }, [load]);
 
   const open = React.useCallback(() => setIsOpen(true), []);
@@ -333,7 +339,7 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
       }
 
       if (result.reason === "offline") {
-        setProblem("We couldn't reach your cart. Check your connection and try again.");
+        setProblem(`That change may not have saved. ${troubleText()}`);
         return result;
       }
 
@@ -343,10 +349,19 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
         return result;
       }
 
+      if (result.reason === "refused" && isDown(result.status)) {
+        setProblem(`That change didn't save. ${troubleText()}`);
+        return result;
+      }
+
       /* REFUSED. Re-read rather than reason about it: the server is the only
          thing that knows what the cart actually is now, and every branch of
          this ends in wanting that answer. */
       const fresh = await readCart();
+      if (!fresh.ok && fresh.reason !== "gone") {
+        setProblem(`That change didn't save. ${troubleText()}`);
+        return result;
+      }
       setView(fresh.ok ? fresh.view : EMPTY);
       setProblem(
         fresh.ok && fresh.view.cart

@@ -10,6 +10,7 @@ import { EmptyState } from "../components/empty-state";
 import { TabRow, TabRowSkeleton } from "./tab-row";
 import { LineThumb, LineThumbSkeleton } from "../components/line-thumb";
 import { outcomeOf, shortStatusFor } from "./order-progress";
+import { troubleNow } from "../data/http";
 import { readShopSession } from "../data/auth-api";
 import { listOrders } from "../data/orders-api";
 import type { OrderLine, OrderListItem } from "../data/orders-api";
@@ -143,7 +144,7 @@ export function OrdersListPage({ lineImages }: { lineImages: LineImageIndex }) {
         <EmptyState
           icon={<PackageSearch aria-hidden="true" />}
           title="Couldn't load your orders"
-          body="Something went wrong reaching the order history — refresh to try again."
+          body={troubleNow().body}
           action={
             <Button type="button" onClick={() => window.location.reload()}>
               Try again

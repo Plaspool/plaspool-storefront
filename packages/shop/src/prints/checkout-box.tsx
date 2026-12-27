@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Loader2 } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogTitle, Skeleton, cn } from "@plaspool/ui";
+import { shopFetch } from "../data/http";
 import { errorCopy } from "../checkout/checkout-error-copy";
 import { DiscountCodeField } from "../checkout/discount-code-field";
 import { etaLabel } from "../checkout/shipping-options";
@@ -52,7 +53,7 @@ export function CheckoutBox({ link }: { link: string }) {
     setPaying(true);
     setError(null);
     try {
-      const res = await fetch(`${linkUrl(link)}/pay`, { method: "POST" });
+      const res = await shopFetch(`${linkUrl(link)}/pay`, { method: "POST" });
       if (!res.ok) throw new Error("refused");
       window.location.assign(((await res.json()) as { url: string }).url);
     } catch {

@@ -8,6 +8,7 @@ import { McpMark } from "../mcp/mcp-mark";
 import { Button, Skeleton, SkeletonRegion, TextSkeleton, cn } from "@plaspool/ui";
 
 import { Avatar } from "./avatar";
+import { troubleText } from "../data/http";
 import { readShopSession, signOutEverywhere, type ShopCustomer } from "../data/auth-api";
 import { getPointsBalance, pointsLabel } from "../data/points-api";
 import type { PointsBalance } from "../data/points-api";
@@ -97,7 +98,7 @@ export function AccountHomePage({ programName }: { programName: string | null })
              wrong. See the note on the token in `globals.css`. */
           className="mt-6 border border-destructive-strong px-4 py-3 text-sm text-destructive-strong"
         >
-          We couldn&apos;t load your account. Please try again.
+          {troubleText()}
         </p>
         <Button
           type="button"

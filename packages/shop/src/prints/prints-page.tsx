@@ -7,6 +7,7 @@ import { Button, Skeleton } from "@plaspool/ui";
 import { AccountShell } from "../account/account-shell";
 import { EmptyState } from "../components/empty-state";
 import { Link } from "../components/link";
+import { troubleNow } from "../data/http";
 import { readShopSession } from "../data/auth-api";
 import { PrintRow } from "./print-row";
 import { listPrints, type Print } from "./prints-api";
@@ -42,7 +43,7 @@ export function AccountPrintsPage() {
           <EmptyState
             icon={<Box aria-hidden="true" />}
             title="Couldn't load your 3D prints"
-            body="Something went wrong reaching the shop."
+            body={troubleNow().body}
             action={
               <Button type="button" onClick={() => window.location.reload()}>
                 Try again

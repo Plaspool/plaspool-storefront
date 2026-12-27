@@ -1,3 +1,4 @@
+import { serverFetch, shopFetch } from "./http";
 import { COMMERCE_API_BASE, MARKETING_REVALIDATE, MARKETING_TAG } from "./config";
 
 /**
@@ -103,7 +104,7 @@ export async function listServiceAreas(): Promise<ServiceArea[] | null> {
   const tags = [MARKETING_TAG];
   const startedAt = Date.now();
   try {
-    const res = await fetch(`${COMMERCE_API_BASE}/api/public/marketing/areas`, {
+    const res = await serverFetch(`${COMMERCE_API_BASE}/api/public/marketing/areas`, {
       next: { revalidate: MARKETING_REVALIDATE, tags },
     });
     console.info(
@@ -126,7 +127,7 @@ export async function listServiceAreas(): Promise<ServiceArea[] | null> {
 
 export async function listMyReturns(): Promise<MyReturn[] | null> {
   try {
-    const res = await fetch(`${COMMERCE_API_BASE}/api/marketing/me/returns`, {
+    const res = await shopFetch(`${COMMERCE_API_BASE}/api/marketing/me/returns`, {
       credentials: "include",
     });
     // A 401 is the ordinary answer for a guest, not an exception.
@@ -197,7 +198,7 @@ function isReturnErrorCode(code: string): code is ReturnErrorCode {
 export async function requestReturn(input: RequestReturnInput): Promise<ReturnConfirmation> {
   let res: Response;
   try {
-    res = await fetch(`${COMMERCE_API_BASE}/api/marketing/me/returns`, {
+    res = await shopFetch(`${COMMERCE_API_BASE}/api/marketing/me/returns`, {
       method: "POST",
       credentials: "include",
       headers: { "content-type": "application/json" },

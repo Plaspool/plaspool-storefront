@@ -7,6 +7,7 @@ import { useCart } from "../cart/cart-context";
 const EVERY_MS = 45_000;
 const IDLE_AFTER_MS = 180_000;
 const GAP_MS = 10_000;
+const GIVE_UP_AFTER = 3;
 
 async function lastChange(): Promise<number | null> {
   try {
@@ -31,16 +32,21 @@ export function LiveRefresh() {
   const seen = React.useRef<number | null>(null);
   const asked = React.useRef(0);
   const active = React.useRef(0);
+  const misses = React.useRef(0);
 
   React.useEffect(() => {
     if (off) return;
     active.current = Date.now();
     const check = async () => {
       const now = Date.now();
-      if (document.hidden || now - asked.current < GAP_MS || now - active.current > IDLE_AFTER_MS) return;
+      if (misses.current >= GIVE_UP_AFTER || document.hidden || now - asked.current < GAP_MS || now - active.current > IDLE_AFTER_MS) return;
       asked.current = now;
       const at = await lastChange();
-      if (at === null) return;
+      if (at === null) {
+        misses.current += 1;
+        return;
+      }
+      misses.current = 0;
       const before = seen.current;
       if (before !== null && at <= before) return;
       seen.current = at;
@@ -53,6 +59,7 @@ export function LiveRefresh() {
     };
     const returned = () => {
       if (document.hidden) return;
+      misses.current = 0;
       touched();
       void check();
     };

@@ -1,3 +1,4 @@
+import { serverFetch } from "./http";
 import { CATALOG_LIST_REVALIDATE, CATALOG_TAG, COMMERCE_API_BASE } from "./config";
 
 /**
@@ -162,7 +163,7 @@ export async function readCurrencyConfig(): Promise<CurrencyConfig> {
   const tags = [CATALOG_TAG];
   const startedAt = Date.now();
   try {
-    const res = await fetch(`${COMMERCE_API_BASE}${CURRENCY_CONFIG_PATH}`, {
+    const res = await serverFetch(`${COMMERCE_API_BASE}${CURRENCY_CONFIG_PATH}`, {
       next: { revalidate: CURRENCY_CONFIG_REVALIDATE, tags },
     });
     console.info(

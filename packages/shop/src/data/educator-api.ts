@@ -1,3 +1,4 @@
+import { shopFetch } from "./http";
 import { COMMERCE_API_BASE } from "./config";
 
 export interface EducatorQuestion {
@@ -26,7 +27,7 @@ interface Grant {
 /** `null` when it could not be read, a signed-out visitor included. */
 export async function readEducatorProgram(): Promise<EducatorProgram | null> {
   try {
-    const res = await fetch(BASE, { credentials: "include" });
+    const res = await shopFetch(BASE, { credentials: "include" });
     if (!res.ok) return null;
     const body = (await res.json()) as {
       promotions: {
@@ -62,7 +63,7 @@ export async function applyAsEducator(
   evidence: Record<string, string>,
 ): Promise<ApplyResult> {
   try {
-    const res = await fetch(`${BASE}/${encodeURIComponent(key)}/apply`, {
+    const res = await shopFetch(`${BASE}/${encodeURIComponent(key)}/apply`, {
       method: "POST",
       credentials: "include",
       headers: { "content-type": "application/json" },

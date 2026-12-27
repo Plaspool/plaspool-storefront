@@ -7,6 +7,7 @@ import { Button, Input, Skeleton, Textarea, cn } from "@plaspool/ui";
 import { signInHref } from "../account/sign-in-href";
 import { Field, NATIVE_SELECT_CLASSES } from "../checkout/address-field";
 import { Link } from "../components/link";
+import { troubleNow } from "../data/http";
 import { readShopSession } from "../data/auth-api";
 import type { Address } from "../data/checkout-api";
 import { DeliveryAddress } from "./delivery-address";
@@ -69,7 +70,7 @@ export function RequestForm() {
   if (state === "loading") return <Skeleton className="h-64 w-full" />;
   if (state === "failed" || !settings) {
     return (
-      <Notice title="We couldn't load the form">
+      <Notice title="We couldn't load the form" body={troubleNow().body}>
         <Button type="button" variant="outline" onClick={() => window.location.reload()}>
           Try again
         </Button>

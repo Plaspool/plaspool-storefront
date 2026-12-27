@@ -7,10 +7,8 @@
  */
 export default function GlobalError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
 }) {
   return (
     <html lang="en">
@@ -27,10 +25,10 @@ export default function GlobalError({
       >
         <div style={{ textAlign: "center", maxWidth: 420 }}>
           <h1 style={{ fontSize: 24, marginBottom: 12 }}>
-            PlaSpool is having a problem
+            We&apos;ll be right back
           </h1>
           <p style={{ color: "#5c584a", marginBottom: 24 }}>
-            Something failed while loading the site. Please try again.
+            PlaSpool is taking a short break. Your basket and orders are safe.
           </p>
           {error.digest && (
             <p style={{ color: "#9a9384", fontSize: 12, marginBottom: 24 }}>
@@ -38,7 +36,7 @@ export default function GlobalError({
             </p>
           )}
           <button
-            onClick={reset}
+            onClick={() => window.location.reload()}
             style={{
               background: "#231c50",
               color: "#fff",
