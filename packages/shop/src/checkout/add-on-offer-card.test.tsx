@@ -155,13 +155,12 @@ describe("what a phone shows under the sheet", () => {
 });
 
 describe("the review step's control", () => {
-  it("offers to remove an accepted add-on, naming it and its price", () => {
+  it("offers to remove an accepted add-on, naming it for a screen reader", () => {
     const html = renderToStaticMarkup(
       <AddOnReviewControl offer={offer({ choice: "accepted" })} onChange={() => {}} />,
     );
     expect(html).toContain("Velvet pouch");
-    expect(html).toContain("₦1,500");
-    expect(html).toMatch(/<button[^>]*>.*Remove<\/button>/);
+    expect(html).toMatch(/<button[^>]*>Remove<\/button>/);
     expect(html).not.toMatch(/>Add /);
   });
 
@@ -169,9 +168,8 @@ describe("the review step's control", () => {
     const html = renderToStaticMarkup(
       <AddOnReviewControl offer={offer({ choice: "declined" })} onChange={() => {}} />,
     );
-    expect(html).toContain("Add Velvet pouch");
+    expect(html).toContain("Velvet pouch: Add it");
     expect(html).not.toContain("velvet pouch");
-    expect(html).toContain("₦1,500");
     expect(html).not.toContain("Remove");
   });
 
@@ -182,15 +180,16 @@ describe("the review step's control", () => {
     const html = renderToStaticMarkup(
       <AddOnReviewControl offer={offer({ choice: null })} onChange={() => {}} />,
     );
-    expect(html).toContain("Add Velvet pouch");
+    expect(html).toContain("Velvet pouch: Add it");
     expect(html).not.toContain("Remove");
   });
 
   it("says Free where the rule charges nothing, in both states", () => {
     for (const choice of ["accepted", "declined"] as const) {
       const html = renderToStaticMarkup(
-        <AddOnReviewControl
-          offer={offer({ choice, amount: { amount: 0, currency: "NGN" } })}
+        <AddOnTotalRows
+          rows={[]}
+          offers={[offer({ choice, amount: { amount: 0, currency: "NGN" } })]}
           onChange={() => {}}
         />,
       );

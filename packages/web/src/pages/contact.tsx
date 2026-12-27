@@ -191,7 +191,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                     <select
                       id="subject"
                       required
-                      className="w-full px-3 py-2 border text-white bg-brand border-brand-line rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand font-mono text-sm"
+                      className="h-10 w-full rounded-md border border-input bg-white px-3 font-mono text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring md:text-sm"
                     >
                       <option value="">Select inquiry type</option>
                       <option value="general">General Inquiry</option>

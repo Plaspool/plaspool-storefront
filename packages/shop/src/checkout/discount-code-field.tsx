@@ -1,12 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Loader2, Tag, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
-import { Button, Input, Label } from "@plaspool/ui";
+import { Button, Input } from "@plaspool/ui";
+import { ROW_ACTION } from "./summary-row";
 
 /**
- * "Have a discount code?" — on the review step, beside the total it moves.
+ * "Add a discount code": on the review step, beside the total it moves.
  *
  * ═══════════════════════════════════════════════════════════════════════════
  * IT IS A FORM OF ITS OWN, AND THAT IS NOT AN ACCIDENT.
@@ -40,62 +41,35 @@ export function DiscountCodeField({
 }: DiscountCodeFieldProps) {
   const [open, setOpen] = React.useState(false);
   const [code, setCode] = React.useState("");
-  const id = React.useId();
-
-  /* An applied code keeps the section open — collapsing it would hide the one
-     control that takes the discount off again. */
-  const expanded = open || applied !== null;
 
   if (applied) {
     return (
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-3">
-          <Tag aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" />
-          <span className="min-w-0 truncate text-sm text-foreground">
-            Code <span className="font-mono font-semibold">{applied}</span> applied
-          </span>
+      <div className="flex items-center justify-between gap-4 text-[13px]">
+        {/* The amount is not repeated here. It is already a line in the total. */}
+        <span className="min-w-0 break-all text-muted-foreground">
+          Code <span className="font-mono font-medium text-foreground">{applied}</span>
         </span>
-        {/* THE AMOUNT IS NOT REPEATED HERE. It is already a line in the totals
-            above, in the operator's own wording — saying it twice invites the
-            two to disagree the day an adjustment is computed differently from
-            what this component was told. */}
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={disabled}
-          onClick={() => void onRemove()}
-          className="-mr-3 shrink-0 gap-1.5 text-brand"
-        >
-          {disabled ? (
-            <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <X aria-hidden="true" className="h-3.5 w-3.5" />
-          )}
+        <button type="button" disabled={disabled} onClick={() => void onRemove()} className={ROW_ACTION}>
           Remove
-        </Button>
+        </button>
       </div>
     );
   }
 
-  if (!expanded) {
+  if (!open) {
     return (
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-3 self-start text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className={`${ROW_ACTION} self-start text-left text-[13px]`}
       >
-        <Tag aria-hidden="true" className="h-4 w-4 shrink-0" />
-        Have a discount code?
+        Add a discount code
       </button>
     );
   }
 
   return (
     <form
-      /* Its own form — see the header. `noValidate` because the only rule is
-         "not empty", which the disabled submit already expresses without a
-         browser bubble appearing over the totals. */
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -103,30 +77,24 @@ export function DiscountCodeField({
         if (!trimmed) return;
         void onApply(trimmed);
       }}
-      className="flex flex-col gap-1.5"
+      className="flex gap-2"
     >
-      <Label htmlFor={id}>Discount code</Label>
-      <div className="flex gap-2">
-        <Input
-          id={id}
-          value={code}
-          disabled={disabled}
-          onChange={(event) => setCode(event.target.value)}
-          /* UPPERCASED ON SCREEN, NOT IN STATE. Codes are conventionally
-             written in caps and the shop's own are; forcing the VALUE would
-             fight a shopper pasting a code that is genuinely lower-case, and
-             the server is the one that decides what matches. */
-          className="flex-1 uppercase"
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          placeholder="SPOOL10"
-        />
-        <Button type="submit" tone="default" disabled={disabled || !code.trim()}>
-          {disabled && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}
-          Apply
-        </Button>
-      </div>
+      <Input
+        autoFocus
+        aria-label="Discount code"
+        value={code}
+        disabled={disabled}
+        onChange={(event) => setCode(event.target.value)}
+        /* Uppercased on screen, not in state: the server decides what matches. */
+        className="h-11 min-w-0 flex-1 uppercase focus-visible:border-brand focus-visible:ring-1 focus-visible:ring-brand placeholder:normal-case placeholder:text-sm"
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        placeholder="Enter your code"
+      />
+      <Button type="submit" tone="default" disabled={disabled || !code.trim()} className="h-11 shrink-0">
+        {disabled ? <Loader2 aria-label="Applying" className="h-4 w-4 animate-spin" /> : "Apply"}
+      </Button>
     </form>
   );
 }
