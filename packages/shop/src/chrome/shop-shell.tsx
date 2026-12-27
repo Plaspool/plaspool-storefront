@@ -7,6 +7,7 @@ import { CartDrawer } from "../cart/cart-drawer";
 import { AnnouncementBar } from "./announcement-bar";
 import { AnnouncementPopup } from "./announcement-popup";
 import { HeardFromReminder } from "../checkout/heard-from-reminder";
+import { LiveRefresh } from "./live-refresh";
 import { ShopFooter } from "./shop-footer";
 import { ShopNav } from "./shop-nav";
 import { StoreMaintenance } from "./store-maintenance";
@@ -130,6 +131,7 @@ export async function ShopShell({ children }: ShopShellProps) {
           so being inside `CartProvider` is incidental rather than required. */}
       <AnnouncementPopup />
       <HeardFromReminder />
+      <LiveRefresh />
     </CartProvider>
   );
 }

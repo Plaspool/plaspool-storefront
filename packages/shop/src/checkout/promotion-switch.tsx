@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Loader2, Tag } from "lucide-react";
+import { BadgePercent, Check, CircleSlash2, Loader2 } from "lucide-react";
 import { cn } from "@plaspool/ui";
 
 import type { PromotionOffer } from "../data/checkout-api";
-import { promotionSavingLabel } from "./promotions";
+import { savingLabel } from "./add-ons";
+import { ROW_BUTTON } from "./summary-row";
 
 /**
  * The automatic discount, named — with a way to change it and no way to lose it.
@@ -69,17 +70,20 @@ export function PromotionSwitch({
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 gap-3">
-          <Tag aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-          <div className="min-w-0">
-            <p className="break-words text-sm font-medium text-foreground">
-              {applied ? applied.label : "No discount"}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {applied ? `${applied.code}, applied for you` : "You turned your offers off."}
-            </p>
-          </div>
+      <div className="flex items-center gap-3">
+        <span
+          className={cn(
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors",
+            applied ? "bg-bulk/10 text-bulk" : "bg-brand-soft text-brand",
+          )}
+        >
+          <BadgePercent aria-hidden="true" className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-sm font-medium text-foreground">
+            {applied ? applied.label : offers.length === 1 ? "1 discount for you" : `${offers.length} discounts for you`}
+          </p>
+          {applied && <p className="mt-0.5 text-xs text-bulk">Discount on</p>}
         </div>
         <button
           type="button"
@@ -87,10 +91,10 @@ export function PromotionSwitch({
           onClick={() => setOpen((was) => !was)}
           aria-expanded={open}
           aria-controls={`${group}-list`}
-          className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50"
+          className={ROW_BUTTON}
         >
           {disabled && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />}
-          {disabled ? "Working…" : open ? "Close" : "Change"}
+          {disabled ? "Working…" : open ? "Done" : applied ? "Switch" : "Choose"}
         </button>
       </div>
 
@@ -98,10 +102,10 @@ export function PromotionSwitch({
         <fieldset
           id={`${group}-list`}
           disabled={disabled}
-          className="mt-3 border-0 p-0 sm:pl-7"
+          className="mt-4 border-0 p-0 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1"
         >
           <legend className="sr-only">Pick a discount</legend>
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2">
             {offers.map((offer) => (
               <Row
                 key={offer.id}
@@ -109,7 +113,7 @@ export function PromotionSwitch({
                 value={offer.id}
                 chosen={applied?.id === offer.id}
                 title={offer.label}
-                detail={`${offer.code} · ${promotionSavingLabel(offer.savingMinor)}`}
+                money={savingLabel(offer.savingMinor)}
                 onChoose={() => onChoose(offer.id)}
               />
             ))}
@@ -118,7 +122,6 @@ export function PromotionSwitch({
               value={`${group}-none`}
               chosen={applied === null}
               title="No discount"
-              detail="Pay the full price"
               onChoose={() => onChoose(null)}
             />
           </div>
@@ -128,46 +131,41 @@ export function PromotionSwitch({
   );
 }
 
-/** One radio row — the saved-address picker's idiom, in a smaller size because
- *  these sit inside the box that holds the total rather than on a step of their own. */
 function Row({
   group,
   value,
   chosen,
   title,
-  detail,
+  money,
   onChoose,
 }: {
   group: string;
   value: string;
   chosen: boolean;
   title: string;
-  detail: string;
+  money?: string;
   onChoose: () => void;
 }) {
   return (
     <label
       className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 transition-colors",
-        chosen ? "bg-brand-soft/70" : "hover:bg-brand-soft/40",
+        "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-sm transition-colors",
+        "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand has-[:focus-visible]:ring-offset-2",
+        chosen ? "border-brand bg-brand-soft/60" : "border-brand-line hover:border-brand/50",
       )}
     >
-      <input
-        type="radio"
-        name={group}
-        value={value}
-        checked={chosen}
-        onChange={onChoose}
-        className="mt-0.5 accent-brand"
-      />
-      <span className="min-w-0">
-        <span className="block break-words text-sm font-medium text-foreground">
-          {title}
-        </span>
-        <span className="block break-words text-xs tabular-nums text-muted-foreground">
-          {detail}
-        </span>
+      <input type="radio" name={group} value={value} checked={chosen} onChange={onChoose} className="sr-only" />
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
+          chosen ? "border-brand bg-brand text-white" : "border-brand-line text-transparent",
+        )}
+      >
+        {money || chosen ? <Check className="h-3 w-3" /> : <CircleSlash2 className="h-3 w-3 text-muted-foreground" />}
       </span>
+      <span className="min-w-0 flex-1 break-words font-medium text-foreground">{title}</span>
+      {money && <span className="shrink-0 font-mono text-[13px] tabular-nums text-bulk">{money}</span>}
     </label>
   );
 }

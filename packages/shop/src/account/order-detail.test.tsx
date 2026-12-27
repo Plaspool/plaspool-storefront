@@ -497,7 +497,7 @@ describe("the add-ons on an order", () => {
       { addOnTotal: -200_000, grandTotal: 2_400_000 },
     );
     /* The line beside the goods says what became of it… */
-    expect(html).toContain("Packaging — Removed");
+    expect(html).toContain("Packaging removed");
     /* …and the Payment column carries the row that explains the total. */
     const at = html.indexOf("Add-ons</dt>");
     expect(at).toBeGreaterThan(-1);

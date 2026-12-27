@@ -74,8 +74,7 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
                     text on the page sitting on the darkest ground on the page,
                     which is the pairing this pass exists to stop. */}
                 <p className="text-xl text-brand-ink leading-relaxed">
-                  High-quality PLA filaments for makers, professionals and industrial users in Nigeria —
-                  engineered for excellence and manufactured with precision.
+                  High-quality PLA filament for makers and professionals in Nigeria.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-4">
@@ -176,9 +175,7 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
                   West Africa’s First 3D Printing Filament Producer
                 </h2>
                 <p className="text-lg text-muted-foreground leading-relaxed">
-                  Based in Abuja, Nigeria, PlaSpool specializes in manufacturing high-quality 3D printer filaments for
-                  makers, professionals, and industrial users alike. We combine local expertise with global standards to
-                  deliver materials that perform consistently, every time.
+                  We make 3D printer filament in Abuja, Nigeria, for makers, professionals and industry.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-6">
@@ -186,14 +183,14 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
                   <Shield className="w-8 h-8 text-brand" />
                   <h3 className="font-semibold text-foreground tracking-wide">Quality Assured</h3>
                   <p className="text-sm text-muted-foreground">
-                    Strict quality controls ensure uniform diameter and smooth extrusion
+                    Even diameter, smooth extrusion
                   </p>
                 </div>
                 <div className="space-y-2">
                   <Zap className="w-8 h-8 text-brand" />
                   <h3 className="font-semibold text-foreground tracking-wide">Innovation Driven</h3>
                   <p className="text-sm text-muted-foreground">
-                    Cutting-edge manufacturing processes for superior performance
+                    Modern manufacturing
                   </p>
                 </div>
               </div>
@@ -232,8 +229,7 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
                 Bundle &amp; Save More
               </h2>
               <p className="text-lg text-brand-ink/70 max-w-3xl">
-                Buying several? The price per spool drops as the quantity rises — it
-                applies on {bundle.name} as you add spools to the cart.
+                The more {bundle.name} you add, the less each spool costs.
               </p>
             </div>
 
@@ -266,8 +262,7 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
             </Badge>
             <h2 className="text-3xl lg:text-4xl font-bold text-foreground tracking-tight">Engineered for Excellence</h2>
             <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-              PlaSpool is a filament manufacturer focused on providing top-tier 3D printing materials. Currently
-              specializing in PLA filaments with plans for expansion.
+              PLA today, more materials on the way.
             </p>
           </div>
 
@@ -432,8 +427,7 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
               Global Reach from Abuja, Nigeria
             </h2>
             <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-              PlaSpool operates globally from our base in Abuja, Nigeria. Our logistics partners ensure fast and safe
-              delivery of your filament, no matter where you print.
+              From Abuja to wherever you print.
             </p>
           </div>
 
@@ -442,8 +436,7 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
               <div className="space-y-6">
                 <h3 className="text-2xl font-bold text-foreground tracking-tight">Partnership Opportunities</h3>
                 <p className="text-lg text-muted-foreground">
-                  We support partnerships with resellers, distributors, and educators worldwide. Join our global network
-                  and bring premium filaments to your local market.
+                  Resellers, distributors and educators, let&apos;s work together.
                 </p>
                 <div className="flex items-center space-x-4">
                   <Truck className="w-5 h-5 text-brand" />
@@ -490,8 +483,7 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
             Ready to Experience PlaSpool Quality?
           </h2>
           <p className="text-lg text-muted-foreground">
-            Whether you are printing prototypes, functional parts, or artistic models, PlaSpool delivers reliable
-            filament that performs consistently.
+            For prototypes, working parts and art.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             {/* One anchor styled as a button — see the hero CTA above. */}

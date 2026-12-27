@@ -108,8 +108,7 @@ export function ParametersTab({ parameters, className }: ParametersTabProps) {
       </p>
 
       <p className="mt-6 text-xs leading-5 text-muted-foreground">
-        Starting points, not gospel — every printer runs a little hot or a
-        little cold. Print a temperature tower if your first layer misbehaves.
+        Every printer differs. Treat these as a starting point.
       </p>
     </div>
   );

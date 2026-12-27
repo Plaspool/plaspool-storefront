@@ -284,7 +284,7 @@ describe("money that comes off the bill", () => {
       "NGN",
     );
     expect(rows).toEqual([
-      { key: "ado_box", label: "Packaging — Removed", value: "− ₦2,000", saving: true },
+      { key: "ado_box", label: "Packaging removed", value: "− ₦2,000", saving: true },
     ]);
   });
 

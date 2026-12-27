@@ -33,14 +33,14 @@ const SLIDES: Slide[] = [
   {
     eyebrow: "Made in Abuja",
     heading: "Filament extruded in Nigeria",
-    body: "Every spool is made here, not repackaged from an import — so a reorder in March matches the batch you printed in January.",
+    body: "Made here, so every reorder matches your last batch.",
     colourHex: COLOURS["brand-navy"].hex,
     colourName: COLOURS["brand-navy"].name,
   },
   {
     eyebrow: "±0.02 mm, every batch",
     heading: "Measured before it ships",
-    body: "Diameter is laser-checked along the whole spool, so your first layer behaves the same on the last hundred metres as the first.",
+    body: "Laser-checked along the whole spool, first metre to last.",
     colourHex: COLOURS["signal-red"].hex,
     colourName: COLOURS["signal-red"].name,
   },

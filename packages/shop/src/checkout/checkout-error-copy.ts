@@ -227,6 +227,12 @@ export function errorCopy(
          NOTHING HERE SUGGESTS RETRYING THE SAME CODE. It will be refused
          identically every time; the moves that exist are a different code or
          carrying on without one. */
+      if (error.reason === "conditions_not_met") {
+        return {
+          title: "This order doesn't qualify yet",
+          body: "That code only works on certain orders. Change your cart, or carry on without it.",
+        };
+      }
       return {
         title:
           error.reason === "not_found"

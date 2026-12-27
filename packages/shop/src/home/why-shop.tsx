@@ -24,19 +24,19 @@ const CLAIMS: Claim[] = [
     icon: Factory,
     title: "Made in Nigeria",
     figure: "Extruded in Abuja",
-    body: "Our own line, not repackaged imports — so a reorder matches the batch you already printed.",
+    body: "Every batch matches your last one.",
   },
   {
     icon: Ruler,
     title: "Tolerance tested",
     figure: "±0.02 mm",
-    body: "Diameter is measured on every batch before it leaves the floor, and the figure is on the spool.",
+    body: "Every batch is measured. The figure is on the spool.",
   },
   {
     icon: Truck,
     title: "Nationwide delivery",
     figure: "Next day in Abuja",
-    body: "Two to four working days everywhere else in Nigeria, tracked from the moment it ships.",
+    body: "Two to four working days elsewhere, with tracking.",
   },
 ];
 
