@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Link } from "../components/link";
-import { AlertTriangle, ArrowLeft, LifeBuoy, Loader2, MapPin, Pencil, ShieldAlert } from "lucide-react";
+import { AlertTriangle, ArrowLeft, LifeBuoy, Loader2, Pencil, ShieldAlert } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -71,8 +71,9 @@ import { DiscountCodeField } from "./discount-code-field";
 import { PromotionSwitch } from "./promotion-switch";
 import { appliedPromotionOf } from "./promotions";
 import { AddOnOfferList, AddOnPendingSummary, type AddOnChoice } from "./add-on-offer-card";
-import { AddOnTotalRows } from "./add-on-review-control";
-import { ROW_BUTTON, SummaryRow } from "./summary-row";
+import { AddOnTotalRows, AddOnsLeftOff } from "./add-on-review-control";
+import { DeliverTo } from "./deliver-to";
+import { DiscountPanel, ROW_BUTTON, SummaryRow } from "./summary-row";
 import { addOnRowsFor, askedAddOns, pendingAddOns } from "./add-ons";
 import { majorUnits } from "../data/cart-api";
 import { useCart } from "../cart/cart-context";
@@ -1517,6 +1518,29 @@ export function CheckoutFlow() {
    * choice to its own best, the control says so rather than repeating a request that
    * was not granted.
    */
+  function changeAddOn(offer: AddOnOffer, choice: AddOnChoice) {
+    void reprice({
+      mutate: async () => {
+        const rev = await currentCartRevision();
+        if (!rev) {
+          setError({ code: "gone" });
+          return;
+        }
+        const result = await setAddOnChoice(offer.id, choice, rev.revision);
+        if (result.ok) {
+          setOffers(result.data.addOns);
+          return;
+        }
+        if (result.error.code === "add_on_not_offered") {
+          const again = await previewCheckout();
+          if (again.ok) setOffers(addOnsOf(again.data));
+          return;
+        }
+        applyError(result.error);
+      },
+    });
+  }
+
   function choosePromotion(promotionId: string | null) {
     void reprice({
       mutate: async () => {
@@ -1985,7 +2009,7 @@ export function CheckoutFlow() {
         )}
 
         {step === "review" && (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-8">
             {busy && !totals && (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -1994,7 +2018,7 @@ export function CheckoutFlow() {
             )}
             {totals && (
               <>
-                <div className="border-b border-brand-line/60 pb-5">
+                <div>
                   {/* ═══ THE LAST PLACE A CORRECTION HAS TO BE ONE CLICK AWAY ═══
                       This panel showed the address with no way to change it, and
                       no step in the flow had a back control — `setStep` was only
@@ -2043,23 +2067,20 @@ export function CheckoutFlow() {
                       submitted, but still sitting in state from a saved
                       address — and the review would describe an address the
                       shop was not given. */}
-                  <div className="mt-3 flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft/70 text-brand">
-                      <MapPin aria-hidden="true" className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0 break-words text-[13px] leading-5 text-muted-foreground">
-                      <p className="text-sm font-medium text-foreground">
-                        {[effectiveAddress.line1, effectiveAddress.line2].filter(Boolean).join(", ")}
-                      </p>
-                      <p>
-                        {[districtName, effectiveAddress.city, effectiveAddress.region, effectiveAddress.postalCode]
-                          .filter(Boolean)
-                          .join(", ")}
-                      </p>
-                      <p>{effectiveAddress.name}</p>
-                      <p className="break-all">{email}</p>
-                    </div>
-                  </div>
+                  <DeliverTo
+                    address={[
+                      effectiveAddress.line1,
+                      effectiveAddress.line2,
+                      districtName,
+                      effectiveAddress.city,
+                      effectiveAddress.region,
+                      effectiveAddress.postalCode,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                    name={effectiveAddress.name}
+                    email={email}
+                  />
                 </div>
 
                 {/* What changes the total, right above it. Off while a reprice is in flight,
@@ -2090,17 +2111,47 @@ export function CheckoutFlow() {
                       invitation to go looking for something that might not exist. No
                       `Remove` here — an entitlement is switched, not cancelled, and the
                       list always carries a way back to it. */}
-                  <PromotionSwitch
-                    offers={promotions}
-                    /* The freeze's answer, not this click's request — same rule as
-                       `granted` on the points panel above. */
-                    applied={appliedPromotionOf(promotions, totals.discount)}
-                    disabled={busy || redirecting}
-                    onChoose={choosePromotion}
-                  />
+                  <DiscountPanel>
+                    <PromotionSwitch
+                      offers={promotions}
+                      /* The freeze's answer, not this click's request — same rule as
+                         `granted` on the points panel above. */
+                      applied={appliedPromotionOf(promotions, totals.discount)}
+                      disabled={busy || redirecting}
+                      onChoose={choosePromotion}
+                    />
+                    <DiscountCodeField
+                      applied={appliedDiscount}
+                      disabled={busy || redirecting}
+                      onApply={(code) =>
+                        reprice({
+                          mutate: async () => {
+                            const result = await applyDiscountCode(code);
+                            if (!result.ok) applyError(result.error);
+                            /* A TYPED CODE OWNS THE DISCOUNT SLOT, so the automatic list
+                               is empty while one is on and comes back when it is taken
+                               off. Re-read rather than assume: on a rejection the cart is
+                               unchanged and the list has to stay as it was. */
+                            const again = await previewCheckout();
+                            setPromotions(again.ok ? promotionsOf(again.data) : []);
+                          },
+                        })
+                      }
+                      onRemove={() =>
+                        reprice({
+                          mutate: async () => {
+                            const result = await removeDiscountCode();
+                            if (!result.ok) applyError(result.error);
+                            const again = await previewCheckout();
+                            setPromotions(again.ok ? promotionsOf(again.data) : []);
+                          },
+                        })
+                      }
+                    />
+                  </DiscountPanel>
                 </div>
 
-                <div className="flex flex-col gap-4 rounded-xl bg-brand-soft/40 p-5">
+                <div className="flex flex-col gap-5 rounded-2xl bg-brand-soft/40 p-6">
                   <SummaryRow
                     label={`Items (${cart.resolved.reduce((sum, line) => sum + line.qty, 0)})`}
                     value={formatNaira(majorUnits(totals.subtotal))}
@@ -2137,30 +2188,9 @@ export function CheckoutFlow() {
                       })),
                       totals.currency,
                     )}
-                    offers={askedAddOns(offers)}
+                    offers={offers}
                     disabled={busy || redirecting}
-                    onChange={(offer, choice) =>
-                      reprice({
-                        mutate: async () => {
-                          const rev = await currentCartRevision();
-                          if (!rev) {
-                            setError({ code: "gone" });
-                            return;
-                          }
-                          const result = await setAddOnChoice(offer.id, choice, rev.revision);
-                          if (result.ok) {
-                            setOffers(result.data.addOns);
-                            return;
-                          }
-                          if (result.error.code === "add_on_not_offered") {
-                            const again = await previewCheckout();
-                            if (again.ok) setOffers(addOnsOf(again.data));
-                            return;
-                          }
-                          applyError(result.error);
-                        },
-                      })
-                    }
+                    onChange={changeAddOn}
                   />
                   {totals.taxTotal.amount > 0 && (
                     <SummaryRow
@@ -2177,36 +2207,6 @@ export function CheckoutFlow() {
                       saving={adjustment.amount.amount < 0}
                     />
                   ))}
-                  <div className="flex flex-col">
-                  <DiscountCodeField
-                    applied={appliedDiscount}
-                    disabled={busy || redirecting}
-                    onApply={(code) =>
-                      reprice({
-                        mutate: async () => {
-                          const result = await applyDiscountCode(code);
-                          if (!result.ok) applyError(result.error);
-                          /* A TYPED CODE OWNS THE DISCOUNT SLOT, so the automatic list
-                             is empty while one is on and comes back when it is taken
-                             off. Re-read rather than assume: on a rejection the cart is
-                             unchanged and the list has to stay as it was. */
-                          const again = await previewCheckout();
-                          setPromotions(again.ok ? promotionsOf(again.data) : []);
-                        },
-                      })
-                    }
-                    onRemove={() =>
-                      reprice({
-                        mutate: async () => {
-                          const result = await removeDiscountCode();
-                          if (!result.ok) applyError(result.error);
-                          const again = await previewCheckout();
-                          setPromotions(again.ok ? promotionsOf(again.data) : []);
-                        },
-                      })
-                    }
-                  />
-                  </div>
                   <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-brand-line/60 pt-5">
                     <span className="text-sm font-semibold text-foreground">Total</span>
                     <span className="shrink-0 font-mono text-lg font-bold tabular-nums text-foreground">
@@ -2214,6 +2214,8 @@ export function CheckoutFlow() {
                     </span>
                   </div>
                 </div>
+
+                <AddOnsLeftOff offers={askedAddOns(offers)} disabled={busy || redirecting} onChange={changeAddOn} />
 
                 <Button
                   type="button"

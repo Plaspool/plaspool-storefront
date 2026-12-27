@@ -8,6 +8,7 @@ import { DiscountCodeField } from "../checkout/discount-code-field";
 import { etaLabel } from "../checkout/shipping-options";
 import { PromotionSwitch } from "../checkout/promotion-switch";
 import { appliedPromotionOf } from "../checkout/promotions";
+import { DiscountPanel } from "../checkout/summary-row";
 import { majorUnits, type ApiMoney } from "../data/cart-api";
 import type { Address, CheckoutError } from "../data/checkout-api";
 import { formatNaira } from "../data/money";
@@ -126,20 +127,22 @@ export function CheckoutBox({ link }: { link: string }) {
 
       {totals && (
         <>
-          {typed === null && (
-            <PromotionSwitch
-              offers={promotions}
-              applied={applied}
+          <DiscountPanel>
+            {typed === null && (
+              <PromotionSwitch
+                offers={promotions}
+                applied={applied}
+                disabled={busy}
+                onChoose={(promotionId) => void change({ promotionId })}
+              />
+            )}
+            <DiscountCodeField
+              applied={typed}
               disabled={busy}
-              onChoose={(promotionId) => void change({ promotionId })}
+              onApply={(code) => void change({ code })}
+              onRemove={() => void change({ removeCode: true })}
             />
-          )}
-          <DiscountCodeField
-            applied={typed}
-            disabled={busy}
-            onApply={(code) => void change({ code })}
-            onRemove={() => void change({ removeCode: true })}
-          />
+          </DiscountPanel>
           <dl className={cn("border-t border-brand-line pt-4 text-sm", busy && "opacity-60")}>
             <Row label="Your print" value={money(totals.subtotal)} />
             {(totals.discountTotal?.amount ?? 0) < 0 && (

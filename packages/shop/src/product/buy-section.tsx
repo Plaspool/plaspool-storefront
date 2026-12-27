@@ -22,7 +22,7 @@ import {
 import { useBoxAvailability } from "../components/use-box-availability";
 import { Gallery } from "./gallery";
 import { BuyBox } from "./buy-box";
-import { AddOnOptOut } from "./add-on-opt-out";
+import { AddOnOptOut, AddOnRequired } from "./add-on-opt-out";
 import { StickyBuyBar } from "./sticky-buy-bar";
 
 /** How long the stepper has to settle before the offers are re-asked. Press
@@ -167,6 +167,7 @@ export function ProductBuySection({
   const intentRef = React.useRef<string | null>(null);
 
   const optOut = offers.find((offer) => offer.mode === "opt_out") ?? null;
+  const required = offers.filter((offer) => offer.mode === "include" && offer.required);
 
   /**
    * RE-ASK, DO NOT MULTIPLY.
@@ -318,13 +319,20 @@ export function ProductBuySection({
               if (leaveOut && optOut) intentRef.current = optOut.id;
             }}
             addOnControl={
-              optOut ? (
-                <AddOnOptOut
-                  offer={optOut}
-                  checked={leaveOut}
-                  onChange={chooseOptOut}
-                  busy={cart.pending}
-                />
+              optOut || required.length > 0 ? (
+                <div className="flex flex-col gap-3">
+                  {required.map((offer) => (
+                    <AddOnRequired key={offer.id} offer={offer} />
+                  ))}
+                  {optOut && (
+                    <AddOnOptOut
+                      offer={optOut}
+                      checked={leaveOut}
+                      onChange={chooseOptOut}
+                      busy={cart.pending}
+                    />
+                  )}
+                </div>
               ) : null
             }
           />

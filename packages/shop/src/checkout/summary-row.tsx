@@ -27,3 +27,12 @@ export function SummaryRow({
     </div>
   );
 }
+
+/** The discount controls, kept together and away from the money. */
+export function DiscountPanel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="divide-y divide-brand-line/70 rounded-2xl border border-brand-line bg-background px-4 [&>*]:py-4">
+      {children}
+    </div>
+  );
+}

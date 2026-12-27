@@ -2,7 +2,7 @@ import { cn } from "@plaspool/ui";
 
 import type { AddOnOffer } from "../data/cart-api";
 // import { addOnUnitLabel, potentialSavingOf, savingAmountLabel } from "../checkout/add-ons";
-import { addOnImageSrc, potentialSavingOf } from "../checkout/add-ons";
+import { addOnImageSrc, addOnPriceLabel, potentialSavingOf } from "../checkout/add-ons";
 import { PackageArt } from "../checkout/package-art";
 
 const PICTURE = "h-11 w-11 shrink-0 rounded-lg object-cover transition duration-300";
@@ -125,6 +125,26 @@ export function AddOnOptOut({
           <PackageArt className={cn(PICTURE, checked && "opacity-50 grayscale")} />
         )}
       </div>
+    </div>
+  );
+}
+
+/** An add-on the shop made compulsory for this product. Said, with its price, and not asked. */
+export function AddOnRequired({ offer }: { offer: AddOnOffer }) {
+  const src = addOnImageSrc(offer.imageUrl);
+  return (
+    <div className="flex items-center gap-3 rounded-md border border-brand-line bg-background px-4 py-3 text-sm">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" width={44} height={44} className={PICTURE} />
+      ) : (
+        <PackageArt className={PICTURE} />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="break-words font-medium text-foreground">{offer.title}</p>
+        <p className="text-xs text-muted-foreground">{offer.requiredWhy ?? "Required"}</p>
+      </div>
+      <span className="shrink-0 font-mono text-[13px] tabular-nums text-foreground">{addOnPriceLabel(offer.amount)}</span>
     </div>
   );
 }

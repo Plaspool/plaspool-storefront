@@ -44,7 +44,7 @@ export function DiscountCodeField({
 
   if (applied) {
     return (
-      <div className="flex items-center gap-3 rounded-xl bg-background p-3 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95">
+      <div className="flex items-center gap-3 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-bulk/10 text-bulk">
           <Check aria-hidden="true" className="h-5 w-5" />
         </span>
@@ -72,13 +72,13 @@ export function DiscountCodeField({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group flex w-full items-center gap-3 rounded-xl border border-dashed border-brand/40 bg-background p-3 text-left transition hover:border-brand hover:bg-brand-soft/50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+        className="group flex w-full items-center gap-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white transition-transform duration-300 group-hover:-rotate-12">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand transition-transform duration-300 group-hover:-rotate-12">
           <TicketPercent aria-hidden="true" className="h-5 w-5" />
         </span>
-        <span className="min-w-0 flex-1 text-sm font-medium text-foreground">Have a discount code?</span>
-        <Plus aria-hidden="true" className="h-5 w-5 shrink-0 text-brand transition-transform duration-300 group-hover:rotate-90" />
+        <span className="min-w-0 flex-1 text-sm font-medium text-foreground">Add a discount code</span>
+        <Plus aria-hidden="true" className="mr-2 h-5 w-5 shrink-0 text-brand transition-transform duration-300 group-hover:rotate-90" />
       </button>
     );
   }
