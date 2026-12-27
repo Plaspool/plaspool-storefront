@@ -17,6 +17,8 @@ export interface MeasuredModel {
 export interface ModelViewerProps {
   material: string;
   colour: string;
+  /** The exact shade, when the shop has set one. */
+  hex?: string;
   finish?: string;
   /** What to show. Nothing shows a printed sample instead. */
   model?: { key: string; name: string; load: () => Promise<ArrayBuffer> } | null;
@@ -34,6 +36,7 @@ const CHIP =
 export default function ModelViewer({
   material,
   colour,
+  hex,
   finish = "standard",
   model = null,
   compare = null,
@@ -66,8 +69,8 @@ export default function ModelViewer({
 
   const [l, w, h] = compare ?? [0, 0, 0];
   React.useEffect(() => {
-    stage.current?.update({ material, colour, finish, compare: l && w && h ? [l, w, h] : null });
-  }, [material, colour, finish, l, w, h]);
+    stage.current?.update({ material, colour, hex, finish, compare: l && w && h ? [l, w, h] : null });
+  }, [material, colour, hex, finish, l, w, h]);
 
   const key = model?.key ?? null;
   React.useEffect(() => {

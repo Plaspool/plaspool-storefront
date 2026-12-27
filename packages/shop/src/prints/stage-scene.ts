@@ -8,6 +8,8 @@ import { SIDE_COLOURS, familiarTo, lookOf, shadeOf, type Trio } from "./looks";
 export interface StageView {
   material: string;
   colour: string;
+  /** The exact shade, when the shop has set one. */
+  hex?: string;
   /** How fine the layers are: "draft", "standard" or "fine". */
   finish: string;
   /** Show it at this size beside something familiar. */
@@ -149,7 +151,7 @@ export class StageScene {
     const was = this.view;
     this.view = next;
     const look = lookOf(next.material);
-    const shade = shadeOf(next.colour);
+    const shade = shadeOf(next.colour, next.hex);
     const { plastic } = this;
     plastic.roughness = look.roughness;
     plastic.metalness = look.metalness;

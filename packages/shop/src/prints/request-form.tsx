@@ -11,7 +11,7 @@ import { readShopSession } from "../data/auth-api";
 import type { Address } from "../data/checkout-api";
 import { DeliveryAddress } from "./delivery-address";
 import { FileDrop } from "./file-drop";
-import { ABOUT_MATERIAL, COLOURS, type Trio } from "./looks";
+import { ABOUT_MATERIAL, type Trio } from "./looks";
 import { ModelPreview, canPreview, type MeasuredModel } from "./model-preview";
 import { SizePicker } from "./size-picker";
 import { createPrint, fileProblem, readPrintSettings, uploadModel, type PrintSettings } from "./prints-api";
@@ -26,7 +26,7 @@ const STEPS = [
   { name: "Details", ask: "A few details" },
   { name: "Delivery", ask: "Where should we bring it?" },
 ];
-const [COLOUR, MODEL, SIZE, DELIVERY] = [1, 2, 3, 5];
+const [MATERIAL, COLOUR, MODEL, SIZE, DELIVERY] = [0, 1, 2, 3, 5];
 const UNSURE = "Not sure";
 
 const FINISHES = [
@@ -40,6 +40,12 @@ const MADE_IN = { millimetres: 1, centimetres: 10, inches: 25.4, metres: 1000 };
 type MadeIn = keyof typeof MADE_IN;
 
 const sizeText = (mm: Trio) => `${mm.map((n) => Math.round(n * 10) / 10).join(" x ")} mm`;
+
+/** Whether it fits no matter how it is stood. */
+function tooBig(size: Trio, limit: Trio): boolean {
+  const [a, b] = [size, limit].map((sides) => [...sides].sort((x, y) => x - y)) as [Trio, Trio];
+  return a.some((side, i) => side > b[i]! + 0.5);
+}
 
 const nameFrom = (file: string) =>
   file.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 100);
@@ -115,17 +121,26 @@ function Form({ settings }: { settings: PrintSettings }) {
   const [progress, setProgress] = React.useState<number | null>(null);
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [step, setStep] = React.useState(0);
-  const [material, setMaterial] = React.useState(settings.materials[0] ?? UNSURE);
-  const [colour, setColour] = React.useState("");
+  const materials = [...settings.materials, ...(settings.notSure ? [UNSURE] : [])];
+  /* With one material there is nothing to choose. */
+  const steps = STEPS.map((_, i) => i).filter((i) => i !== MATERIAL || materials.length > 1);
+  const [step, setStep] = React.useState(steps[0]!);
+  const [material, setMaterial] = React.useState(materials[0] ?? UNSURE);
+  const coloursFor = (name: string) => settings.colours.filter((c) => !settings.without[name]?.includes(c.name));
+  const colours = coloursFor(material);
+  const only = (name: string) => (!settings.otherColours && coloursFor(name).length === 1 ? coloursFor(name)[0]!.name : "");
+  const [colour, setColour] = React.useState(() => only(material));
+  const known = colours.find((c) => c.name.toLowerCase() === colour.trim().toLowerCase());
+  const missing = !known && settings.colours.some((c) => c.name.toLowerCase() === colour.trim().toLowerCase());
   const [quantity, setQuantity] = React.useState("1");
-  const steps = React.useRef<HTMLFormElement>(null);
+  const form = React.useRef<HTMLFormElement>(null);
 
   function go(next: number) {
     for (let at = step; at < next; at++) {
       if (at === COLOUR && !colour.trim()) return setError("Pick a colour first.");
+      if (at === COLOUR && missing) return setError(`We don't have ${colour.trim()} in ${material} right now. Pick another.`);
       if (at === MODEL && !file) return setError("Add your 3D model first.");
-      const wrong = [...(steps.current?.querySelectorAll<HTMLInputElement>(`[data-step="${at}"] :is(input, select, textarea)`) ?? [])].find(
+      const wrong = [...(form.current?.querySelectorAll<HTMLInputElement>(`[data-step="${at}"] :is(input, select, textarea)`) ?? [])].find(
         (field) => !field.checkValidity(),
       );
       if (wrong) return void wrong.reportValidity();
@@ -133,6 +148,12 @@ function Form({ settings }: { settings: PrintSettings }) {
     setError(null);
     setStep(next);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function pickMaterial(next: string) {
+    setMaterial(next);
+    const listed = settings.colours.some((c) => c.name === colour);
+    if (!colour || (listed && !coloursFor(next).some((c) => c.name === colour))) setColour(only(next));
   }
 
   function pick(next: File) {
@@ -153,9 +174,9 @@ function Form({ settings }: { settings: PrintSettings }) {
     if (!file) return setError("Add your 3D model first.");
     if (!size) return setStep(SIZE);
     if (!address) return setError("We can't deliver to that address yet.");
-    const form = new FormData(e.currentTarget);
+    const typed = new FormData(e.currentTarget);
     const optional = (key: string) => {
-      const value = String(form.get(key) ?? "").trim();
+      const value = String(typed.get(key) ?? "").trim();
       return value ? { [key]: value } : {};
     };
     setSending(true);
@@ -167,7 +188,7 @@ function Form({ settings }: { settings: PrintSettings }) {
         material,
         colour: colour.trim(),
         quantity: Number(quantity),
-        strength: String(form.get("strength")),
+        strength: String(typed.get("strength")),
         quality: finish,
         ...optional("purpose"),
         ...optional("neededBy"),
@@ -194,10 +215,10 @@ function Form({ settings }: { settings: PrintSettings }) {
   const last = step === STEPS.length - 1;
 
   return (
-    <form ref={steps} onSubmit={submit} noValidate>
-      <ol className="mb-6 grid grid-cols-6 gap-1.5 sm:mb-8 sm:gap-2">
-        {STEPS.map(({ name: label }, i) => (
-          <li key={label} aria-current={i === step ? "step" : undefined}>
+    <form ref={form} onSubmit={submit} noValidate>
+      <ol className="mb-6 flex gap-1.5 sm:mb-8 sm:gap-2">
+        {steps.map((i) => ({ i, label: STEPS[i]!.name })).map(({ i, label }) => (
+          <li key={label} className="flex-1" aria-current={i === step ? "step" : undefined}>
             <button
               type="button"
               aria-label={label}
@@ -226,6 +247,7 @@ function Form({ settings }: { settings: PrintSettings }) {
             <ModelPreview
               material={material}
               colour={colour}
+              hex={known?.hex}
               model={viewable && { key: `${viewable.name}-${viewable.lastModified}-${viewable.size}`, name: viewable.name, load: () => viewable.arrayBuffer() }}
               finish={finish}
               compare={step === SIZE ? size : null}
@@ -242,14 +264,14 @@ function Form({ settings }: { settings: PrintSettings }) {
 
         <div className="min-w-0">
           <p className="text-sm text-muted-foreground sm:hidden">
-            Step {step + 1} of {STEPS.length}
+            Step {steps.indexOf(step) + 1} of {steps.length}
           </p>
           <h2 className="mb-5 text-xl font-semibold text-foreground">{STEPS[step]!.ask}</h2>
 
           <div data-step={0} hidden={step !== 0}>
             <fieldset className="grid grid-cols-2 gap-2">
               <legend className="sr-only">Material</legend>
-              {[...settings.materials, UNSURE].map((option) => (
+              {materials.map((option) => (
                 <label
                   key={option}
                   className={cn(
@@ -257,7 +279,7 @@ function Form({ settings }: { settings: PrintSettings }) {
                     material === option ? "bg-brand text-brand-ink" : "bg-brand-soft/50 text-foreground hover:bg-brand-soft",
                   )}
                 >
-                  <input type="radio" name="material" className="sr-only" checked={material === option} onChange={() => setMaterial(option)} />
+                  <input type="radio" name="material" className="sr-only" checked={material === option} onChange={() => pickMaterial(option)} />
                   <span className="block font-semibold">{option}</span>
                   <span className={cn("mt-0.5 block text-xs leading-5", material === option ? "text-brand-ink/80" : "text-muted-foreground")}>
                     {option === UNSURE ? "We'll choose what suits it." : ABOUT_MATERIAL[option]}
@@ -270,7 +292,7 @@ function Form({ settings }: { settings: PrintSettings }) {
           <div data-step={COLOUR} hidden={step !== COLOUR}>
             <fieldset className="grid grid-cols-4 gap-y-4 sm:grid-cols-6 lg:grid-cols-4">
               <legend className="sr-only">Colour</legend>
-              {COLOURS.map(({ name: option, hex }) => (
+              {colours.map(({ name: option, hex }) => (
                 <label key={option} className="flex cursor-pointer flex-col items-center gap-1.5 text-xs text-foreground">
                   <input type="radio" name="colour-pick" className="peer sr-only" checked={colour === option} onChange={() => setColour(option)} />
                   <span
@@ -282,14 +304,16 @@ function Form({ settings }: { settings: PrintSettings }) {
                 </label>
               ))}
             </fieldset>
-            <Input
-              aria-label="Another colour"
-              maxLength={60}
-              value={COLOURS.some((c) => c.name === colour) ? "" : colour}
-              onChange={(e) => setColour(e.target.value)}
-              placeholder="Or type one, like navy blue"
-              className="mt-6"
-            />
+            {settings.otherColours && (
+              <Input
+                aria-label="Another colour"
+                maxLength={60}
+                value={colours.some((c) => c.name === colour) ? "" : colour}
+                onChange={(e) => setColour(e.target.value)}
+                placeholder={colours.length ? "Or type one, like navy blue" : "Type a colour, like navy blue"}
+                className={colours.length ? "mt-6" : ""}
+              />
+            )}
             <fieldset className="mt-6">
               <legend className="mb-2 text-sm font-medium text-foreground">How smooth?</legend>
               <div className="grid grid-cols-3 gap-2">
@@ -319,6 +343,11 @@ function Form({ settings }: { settings: PrintSettings }) {
               <UnitCheck size={measured.size} value={madeIn} onChange={setMadeIn} />
             )}
             <SizePicker key={modelSize ? modelSize.join(" ") : "typed"} fromFile={modelSize} onChange={setSize} />
+            {size && settings.maxSize && tooBig(size, settings.maxSize) && (
+              <p className="mt-4 text-sm text-muted-foreground">
+                That&apos;s bigger than our printer ({sizeText(settings.maxSize)}). We may print it in parts.
+              </p>
+            )}
           </div>
 
           <div data-step={4} hidden={step !== 4}>
@@ -381,7 +410,7 @@ function Form({ settings }: { settings: PrintSettings }) {
             </p>
           )}
           <div className="mt-8 flex gap-3">
-            {step > 0 && (
+            {step !== steps[0] && (
               <Button type="button" variant="ghost" className="h-12 px-5" disabled={sending} onClick={() => go(step - 1)}>
                 Back
               </Button>
