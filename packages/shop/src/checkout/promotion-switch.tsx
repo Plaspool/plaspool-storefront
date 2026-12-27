@@ -6,6 +6,7 @@ import { cn } from "@plaspool/ui";
 
 import type { PromotionOffer } from "../data/checkout-api";
 import { promotionSavingLabel } from "./promotions";
+import { ROW_BUTTON } from "./summary-row";
 
 /**
  * The automatic discount, named — with a way to change it and no way to lose it.
@@ -77,7 +78,7 @@ export function PromotionSwitch({
               {applied ? applied.label : "No discount"}
             </p>
             <p className="text-xs text-muted-foreground">
-              {applied ? `${applied.code}, applied for you` : "You turned your offers off."}
+              {applied ? "Applied for you" : "Offers are off"}
             </p>
           </div>
         </div>
@@ -87,7 +88,7 @@ export function PromotionSwitch({
           onClick={() => setOpen((was) => !was)}
           aria-expanded={open}
           aria-controls={`${group}-list`}
-          className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50"
+          className={ROW_BUTTON}
         >
           {disabled && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />}
           {disabled ? "Working…" : open ? "Close" : "Change"}

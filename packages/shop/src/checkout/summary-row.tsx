@@ -1,9 +1,9 @@
 import * as React from "react";
 import { cn } from "@plaspool/ui";
 
-/** Small on the page, 44px to a thumb. */
-export const ROW_ACTION =
-  "relative text-xs text-muted-foreground underline underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50";
+/** A small button that looks like one. 44px to a thumb. */
+export const ROW_BUTTON =
+  "relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-brand/25 bg-background px-3.5 text-[13px] font-medium text-brand transition hover:border-brand hover:bg-brand-soft/60 active:scale-95 after:absolute after:-inset-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60";
 
 /** One line of the total, with whatever explains or changes it underneath. */
 export function SummaryRow({

@@ -53,9 +53,7 @@ export function StoreMaintenance({ retrySeconds = RETRY_SECONDS }: StoreMaintena
             We&apos;ll be right back
           </h1>
           <p className="max-w-md text-muted-foreground">
-            The shop is briefly unavailable — we&apos;re updating the catalogue, and
-            browsing and checkout are paused while it happens. Your account, your
-            orders and anything already in your basket are untouched.
+            We&apos;re updating the shop. Your basket and orders are safe.
           </p>
           <p className="text-sm text-muted-foreground">
             This page retries in {seconds} second{seconds === 1 ? "" : "s"}.

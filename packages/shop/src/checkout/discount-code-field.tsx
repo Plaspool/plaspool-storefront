@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2, Plus, TicketPercent, X } from "lucide-react";
 
 import { Button, Input } from "@plaspool/ui";
-import { ROW_ACTION } from "./summary-row";
+import { ROW_BUTTON } from "./summary-row";
 
 /**
- * "Add a discount code": on the review step, beside the total it moves.
+ * The discount code: on the review step, beside the total it moves.
  *
  * ═══════════════════════════════════════════════════════════════════════════
  * IT IS A FORM OF ITS OWN, AND THAT IS NOT AN ACCIDENT.
@@ -44,12 +44,23 @@ export function DiscountCodeField({
 
   if (applied) {
     return (
-      <div className="flex items-center justify-between gap-4 text-[13px]">
-        {/* The amount is not repeated here. It is already a line in the total. */}
-        <span className="min-w-0 break-all text-muted-foreground">
-          Code <span className="font-mono font-medium text-foreground">{applied}</span>
+      <div className="flex items-center gap-3 rounded-xl bg-background p-3 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-bulk/10 text-bulk">
+          <Check aria-hidden="true" className="h-5 w-5" />
         </span>
-        <button type="button" disabled={disabled} onClick={() => void onRemove()} className={ROW_ACTION}>
+        {/* The amount is not repeated here. It is already a line in the total. */}
+        <div className="min-w-0 flex-1">
+          <p className="break-all font-mono text-sm font-semibold uppercase text-foreground">{applied}</p>
+          <p className="mt-0.5 text-xs text-bulk">Code added</p>
+        </div>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label="Remove the discount code"
+          onClick={() => void onRemove()}
+          className={ROW_BUTTON}
+        >
+          <X aria-hidden="true" className="h-3.5 w-3.5" />
           Remove
         </button>
       </div>
@@ -61,9 +72,13 @@ export function DiscountCodeField({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`${ROW_ACTION} self-start text-left text-[13px]`}
+        className="group flex w-full items-center gap-3 rounded-xl border border-dashed border-brand/40 bg-background p-3 text-left transition hover:border-brand hover:bg-brand-soft/50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
       >
-        Add a discount code
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white transition-transform duration-300 group-hover:-rotate-12">
+          <TicketPercent aria-hidden="true" className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1 text-sm font-medium text-foreground">Have a discount code?</span>
+        <Plus aria-hidden="true" className="h-5 w-5 shrink-0 text-brand transition-transform duration-300 group-hover:rotate-90" />
       </button>
     );
   }

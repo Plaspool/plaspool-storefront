@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Link } from "../components/link";
-import { AlertTriangle, ArrowLeft, LifeBuoy, Loader2, ShieldAlert } from "lucide-react";
+import { AlertTriangle, ArrowLeft, LifeBuoy, Loader2, MapPin, Pencil, ShieldAlert } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -72,7 +72,7 @@ import { PromotionSwitch } from "./promotion-switch";
 import { appliedPromotionOf } from "./promotions";
 import { AddOnOfferList, AddOnPendingSummary, type AddOnChoice } from "./add-on-offer-card";
 import { AddOnTotalRows } from "./add-on-review-control";
-import { SummaryRow } from "./summary-row";
+import { ROW_BUTTON, SummaryRow } from "./summary-row";
 import { addOnRowsFor, askedAddOns, pendingAddOns } from "./add-ons";
 import { majorUnits } from "../data/cart-api";
 import { useCart } from "../cart/cart-context";
@@ -2030,8 +2030,9 @@ export function CheckoutFlow() {
                           if (thawed) setStep("details");
                         });
                       }}
-                      className="shrink-0 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      className={ROW_BUTTON}
                     >
+                      <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                       Change
                     </button>
                   </div>
@@ -2042,15 +2043,22 @@ export function CheckoutFlow() {
                       submitted, but still sitting in state from a saved
                       address — and the review would describe an address the
                       shop was not given. */}
-                  <div className="mt-2 flex flex-col gap-1 break-words text-[13px] leading-5 text-muted-foreground">
-                    <p>{effectiveAddress.name}</p>
-                    <p>{[effectiveAddress.line1, effectiveAddress.line2].filter(Boolean).join(", ")}</p>
-                    <p>
-                      {[districtName, effectiveAddress.city, effectiveAddress.region, effectiveAddress.postalCode]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </p>
-                    <p className="break-all">{email}</p>
+                  <div className="mt-3 flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft/70 text-brand">
+                      <MapPin aria-hidden="true" className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0 break-words text-[13px] leading-5 text-muted-foreground">
+                      <p className="text-sm font-medium text-foreground">
+                        {[effectiveAddress.line1, effectiveAddress.line2].filter(Boolean).join(", ")}
+                      </p>
+                      <p>
+                        {[districtName, effectiveAddress.city, effectiveAddress.region, effectiveAddress.postalCode]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </p>
+                      <p>{effectiveAddress.name}</p>
+                      <p className="break-all">{email}</p>
+                    </div>
                   </div>
                 </div>
 
@@ -2169,7 +2177,7 @@ export function CheckoutFlow() {
                       saving={adjustment.amount.amount < 0}
                     />
                   ))}
-                  <div className="mt-1 flex flex-col border-t border-brand-line/60 pt-5">
+                  <div className="flex flex-col">
                   <DiscountCodeField
                     applied={appliedDiscount}
                     disabled={busy || redirecting}
@@ -2231,9 +2239,6 @@ export function CheckoutFlow() {
                   )}
                   {redirecting ? "Taking you to payment…" : "Pay now"}
                 </Button>
-                <p className="text-center text-xs text-muted-foreground">
-                  {"You pay on Paystack's secure page."}
-                </p>
               </>
             )}
           </div>

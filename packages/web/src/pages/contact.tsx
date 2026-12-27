@@ -103,8 +103,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
               <span className="text-brand-ink"> PlaSpool</span>
             </h1>
             <p className="text-xl text-brand-ink leading-relaxed font-light max-w-2xl mx-auto">
-              Have questions about our filaments? Need technical support? Want to discuss bulk orders? We&apos;re here to
-              help with precision and expertise.
+              Questions, support or bulk orders. We&apos;re here to help.
             </p>
           </div>
         </div>

@@ -82,9 +82,7 @@ export async function BulkPromo({ currency }: { currency?: CurrencyCode } = {}) 
               Buy by the box
             </h2>
             <p className="mt-4 max-w-prose text-base leading-7 text-brand-ink/70">
-              Print farms and service bureaus buy in tens, so the discount is on the shelf
-              price rather than behind a quote — it applies to the line as you add spools to
-              the cart.
+              Add more spools and the price drops in your cart.
             </p>
             <Link
               href="/store/all"

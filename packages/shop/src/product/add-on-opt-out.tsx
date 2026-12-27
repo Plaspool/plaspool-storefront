@@ -2,7 +2,10 @@ import { cn } from "@plaspool/ui";
 
 import type { AddOnOffer } from "../data/cart-api";
 // import { addOnUnitLabel, potentialSavingOf, savingAmountLabel } from "../checkout/add-ons";
-import { potentialSavingOf } from "../checkout/add-ons";
+import { addOnImageSrc, potentialSavingOf } from "../checkout/add-ons";
+import { PackageArt } from "../checkout/package-art";
+
+const PICTURE = "h-11 w-11 shrink-0 rounded-lg object-cover transition duration-300";
 
 /**
  * "Send it without the box" — the buy box's offer to take out an add-on whose
@@ -65,6 +68,7 @@ export function AddOnOptOut({
   className,
 }: AddOnOptOutProps) {
   const saving = potentialSavingOf(offer);
+  const src = addOnImageSrc(offer.imageUrl);
 
   /* NOTHING TO OFFER, NOTHING TO DRAW. A rule can price an `opt_out` at zero —
      packaging thrown in for free — and a checkbox promising "save ₦0" is a
@@ -83,7 +87,7 @@ export function AddOnOptOut({
         className,
       )}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         <input
           type="checkbox"
           id={id}
@@ -91,11 +95,8 @@ export function AddOnOptOut({
           disabled={busy}
           onChange={(event) => onChange(event.target.checked)}
           // aria-describedby={describedBy}
-          /* `mt-1` rather than centring the row: the label wraps to two lines
-             on a 320px screen and a vertically centred box then floats beside
-             the gap between them. */
           className={cn(
-            "mt-1 h-4 w-4 shrink-0 rounded-sm border-brand-line accent-brand",
+            "h-5 w-5 shrink-0 rounded-sm border-brand-line accent-brand",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           )}
         />
@@ -117,6 +118,12 @@ export function AddOnOptOut({
             <p className="mt-1 text-xs leading-5 text-muted-foreground">{offer.description}</p>
           ) : null} */}
         </div>
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt="" width={44} height={44} className={cn(PICTURE, checked && "opacity-50 grayscale")} />
+        ) : (
+          <PackageArt className={cn(PICTURE, checked && "opacity-50 grayscale")} />
+        )}
       </div>
     </div>
   );

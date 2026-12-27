@@ -160,7 +160,7 @@ describe("the review step's control", () => {
       <AddOnReviewControl offer={offer({ choice: "accepted" })} onChange={() => {}} />,
     );
     expect(html).toContain("Velvet pouch");
-    expect(html).toMatch(/<button[^>]*>Remove<\/button>/);
+    expect(html).toMatch(/<button.*Remove<\/button>/);
     expect(html).not.toMatch(/>Add /);
   });
 
@@ -168,7 +168,7 @@ describe("the review step's control", () => {
     const html = renderToStaticMarkup(
       <AddOnReviewControl offer={offer({ choice: "declined" })} onChange={() => {}} />,
     );
-    expect(html).toContain("Velvet pouch: Add it");
+    expect(html).toContain('Velvet pouch: Add"');
     expect(html).not.toContain("velvet pouch");
     expect(html).not.toContain("Remove");
   });
@@ -180,7 +180,7 @@ describe("the review step's control", () => {
     const html = renderToStaticMarkup(
       <AddOnReviewControl offer={offer({ choice: null })} onChange={() => {}} />,
     );
-    expect(html).toContain("Velvet pouch: Add it");
+    expect(html).toContain('Velvet pouch: Add"');
     expect(html).not.toContain("Remove");
   });
 
