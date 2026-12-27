@@ -76,13 +76,13 @@ export default function Nav() {
                       <BrandLogo variant="lockup" tone="light" className="h-8" />
                     </Link>
                     {/* The right-hand cluster: the desktop links, the account
-                        control at every width, and the hamburger below `md`.
+                        control at every width, and the hamburger below `lg`.
                         DOM order puts `AccountMenu` between them so it is the
                         rightmost control on desktop, where the hamburger is
                         hidden, and sits to the left of the hamburger on a
                         phone, where the links are. */}
-                    <div className="flex items-center gap-1 md:gap-4">
-                    <div className="hidden md:flex items-center space-x-8">
+                    <div className="flex items-center gap-1 lg:gap-4">
+                    <div className="hidden lg:flex items-center space-x-8">
                       <Link href="/#about" className="text-muted-foreground hover:text-foreground font-medium tracking-wide">
                         About
                       </Link>
@@ -129,7 +129,7 @@ export default function Nav() {
                     <AccountMenu className={ACCOUNT_IN_MARKETING_NAV} />
 
                     {/* Mobile menu button */}
-                    <div className="md:hidden">
+                    <div className="lg:hidden">
                       <button
                         type="button"
                         className="inline-flex items-center justify-center p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand"
@@ -156,7 +156,7 @@ export default function Nav() {
                 </div>
 
                 {/* Mobile menu, show/hide based on menu state */}
-                <div className={cn("md:hidden bg-white border-t border-brand-line", mobileMenuOpen ? "block" : "hidden")} id="mobile-menu">
+                <div className={cn("lg:hidden bg-white border-t border-brand-line", mobileMenuOpen ? "block" : "hidden")} id="mobile-menu">
                   <div className="px-2 pt-2 pb-3 space-y-1 font-mono">
                     <Link onClick={() => setMobileMenuOpen(false)}
                       href="/#about"

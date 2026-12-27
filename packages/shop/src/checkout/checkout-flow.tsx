@@ -51,6 +51,7 @@ import {
 } from "../data/delivery-places";
 import {
   basketSignature,
+  etaLabel,
   reconcileShippingSelection,
   shippingIsStale,
 } from "./shipping-options";
@@ -70,7 +71,8 @@ import { DiscountCodeField } from "./discount-code-field";
 import { PromotionSwitch } from "./promotion-switch";
 import { appliedPromotionOf } from "./promotions";
 import { AddOnOfferList, AddOnPendingSummary, type AddOnChoice } from "./add-on-offer-card";
-import { AddOnReviewControl, AddOnTotalRows } from "./add-on-review-control";
+import { AddOnTotalRows } from "./add-on-review-control";
+import { SummaryRow } from "./summary-row";
 import { addOnRowsFor, askedAddOns, pendingAddOns } from "./add-ons";
 import { majorUnits } from "../data/cart-api";
 import { useCart } from "../cart/cart-context";
@@ -1919,7 +1921,7 @@ export function CheckoutFlow() {
                         right with this absent — which is why it is a sibling
                         line rather than a slot held open for it. */}
                     {option.eta && (
-                      <span className="block text-xs text-muted-foreground">{option.eta}</span>
+                      <span className="block text-xs text-muted-foreground">{etaLabel(option.eta)}</span>
                     )}
                   </span>
                 </span>
@@ -1983,7 +1985,7 @@ export function CheckoutFlow() {
         )}
 
         {step === "review" && (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-6">
             {busy && !totals && (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -2040,29 +2042,21 @@ export function CheckoutFlow() {
                       submitted, but still sitting in state from a saved
                       address — and the review would describe an address the
                       shop was not given. */}
-                  <p className="mt-1 break-words text-sm text-muted-foreground">
-                    {[
-                      effectiveAddress.name,
-                      effectiveAddress.line1,
-                      effectiveAddress.line2,
-                      /* The district is part of where the parcel goes AND why
-                         delivery costs what the line below says — its name
-                         (not its key) belongs in the address the customer
-                         confirms. */
-                      districtName,
-                      effectiveAddress.city,
-                      effectiveAddress.region,
-                      effectiveAddress.postalCode,
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </p>
-                  <p className="mt-2 break-all text-sm text-muted-foreground">{email}</p>
+                  <div className="mt-2 flex flex-col gap-1 break-words text-[13px] leading-5 text-muted-foreground">
+                    <p>{effectiveAddress.name}</p>
+                    <p>{[effectiveAddress.line1, effectiveAddress.line2].filter(Boolean).join(", ")}</p>
+                    <p>
+                      {[districtName, effectiveAddress.city, effectiveAddress.region, effectiveAddress.postalCode]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
+                    <p className="break-all">{email}</p>
+                  </div>
                 </div>
 
                 {/* What changes the total, right above it. Off while a reprice is in flight,
                     or two could race and leave a total that matches neither. */}
-                <div className="flex flex-col gap-5 py-1">
+                <div className="flex flex-col gap-5 empty:hidden">
                   <PointsOffer
                     balance={pointsBalance}
                     chosen={redeemPoints}
@@ -2096,6 +2090,86 @@ export function CheckoutFlow() {
                     disabled={busy || redirecting}
                     onChoose={choosePromotion}
                   />
+                </div>
+
+                <div className="flex flex-col gap-4 rounded-xl bg-brand-soft/40 p-5">
+                  <SummaryRow
+                    label={`Items (${cart.resolved.reduce((sum, line) => sum + line.qty, 0)})`}
+                    value={formatNaira(majorUnits(totals.subtotal))}
+                  />
+                  {totals.discountTotal && totals.discountTotal.amount < 0 && (
+                    <SummaryRow
+                      label={totals.discount?.label ?? "Discount"}
+                      value={formatNaira(majorUnits(totals.discountTotal))}
+                      saving
+                    />
+                  )}
+                  <SummaryRow
+                    label={totals.shipping?.label ?? "Delivery"}
+                    value={formatNaira(majorUnits(totals.shipping?.amount ?? totals.shippingTotal))}
+                    under={chosenEta ? etaLabel(chosenEta) : undefined}
+                  />
+                  {totals.shipping && totals.shippingWaived && totals.shippingWaived.amount < 0 && (
+                    <SummaryRow
+                      label={totals.discount?.label ?? "Free delivery"}
+                      /* Subtract rounded amounts so delivery rows sum to the rounded charge. */
+                      value={formatNaira(
+                        majorUnits(totals.shippingTotal) - majorUnits(totals.shipping.amount),
+                      )}
+                      saving
+                    />
+                  )}
+                  <AddOnTotalRows
+                    rows={addOnRowsFor(
+                      (totals.addOns ?? []).map((addOn) => ({
+                        id: addOn.id,
+                        title: addOn.title,
+                        mode: addOn.mode,
+                        amount: addOn.amount.amount,
+                      })),
+                      totals.currency,
+                    )}
+                    offers={askedAddOns(offers)}
+                    disabled={busy || redirecting}
+                    onChange={(offer, choice) =>
+                      reprice({
+                        mutate: async () => {
+                          const rev = await currentCartRevision();
+                          if (!rev) {
+                            setError({ code: "gone" });
+                            return;
+                          }
+                          const result = await setAddOnChoice(offer.id, choice, rev.revision);
+                          if (result.ok) {
+                            setOffers(result.data.addOns);
+                            return;
+                          }
+                          if (result.error.code === "add_on_not_offered") {
+                            const again = await previewCheckout();
+                            if (again.ok) setOffers(addOnsOf(again.data));
+                            return;
+                          }
+                          applyError(result.error);
+                        },
+                      })
+                    }
+                  />
+                  {totals.taxTotal.amount > 0 && (
+                    <SummaryRow
+                      label={totals.tax?.label || "Tax"}
+                      value={formatNaira(majorUnits(totals.taxTotal))}
+                    />
+                  )}
+                  {/* The API's own label, and its own minus sign. */}
+                  {totals.adjustments.map((adjustment) => (
+                    <SummaryRow
+                      key={adjustment.code}
+                      label={adjustment.label}
+                      value={formatNaira(majorUnits(adjustment.amount))}
+                      saving={adjustment.amount.amount < 0}
+                    />
+                  ))}
+                  <div className="mt-1 flex flex-col border-t border-brand-line/60 pt-5">
                   <DiscountCodeField
                     applied={appliedDiscount}
                     disabled={busy || redirecting}
@@ -2124,157 +2198,10 @@ export function CheckoutFlow() {
                       })
                     }
                   />
-                  {/* ═══ EVERY ADD-ON THE SHOP ASKED ABOUT, CHANGEABLE HERE ═══
-                      An answer given on the extras step is a line in the
-                      frozen total, and this is the last place a correction
-                      has to be one click away — including an `ask` offer the
-                      rules raised only once the address was in, which arrives
-                      here unanswered and off the order. Same journey as a
-                      code: thaw, record the answer, re-freeze.
-                      `add_on_not_offered` is a silent re-read of the offers
-                      — the cart is thawed by then, so the preview answers —
-                      and never a banner. */}
-                  {askedAddOns(offers).map((offer) => (
-                    <AddOnReviewControl
-                      key={offer.id}
-                      offer={offer}
-                      disabled={busy || redirecting}
-                      onChange={(choice) =>
-                        reprice({
-                          mutate: async () => {
-                            const rev = await currentCartRevision();
-                            if (!rev) {
-                              setError({ code: "gone" });
-                              return;
-                            }
-                            const result = await setAddOnChoice(offer.id, choice, rev.revision);
-                            if (result.ok) {
-                              setOffers(result.data.addOns);
-                              return;
-                            }
-                            if (result.error.code === "add_on_not_offered") {
-                              const again = await previewCheckout();
-                              if (again.ok) setOffers(addOnsOf(again.data));
-                              return;
-                            }
-                            applyError(result.error);
-                          },
-                        })
-                      }
-                    />
-                  ))}
-                </div>
-
-                <div className="rounded-xl bg-brand-soft/40 p-5">
-                  <div className="flex items-start justify-between gap-3 py-1">
-                    <span className="min-w-0 text-sm text-muted-foreground">
-                      {`Items (${cart.resolved.reduce((sum, line) => sum + line.qty, 0)})`}
-                    </span>
-                    <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
-                      {formatNaira(majorUnits(totals.subtotal))}
-                    </span>
                   </div>
-                  {totals.discountTotal && totals.discountTotal.amount < 0 && (
-                    <div className="flex items-start justify-between gap-3 py-1">
-                      <span className="min-w-0 break-words text-sm text-muted-foreground">
-                        {totals.discount?.label ?? "Discount"}
-                      </span>
-                      <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
-                        {formatNaira(majorUnits(totals.discountTotal))}
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex items-start justify-between gap-3 py-1">
-                    {/* ═══ THE COURIER'S OWN NAME, NOT THE WORD "DELIVERY" ═══
-                        The freeze carries the option it charged, so the line
-                        says "Fez Delivery" where a courier quoted it and falls
-                        back to "Delivery" for a frozen total that predates the
-                        courier or for the flat zone rate, which has no name
-                        worth showing. `checkout-complete.tsx` already read the
-                        label this way; this step was the one screen still
-                        hardcoding it. */}
-                    <span className="min-w-0 text-sm text-muted-foreground">
-                      {totals.shipping?.label ?? "Delivery"}
-                      {/* The estimate the shopper was quoted, carried from the
-                          delivery step — a freeze deliberately does not store
-                          one, so this comes from the option they chose. */}
-                      {chosenEta && (
-                        <span className="block text-xs text-muted-foreground">{chosenEta}</span>
-                      )}
-                    </span>
-                    <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
-                      {formatNaira(majorUnits(totals.shipping?.amount ?? totals.shippingTotal))}
-                    </span>
-                  </div>
-                  {totals.shipping && totals.shippingWaived && totals.shippingWaived.amount < 0 && (
-                    <div className="flex items-start justify-between gap-3 py-1">
-                      <span className="min-w-0 break-words text-sm text-muted-foreground">
-                        {totals.discount?.label ?? "Free delivery"}
-                      </span>
-                      {/* Subtract rounded amounts so delivery rows sum to the rounded charge. */}
-                      <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
-                        {formatNaira(
-                          majorUnits(totals.shippingTotal) - majorUnits(totals.shipping.amount),
-                        )}
-                      </span>
-                    </div>
-                  )}
-                  {/* THE ADD-ONS, AFTER DELIVERY AND BEFORE THE TAX. The
-                      title is the operator's; the value is what the freeze
-                      CHARGED, or `Included` for one the rules put on the
-                      order for free — `addOnRowsFor` owns that rule. Absent
-                      from every total frozen before add-ons existed. */}
-                  <AddOnTotalRows
-                    rows={addOnRowsFor(
-                      (totals.addOns ?? []).map((addOn) => ({
-                        id: addOn.id,
-                        title: addOn.title,
-                        mode: addOn.mode,
-                        amount: addOn.amount.amount,
-                      })),
-                      totals.currency,
-                    )}
-                  />
-                  {totals.taxTotal.amount > 0 && (
-                    <div className="flex items-start justify-between gap-3 py-1">
-                      {/* The API's own label ("VAT") — the customer is told
-                          WHAT the line is, not the generic word for it. */}
-                      <span className="min-w-0 break-words text-sm text-muted-foreground">
-                        {totals.tax?.label || "Tax"}
-                      </span>
-                      <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
-                        {formatNaira(majorUnits(totals.taxTotal))}
-                      </span>
-                    </div>
-                  )}
-                  {/*
-                    * THE API'S OWN LABEL, RENDERED VERBATIM, and no sign added.
-                    * The amount is already negative — a discount is a negative
-                    * adjustment — so prefixing a minus renders "-−₦500". The
-                    * label is where the programme's nouns legitimately reach
-                    * this package: the admin composed the string from the
-                    * operator's configuration at the instant the total froze, so
-                    * it still describes what the customer agreed to even if the
-                    * programme is renamed tomorrow.
-                    */}
-                  {totals.adjustments.map((adjustment) => (
-                    <div
-                      key={adjustment.code}
-                      className="flex items-start justify-between gap-3 py-1"
-                    >
-                      <span className="min-w-0 break-words text-sm text-muted-foreground">
-                        {adjustment.label}
-                      </span>
-                      <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
-                        {formatNaira(majorUnits(adjustment.amount))}
-                      </span>
-                    </div>
-                  ))}
-                  <div className="mt-1 flex items-start justify-between gap-3 border-t border-brand-line pt-2">
-                    <span className="min-w-0 text-base font-semibold text-foreground">
-                      Total
-                    </span>
-                    <span className="shrink-0 font-mono text-base font-bold tabular-nums text-foreground">
+                  <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-brand-line/60 pt-5">
+                    <span className="text-sm font-semibold text-foreground">Total</span>
+                    <span className="shrink-0 font-mono text-lg font-bold tabular-nums text-foreground">
                       {formatNaira(majorUnits(totals.grandTotal))}
                     </span>
                   </div>

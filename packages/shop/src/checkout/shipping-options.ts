@@ -94,3 +94,12 @@ export function reconcileShippingSelection(
 export function shippingIsStale(quotedFor: string | null, current: string): boolean {
   return quotedFor !== null && quotedFor !== current;
 }
+
+/** "2 - 5 day(s)" is how a courier writes it. "2 to 5 days" is how a person reads it. */
+export const etaLabel = (eta: string): string =>
+  eta
+    .replace(/(\d)\s*[-\u2013]\s*(\d)/g, "$1 to $2")
+    .replace(/\b1 (day|hour|week)\(s\)/gi, (whole, unit: string, at: number, all: string) =>
+      /to $/.test(all.slice(0, at)) ? `1 ${unit}s` : `1 ${unit}`,
+    )
+    .replace(/\(s\)/gi, "s");

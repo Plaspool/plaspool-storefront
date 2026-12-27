@@ -6,7 +6,7 @@ import type { Address } from "../data/checkout-api";
 import { BLANK_ADDRESS, NEW_ADDRESS, keyOfSaved } from "./saved-address";
 
 const CARD =
-  "relative flex items-center gap-3 rounded-lg px-4 py-3 ring-1 transition-colors focus-within:ring-2 focus-within:ring-foreground focus-within:ring-offset-2";
+  "relative flex gap-3 rounded-lg px-4 py-3.5 ring-1 transition-colors focus-within:ring-2 focus-within:ring-foreground focus-within:ring-offset-2";
 
 export function SavedAddressList({
   addresses,
@@ -38,7 +38,7 @@ export function SavedAddressList({
             key={key}
             className={cn(CARD, active ? "bg-brand-soft/60 ring-brand" : "bg-brand-soft/25 ring-transparent hover:bg-brand-soft/50")}
           >
-            <MapPin aria-hidden="true" className={cn("h-4 w-4 shrink-0", active ? "text-foreground" : "text-muted-foreground")} />
+            <MapPin aria-hidden="true" className={cn("mt-0.5 h-4 w-4 shrink-0", active ? "text-foreground" : "text-muted-foreground")} />
             <label className="min-w-0 flex-1 cursor-pointer text-sm after:absolute after:inset-0">
               <input
                 type="radio"
@@ -47,21 +47,22 @@ export function SavedAddressList({
                 checked={active}
                 onChange={() => onChoose(key, saved)}
               />
-              <span className="block truncate font-medium text-foreground">
+              <span className="block break-words font-medium leading-5 text-foreground">
                 {[shown.line1, shown.line2].filter(Boolean).join(", ")}
               </span>
-              <span className="block truncate text-xs text-muted-foreground">
+              <span className="mt-1 block break-words text-xs text-muted-foreground">
                 {[shown.city, shown.region, shown.postalCode].filter(Boolean).join(", ")}
               </span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {[shown.name, shown.phone].filter(Boolean).join(" · ")}
+              <span className="mt-1 block break-words text-xs text-muted-foreground">
+                {shown.name}
               </span>
+              {shown.phone && <span className="mt-1 block text-xs text-muted-foreground">{shown.phone}</span>}
             </label>
             {active && !editing && (
               <button
                 type="button"
                 onClick={onEdit}
-                className="relative z-10 min-h-11 shrink-0 px-2 text-sm font-medium text-foreground underline underline-offset-4"
+                className="relative z-10 shrink-0 self-start text-[13px] after:absolute after:-inset-3 font-medium text-foreground underline underline-offset-4"
               >
                 Edit
               </button>
@@ -94,7 +95,7 @@ export function SavedAddressList({
           checked={chosen === NEW_ADDRESS}
           onChange={() => onChoose(NEW_ADDRESS, BLANK_ADDRESS)}
         />
-        <Plus aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <Plus aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
         Somewhere else
       </label>
     </fieldset>

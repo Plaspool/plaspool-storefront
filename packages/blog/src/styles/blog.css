@@ -440,7 +440,7 @@
 .blog .post-grid {
   margin-top: var(--s6);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
   gap: var(--s5);
   align-items: stretch;
 }
@@ -1449,6 +1449,13 @@
 }
 .blog .blog-head--center .blog-head__sub {
   margin-inline: auto;
+}
+@media (max-width: 40rem) {
+  .blog .blog-head--center .blog-head__title {
+    font-size: 1.75rem;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
 }
 
 /* The masthead's controls stack and centre instead of sitting on one
