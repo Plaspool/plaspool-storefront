@@ -11,6 +11,7 @@ import { listSavedAddresses } from "../data/orders-api";
 import { readSavedAddress } from "../checkout/saved-address";
 import type { Address } from "../data/checkout-api";
 import { AccountShell } from "./account-shell";
+import { More } from "../components/more";
 
 /**
  * `/account/settings` — who you are signed in as, and the things that can
@@ -96,8 +97,7 @@ export function AccountSettingsPage() {
              instead of each one being someone's memory. */
           className="mt-6 border border-destructive-strong px-4 py-3 text-sm text-destructive-strong"
         >
-          We couldn&apos;t reach your account just now. This doesn&apos;t mean you&apos;re signed
-          out — try again in a moment.
+          We couldn&apos;t load your account. Please try again.
         </p>
         <Button
           type="button"
@@ -159,47 +159,40 @@ export function AccountSettingsPage() {
         </div>
       </div>
 
-      <p className="mt-6 text-sm text-muted-foreground">
-        You&apos;re signed in with this email address. It comes from the account you signed in
-        with, so it isn&apos;t changed here — sign in with a different one to use a different
-        address.
-      </p>
-
       <section aria-labelledby="account-addresses" className="mt-10">
-        <h2
-          id="account-addresses"
-          className="border-b border-brand-line pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-        >
+        <h2 id="account-addresses" className="text-sm font-semibold text-foreground">
           Delivery addresses
         </h2>
         {addresses.length === 0 ? (
-          <p className="mt-4 text-sm text-muted-foreground">
-            Nowhere yet. Addresses appear here once something has been delivered to them, and
-            they&apos;re offered at checkout so you don&apos;t retype them.
-          </p>
+          <div className="mt-3 flex items-center gap-3 rounded-xl border border-dashed border-brand-line p-4 text-sm text-muted-foreground">
+            <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-brand" />
+            Addresses you order to show up here.
+          </div>
         ) : (
-          <>
-            <ul className="mt-4 flex flex-col divide-y divide-brand-line border-b border-brand-line">
-              {addresses.map((a, i) => (
-                <li key={`${a.line1}-${i}`} className="flex items-start gap-3 py-3">
-                  <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                  <address className="min-w-0 text-sm not-italic">
-                    <span className="block font-medium text-foreground">{a.name}</span>
-                    <span className="block text-muted-foreground">
-                      {[a.line1, a.line2, a.city, a.region, a.postalCode].filter(Boolean).join(", ")}
-                    </span>
-                    {a.phone && <span className="block text-muted-foreground">{a.phone}</span>}
-                  </address>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-muted-foreground">
-              These are the addresses your orders went to, so there is nothing to edit here —
-              checkout offers them, and a new one is saved by using it.
-            </p>
-          </>
+          <ul className="mt-3 flex flex-col gap-3">
+            {addresses.map((a, i) => (
+              <li key={`${a.line1}-${i}`} className="flex items-start gap-3 rounded-xl bg-brand-soft/40 p-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-background text-brand">
+                  <MapPin aria-hidden="true" className="h-5 w-5" />
+                </span>
+                <address className="min-w-0 text-[13px] not-italic leading-5 text-muted-foreground">
+                  <span className="block break-words text-sm font-medium text-foreground">
+                    {[a.line1, a.line2].filter(Boolean).join(", ")}
+                  </span>
+                  <span className="block">{[a.city, a.region, a.postalCode].filter(Boolean).join(", ")}</span>
+                  <span className="block">{a.name}</span>
+                  {a.phone && <span className="block">{a.phone}</span>}
+                </address>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
+
+      <More label="Change my details" className="mt-6">
+        <p>To add an address, use it at checkout.</p>
+        <p>To use another email, sign out and sign in with it.</p>
+      </More>
 
       <Button
         type="button"

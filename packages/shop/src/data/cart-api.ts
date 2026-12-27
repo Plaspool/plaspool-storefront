@@ -237,6 +237,10 @@ export interface AddOnOffer {
   units?: number;
   /** Whether the add-on is charged once per order or once per item. */
   basis?: AddOnBasis;
+  /** The shop made this compulsory while its conditions hold. There is no choice to offer. */
+  required?: boolean;
+  /** Why, in a few words, such as "For 5 or more items". */
+  requiredWhy?: string | null;
   /**
    * `"ask"` — not in the price, offer to add it. `"include"` — on the order
    * automatically, no choice. `"opt_out"` — ALREADY IN THE PRICE, offer to

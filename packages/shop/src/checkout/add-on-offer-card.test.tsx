@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { AddOnOfferCard, AddOnOfferList, AddOnPendingSummary } from "./add-on-offer-card";
-import { AddOnReviewControl, AddOnTotalRows } from "./add-on-review-control";
+import { AddOnReviewControl, AddOnTotalRows, AddOnsLeftOff } from "./add-on-review-control";
 import { addOnRowsFor } from "./add-ons";
 import type { AddOnOffer } from "../data/cart-api";
 
@@ -160,7 +160,7 @@ describe("the review step's control", () => {
       <AddOnReviewControl offer={offer({ choice: "accepted" })} onChange={() => {}} />,
     );
     expect(html).toContain("Velvet pouch");
-    expect(html).toMatch(/<button[^>]*>Remove<\/button>/);
+    expect(html).toMatch(/<button.*Remove<\/button>/);
     expect(html).not.toMatch(/>Add /);
   });
 
@@ -168,7 +168,7 @@ describe("the review step's control", () => {
     const html = renderToStaticMarkup(
       <AddOnReviewControl offer={offer({ choice: "declined" })} onChange={() => {}} />,
     );
-    expect(html).toContain("Velvet pouch: Add it");
+    expect(html).toContain('Velvet pouch: Add"');
     expect(html).not.toContain("velvet pouch");
     expect(html).not.toContain("Remove");
   });
@@ -180,22 +180,19 @@ describe("the review step's control", () => {
     const html = renderToStaticMarkup(
       <AddOnReviewControl offer={offer({ choice: null })} onChange={() => {}} />,
     );
-    expect(html).toContain("Velvet pouch: Add it");
+    expect(html).toContain('Velvet pouch: Add"');
     expect(html).not.toContain("Remove");
   });
 
-  it("says Free where the rule charges nothing, in both states", () => {
-    for (const choice of ["accepted", "declined"] as const) {
-      const html = renderToStaticMarkup(
-        <AddOnTotalRows
-          rows={[]}
-          offers={[offer({ choice, amount: { amount: 0, currency: "NGN" } })]}
-          onChange={() => {}}
-        />,
-      );
-      expect(html).toContain("Free");
-      expect(html).not.toContain("₦0");
-    }
+  it("says Free on a declined add-on the rule charges nothing for", () => {
+    const html = renderToStaticMarkup(
+      <AddOnsLeftOff
+        offers={[offer({ choice: "declined", amount: { amount: 0, currency: "NGN" } })]}
+        onChange={() => {}}
+      />,
+    );
+    expect(html).toContain("Free");
+    expect(html).not.toContain("₦0");
   });
 
   it("holds while a repricing is in flight, in either state", () => {

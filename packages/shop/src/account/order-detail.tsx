@@ -479,7 +479,7 @@ export function OrderDetail({
                 figure below is smaller than subtotal + delivery + tax. The
                 column silently stopped adding up, with the missing ₦2,000
                 accounted for nowhere on the page — the per-add-on row above
-                does say "Packaging — Removed", but that is a different
+                does say "Packaging removed", but that is a different
                 section, and this is the arithmetic.
 
                 Through `savingLabel` for the reason every other negative

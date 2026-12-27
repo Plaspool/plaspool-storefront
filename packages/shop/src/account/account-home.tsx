@@ -97,8 +97,7 @@ export function AccountHomePage({ programName }: { programName: string | null })
              wrong. See the note on the token in `globals.css`. */
           className="mt-6 border border-destructive-strong px-4 py-3 text-sm text-destructive-strong"
         >
-          We couldn&apos;t reach your account just now. This doesn&apos;t mean you&apos;re signed
-          out — try again in a moment.
+          We couldn&apos;t load your account. Please try again.
         </p>
         <Button
           type="button"

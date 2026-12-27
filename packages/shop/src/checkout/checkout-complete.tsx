@@ -512,7 +512,7 @@ function statusFor(phase: Phase, signedIn: boolean | null): StatusCopy {
       return {
         icon: <LinkIcon aria-hidden="true" />,
         title: "Nothing to confirm here",
-        body: "This page confirms a payment coming back from checkout. If you were sent here directly, head to the store instead.",
+        body: "There's no payment to check on this page.",
         action: (
           <Button asChild>
             <Link href="/store">Go to the store</Link>
@@ -526,8 +526,8 @@ function statusFor(phase: Phase, signedIn: boolean | null): StatusCopy {
         affirmative: true,
         title: "Payment received",
         body: signedIn
-          ? "We are creating your order now. It takes about a minute. Your receipt is on its way to your email."
-          : "We are creating your order now. It takes about a minute. Your receipt is on its way to your email, so keep it safe.",
+          ? "Your order will be ready in about a minute."
+          : "Your receipt is on its way. Keep that email safe.",
         action: (
           <div className="flex flex-wrap items-center justify-center gap-3">
             {signedIn ? (
@@ -548,7 +548,7 @@ function statusFor(phase: Phase, signedIn: boolean | null): StatusCopy {
       return {
         icon: <Clock aria-hidden="true" />,
         title: "Still confirming your payment",
-        body: "This is not a decline — confirmation is just taking longer than usual. We'll email your order confirmation once it's through, usually within about ten minutes, so you don't need to keep this page open. Keep the email you get from Paystack as your record either way.",
+        body: "It hasn't failed, it's just slow. We'll email you, usually within ten minutes. You can close this page.",
         action: (
           <Button type="button" onClick={() => window.location.reload()}>
             Check again
@@ -566,8 +566,8 @@ function statusFor(phase: Phase, signedIn: boolean | null): StatusCopy {
         title: "Payment not completed",
         body:
           phase.intent?.status === "cancelled"
-            ? "This payment was cancelled before it finished. Your cart still has the items — go back and try again."
-            : "This payment was not captured. Your cart still has the items — go back and try again.",
+            ? "You cancelled it. Your cart is still full."
+            : "It didn't go through. Your cart is still full.",
         action: (
           <Button asChild tone="default">
             <Link href="/cart">
@@ -582,7 +582,7 @@ function statusFor(phase: Phase, signedIn: boolean | null): StatusCopy {
       return {
         icon: <XCircle aria-hidden="true" />,
         title: "Couldn't find that payment",
-        body: "This reference doesn't match a payment we know about. If you were charged, the amount will show on your statement — contact support with that reference rather than retrying.",
+        body: "If you were charged, contact us before you try again.",
         action: (
           <Button asChild>
             <Link href="/store">Go to the store</Link>

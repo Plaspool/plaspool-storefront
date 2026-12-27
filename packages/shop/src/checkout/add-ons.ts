@@ -209,8 +209,14 @@ export function addOnUnitLabel(offer: AddOnOffer): string | null {
  */
 export const INCLUDED = "Included";
 
+/** What a kept `opt_out` is worth, for the money column: it is already in the item price. */
+export function includedMoneyLabel(offer: AddOnOffer): string {
+  const worth = potentialSavingOf(offer);
+  return worth > 0 ? `${savingAmountLabel(worth)} ${INCLUDED.toLowerCase()}` : INCLUDED;
+}
+
 /** What a totals row says for an add-on the shopper took back out. Paired with
- *  a negative value, so the row reads "Packaging — Removed … − ₦2,000". */
+ *  a negative value, so the row reads "Packaging removed … − ₦2,000". */
 export const REMOVED = "Removed";
 
 /** One row of a totals panel, ready to draw: what to call it, what to print
@@ -262,7 +268,7 @@ export function addOnRowsFor(
     const included = addOn.mode === "included" && addOn.amount === 0;
     return {
       key: addOn.id ?? `add-on-${index}`,
-      label: addOn.mode === "removed" ? `${addOn.title} — ${REMOVED}` : addOn.title,
+      label: addOn.mode === "removed" ? `${addOn.title} ${REMOVED.toLowerCase()}` : addOn.title,
       value: saving
         ? savingLabel(addOn.amount)
         : included

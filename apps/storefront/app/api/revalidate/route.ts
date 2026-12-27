@@ -112,71 +112,25 @@ export async function POST(request: NextRequest) {
 
   const body: unknown = await request.json().catch(() => null);
   const record = body !== null && typeof body === "object" ? (body as Record<string, unknown>) : null;
-  const rawScope = record?.scope;
-  const scope: RevalidateScope =
-    rawScope === undefined || rawScope === null ? "catalog" : (rawScope as RevalidateScope);
-
-  if (typeof scope !== "string" || !VALID_SCOPES.has(scope)) {
-    console.warn(
-      "[cache:revalidate]",
-      JSON.stringify({ event: "rejected", reason: "invalid_scope", scope: rawScope, status: 400 }),
-    );
-    return NextResponse.json({ ok: false, message: "invalid scope" }, { status: 400 });
-  }
-
-  const rawSlug = record?.slug;
-  let slug: string | undefined;
-  if (rawSlug !== undefined && rawSlug !== null) {
-    if (typeof rawSlug !== "string" || !SLUG.test(rawSlug)) {
-      console.warn(
-        "[cache:revalidate]",
-        JSON.stringify({ event: "rejected", reason: "invalid_slug", scope, status: 400 }),
-      );
-      return NextResponse.json(
-        { ok: false, message: "slug must match /^[a-z0-9][a-z0-9-]{0,79}$/" },
-        { status: 400 },
-      );
-    }
-    slug = rawSlug;
-  }
+  /* One change is the body itself. Several arrive together under `changes`. */
+  const wanted: unknown[] = Array.isArray(record?.changes) ? record.changes.slice(0, MAX_CHANGES) : [record];
+  if (wanted.length === 0) wanted.push(null);
 
   const tags = new Set<string>();
-  switch (scope) {
-    case "catalog":
-      tags.add(CATALOG_TAG);
-      if (slug) tags.add(productTag(slug));
-      break;
-    case "reviews":
-      tags.add(REVIEWS_TAG);
-      if (slug) tags.add(reviewsTag(slug));
-      break;
-    case "marketing":
-      tags.add(MARKETING_TAG);
-      break;
-    case "add-ons":
-      tags.add(ADDONS_TAG);
-      if (slug) tags.add(productTag(slug));
-      break;
-    case "blog":
-      tags.add("posts");
-      tags.add("terms");
-      tags.add("featured");
-      if (slug) tags.add(`post-${slug}`);
-      break;
-    case "all":
-      tags.add(CATALOG_TAG);
-      tags.add(REVIEWS_TAG);
-      tags.add(MARKETING_TAG);
-      tags.add(ADDONS_TAG);
-      tags.add("posts");
-      tags.add("terms");
-      tags.add("featured");
-      if (slug) {
-        tags.add(productTag(slug));
-        tags.add(reviewsTag(slug));
-        tags.add(`post-${slug}`);
-      }
-      break;
+  const warm = new Set<string>();
+  const changes: { scope: RevalidateScope; slug: string | null }[] = [];
+  for (const raw of wanted) {
+    const read = readChange(raw);
+    if ("refused" in read) {
+      console.warn(
+        "[cache:revalidate]",
+        JSON.stringify({ event: "rejected", reason: read.reason, status: 400 }),
+      );
+      return NextResponse.json({ ok: false, message: read.refused }, { status: 400 });
+    }
+    changes.push({ scope: read.scope, slug: read.slug ?? null });
+    for (const tag of tagsFor(read.scope, read.slug)) tags.add(tag);
+    for (const path of pathsFor(read.scope, read.slug)) warm.add(path);
   }
 
   const revalidated = [...tags];
@@ -188,12 +142,61 @@ export async function POST(request: NextRequest) {
     "[cache:revalidate]",
     JSON.stringify({
       event: "purged",
-      scope,
-      slug: slug ?? null,
+      changes,
       tags: revalidated,
       durationMs: Date.now() - startedAt,
     }),
   );
 
-  return NextResponse.json({ ok: true, scope, revalidated });
+  return NextResponse.json({ ok: true, scope: changes[0].scope, revalidated, warm: [...warm].slice(0, MAX_WARM) });
+}
+
+const MAX_CHANGES = 40;
+const MAX_WARM = 4;
+
+function readChange(
+  raw: unknown,
+): { scope: RevalidateScope; slug?: string } | { refused: string; reason: string } {
+  const record = raw !== null && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
+  const scope = record?.scope ?? "catalog";
+  if (typeof scope !== "string" || !VALID_SCOPES.has(scope)) {
+    return { refused: "invalid scope", reason: "invalid_scope" };
+  }
+  const slug = record?.slug ?? undefined;
+  if (slug !== undefined && (typeof slug !== "string" || !SLUG.test(slug))) {
+    return { refused: "slug must match /^[a-z0-9][a-z0-9-]{0,79}$/", reason: "invalid_slug" };
+  }
+  return { scope: scope as RevalidateScope, slug };
+}
+
+function tagsFor(scope: RevalidateScope, slug: string | undefined): string[] {
+  const blog = ["posts", "terms", "featured", ...(slug ? [`post-${slug}`] : [])];
+  switch (scope) {
+    case "catalog":
+      return [CATALOG_TAG, ...(slug ? [productTag(slug)] : [])];
+    case "reviews":
+      return [REVIEWS_TAG, ...(slug ? [reviewsTag(slug)] : [])];
+    case "marketing":
+      return [MARKETING_TAG];
+    case "add-ons":
+      return [ADDONS_TAG, ...(slug ? [productTag(slug)] : [])];
+    case "blog":
+      return blog;
+    case "all":
+      return [
+        CATALOG_TAG,
+        REVIEWS_TAG,
+        MARKETING_TAG,
+        ADDONS_TAG,
+        ...(slug ? [productTag(slug), reviewsTag(slug)] : []),
+        ...blog,
+      ];
+  }
+}
+
+/** The pages worth rendering again straight away. The caller loads them. */
+function pathsFor(scope: RevalidateScope, slug: string | undefined): string[] {
+  if (scope === "blog") return slug ? ["/posts", `/posts/${slug}`] : ["/posts"];
+  if (scope === "reviews") return slug ? [`/store/products/${slug}`] : [];
+  return slug ? [`/store/products/${slug}`, "/store"] : ["/store"];
 }
