@@ -1,3 +1,4 @@
+import { shopFetch } from "./http";
 import { COMMERCE_API_BASE } from "./config";
 
 /**
@@ -77,7 +78,7 @@ export interface LedgerPage {
 
 async function read<T>(path: string): Promise<T | null> {
   try {
-    const res = await fetch(`${COMMERCE_API_BASE}/api/marketing${path}`, {
+    const res = await shopFetch(`${COMMERCE_API_BASE}/api/marketing${path}`, {
       credentials: "include",
     });
     // A 401 is the ordinary answer for a guest, not an exception — every caller

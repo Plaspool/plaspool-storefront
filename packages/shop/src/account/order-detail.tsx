@@ -27,6 +27,7 @@ import {
    `orders-api.ts` — that moment is not this change. */
 import { itemCount } from "./orders-list";
 import { useCart } from "../cart/cart-context";
+import { troubleNow } from "../data/http";
 import { getOrder, getOrderEvents } from "../data/orders-api";
 import type { Order, OrderAddOn, OrderEvent, OrderLine } from "../data/orders-api";
 import type { LineImageIndex } from "../data/catalog";
@@ -194,7 +195,7 @@ export function OrderDetailPage({ lineImages }: { lineImages: LineImageIndex }) 
         <EmptyState
           icon={<PackageX aria-hidden="true" />}
           title="Couldn't load that order"
-          body="Something went wrong reaching your order — refresh to try again."
+          body={troubleNow().body}
           action={
             <Button type="button" onClick={retry}>
               Try again

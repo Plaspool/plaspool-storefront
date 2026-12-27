@@ -11,6 +11,7 @@ import { cn, JsonLd, ThemeProvider } from "@plaspool/ui";
 // Nav and Footer moved to `(site)/layout.tsx` — the shop route group brings its
 // own chrome, and rendering both here doubled them on every /store page.
 import { CookieBanner, GoogleAnalytics } from "@plaspool/web";
+import { ConnectionNotice } from "@plaspool/shop";
 import { siteConfig } from "@plaspool/brand";
 
 import { Inter as FontSans, JetBrains_Mono, Spectral } from "next/font/google";
@@ -234,6 +235,7 @@ export default function RootLayout({
               link's target. The root layout owns only what is genuinely global. */}
           {children}
         </ThemeProvider>
+        <ConnectionNotice />
         <CookieBanner />
         <GoogleAnalytics />
         <VercelAnalytics />

@@ -7,6 +7,7 @@ import { Recycle } from "lucide-react";
 import { Button, SkeletonRegion, TextSkeleton } from "@plaspool/ui";
 
 import { EmptyState } from "../components/empty-state";
+import { troubleText } from "../data/http";
 import { readShopSession } from "../data/auth-api";
 import { listMyReturns } from "../data/returns-api";
 import type { MyReturn } from "../data/returns-api";
@@ -163,7 +164,7 @@ export function ReturnsView({
           role="alert"
           className="mt-8 border border-destructive-strong px-4 py-3 text-sm text-destructive-strong"
         >
-          We couldn&apos;t load your returns just now. Try again in a moment.
+          {troubleText()}
         </p>
       ) : items.length === 0 ? (
         <div className="mt-8">

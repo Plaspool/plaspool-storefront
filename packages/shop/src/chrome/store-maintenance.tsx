@@ -2,68 +2,90 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { CloudOff, PackageOpen } from "lucide-react";
 import { Button, Container, Section } from "@plaspool/ui";
+import { useOnline } from "./use-online";
 
-/** How long the notice sits before it asks the shop again, in seconds. */
-const RETRY_SECONDS = 20;
+/** Seconds before each automatic reload. After the last one the page waits for the shopper. */
+const WAITS = [20, 40, 90, 180];
+const KEY = "plaspool:down";
+const FORGET_MS = 15 * 60_000;
 
-/**
- * The store's out-of-service notice, shown by `ShopShell` in place of every
- * shop page when the commerce API could not be reached at all.
- *
- * It reads NOTHING. No catalogue, no currency config, no review aggregate — a
- * maintenance page that depends on the thing that is down is a maintenance page
- * that renders a second failure. So it is static markup plus one timer, and it
- * is a client component only for that timer.
- *
- * THE COUNTDOWN IS THE POINT, not decoration. This renders during a server
- * render, and the shop's pages are incrementally cached — a catalogue read that
- * blinks for one second can therefore freeze the notice into a cached route for
- * that route's whole window (five minutes on `/store`, an hour on a product
- * page). Reloading on a timer means the recovery is bounded by twenty seconds
- * and a background revalidation, instead of however long the cache entry had
- * left. A shopper who is already on the page when the shop comes back sees it
- * come back.
- */
-export interface StoreMaintenanceProps {
-  /** Stated on the notice. Defaults to the retry interval. */
-  retrySeconds?: number;
+function triesSoFar(): number {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as { tries: number; at: number } | null;
+    return saved && Date.now() - saved.at < FORGET_MS ? saved.tries : 0;
+  } catch {
+    return WAITS.length;
+  }
 }
 
-export function StoreMaintenance({ retrySeconds = RETRY_SECONDS }: StoreMaintenanceProps) {
-  const [seconds, setSeconds] = useState(retrySeconds);
+function reload(tries: number) {
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify({ tries, at: Date.now() }));
+  } catch {
+    /* Without storage nothing counts the reloads, and `triesSoFar` then allows none. */
+  }
+  window.location.reload();
+}
+
+export interface StoreMaintenanceProps {
+  /** The error's own reference, when there is one to quote to us. */
+  reference?: string;
+}
+
+/** Shown in place of a page that could not load. It reads nothing, since whatever it read could be down too. */
+export function StoreMaintenance({ reference }: StoreMaintenanceProps) {
+  const online = useOnline();
+  const [tries, setTries] = useState<number | null>(null);
+  const [seconds, setSeconds] = useState<number | null>(null);
 
   useEffect(() => {
-    if (seconds <= 0) {
-      window.location.reload();
-      return;
-    }
-    const id = setTimeout(() => setSeconds(seconds - 1), 1000);
+    const id = setTimeout(() => {
+      const so = triesSoFar();
+      setTries(so);
+      setSeconds(WAITS[so] ?? null);
+    }, 0);
     return () => clearTimeout(id);
-  }, [seconds]);
+  }, []);
 
+  useEffect(() => {
+    if (seconds === null || tries === null || !online) return;
+    const id = setTimeout(() => {
+      if (document.hidden) return setSeconds(Math.max(seconds, 3));
+      if (seconds <= 1) reload(tries + 1);
+      else setSeconds(seconds - 1);
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [seconds, tries, online]);
+
+  const Icon = online ? PackageOpen : CloudOff;
   return (
     <Section>
       <Container>
-        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-6 text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-            PlaSpool
-          </p>
+        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-5 text-center" role="status">
+          <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-soft text-foreground">
+            <Icon className="h-7 w-7" />
+          </span>
           <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            We&apos;ll be right back
+            {online ? "We'll be right back" : "You're offline"}
           </h1>
           <p className="max-w-md text-muted-foreground">
-            We&apos;re updating the shop. Your basket and orders are safe.
-          </p>
-          <p className="text-sm text-muted-foreground">
-            This page retries in {seconds} second{seconds === 1 ? "" : "s"}.
+            {online
+              ? "This page is taking a short break. Your basket and orders are safe."
+              : "Check your connection. Your basket and orders are safe."}
           </p>
           <div className="flex flex-wrap justify-center gap-3 not-prose">
-            <Button onClick={() => window.location.reload()}>Try again now</Button>
+            <Button onClick={() => reload(0)}>Try again</Button>
             <Button asChild variant="outline">
               <Link href="/contact">Contact us</Link>
             </Button>
           </div>
+          <p className="min-h-5 text-sm text-muted-foreground">
+            {online && seconds !== null && `Checking again in ${seconds} second${seconds === 1 ? "" : "s"}`}
+            {online && tries !== null && seconds === null && "Still not back. Try again in a few minutes."}
+          </p>
+          {reference && <p className="text-xs text-muted-foreground">Reference: {reference}</p>}
         </div>
       </Container>
     </Section>

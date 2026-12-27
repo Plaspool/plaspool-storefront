@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Button, Skeleton } from "@plaspool/ui";
+import { isDown, shopFetch, troubleNow } from "../data/http";
 import { AccountShell } from "../account/account-shell";
 import { Link } from "../components/link";
 import { CheckoutBox } from "./checkout-box";
@@ -27,7 +28,7 @@ export function PrintRequestPage({ link }: { link: string }) {
   const url = linkUrl(link);
   const [print, setPrint] = React.useState<Print | null>(null);
   const [settings, setSettings] = React.useState<PrintSettings | null>(null);
-  const [missing, setMissing] = React.useState(false);
+  const [missing, setMissing] = React.useState<"gone" | "down" | null>(null);
   const [progress, setProgress] = React.useState<number | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [fileVersion, setFileVersion] = React.useState(0);
@@ -36,13 +37,16 @@ export function PrintRequestPage({ link }: { link: string }) {
   React.useEffect(() => {
     let live = true;
     void readPrintSettings().then((next) => live && setSettings(next));
-    void fetch(url)
+    void shopFetch(url)
       .then(async (res) => {
-        if (!res.ok) throw new Error("missing");
+        if (!res.ok) {
+          if (live) setMissing(isDown(res.status) ? "down" : "gone");
+          return;
+        }
         const body = (await res.json()) as { print: Print };
         if (live) setPrint(body.print);
       })
-      .catch(() => live && setMissing(true));
+      .catch(() => live && setMissing("down"));
     return () => {
       live = false;
     };
@@ -69,7 +73,7 @@ export function PrintRequestPage({ link }: { link: string }) {
     setCancelling(true);
     setError(null);
     try {
-      const res = await fetch(`${url}/cancel`, { method: "POST" });
+      const res = await shopFetch(`${url}/cancel`, { method: "POST" });
       if (!res.ok) throw new Error("refused");
       setPrint(((await res.json()) as { print: Print }).print);
     } catch {
@@ -83,10 +87,18 @@ export function PrintRequestPage({ link }: { link: string }) {
     return (
       <AccountShell>
         <h1 className="text-2xl font-semibold text-foreground">We couldn&apos;t open this print</h1>
-        <p className="mb-4 mt-2 text-muted-foreground">Open it from your 3D prints instead.</p>
-        <Button asChild variant="outline">
-          <Link href="/account/prints">Your 3D prints</Link>
-        </Button>
+        <p className="mb-4 mt-2 text-muted-foreground">
+          {missing === "down" ? troubleNow().body : "Open it from your 3D prints instead."}
+        </p>
+        {missing === "down" ? (
+          <Button type="button" variant="outline" onClick={() => window.location.reload()}>
+            Try again
+          </Button>
+        ) : (
+          <Button asChild variant="outline">
+            <Link href="/account/prints">Your 3D prints</Link>
+          </Button>
+        )}
       </AccountShell>
     );
   }
@@ -164,7 +176,7 @@ export function PrintRequestPage({ link }: { link: string }) {
               key: String(fileVersion),
               name: print.fileName,
               load: async () => {
-                const res = await fetch(`${url}/file`, { cache: "no-store" });
+                const res = await shopFetch(`${url}/file`, { cache: "no-store" });
                 if (!res.ok) throw new Error("model");
                 return res.arrayBuffer();
               },

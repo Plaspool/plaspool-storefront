@@ -1,3 +1,4 @@
+import { serverFetch } from "./http";
 import { COMMERCE_API_BASE } from "./config";
 
 /**
@@ -326,7 +327,7 @@ export const DELIVERY_CONFIG_PATH = "/api/public/shop/delivery-config";
  */
 export async function readDeliveryConfig(): Promise<DeliveryConfig> {
   try {
-    const res = await fetch(`${COMMERCE_API_BASE}${DELIVERY_CONFIG_PATH}`, {
+    const res = await serverFetch(`${COMMERCE_API_BASE}${DELIVERY_CONFIG_PATH}`, {
       // No `credentials`. See the header — this response is shared-cached.
       cache: "no-store",
     });

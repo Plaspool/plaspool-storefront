@@ -86,7 +86,7 @@ export async function blogFetch<T>(
       clearTimeout(timer);
     }
 
-    await new Promise((r) => setTimeout(r, Math.min(1000 * 2 ** (attempt - 1), 5000)));
+    await new Promise((r) => setTimeout(r, Math.min(1000 * 2 ** (attempt - 1), 5000) * (0.5 + Math.random() / 2)));
   }
 
   throw new BlogAPIError("Unreachable", 502, url);
