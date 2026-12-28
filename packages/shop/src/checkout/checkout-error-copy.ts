@@ -185,6 +185,11 @@ export function errorCopy(
         title: "That discount is no longer offered",
         body: "The offer changed while you were deciding. Your order is otherwise ready — carry on at the price shown.",
       };
+    case "shipping_changed":
+      return {
+        title: "Your delivery options changed",
+        body: "The one you picked is no longer available. Check the options below and carry on.",
+      };
     case "outside_service_region":
       /* THE `simple`-MODE REFUSAL, AND IT NEEDS ITS OWN SENTENCE. The admin
          gave this a different code from `outside_delivery_area` precisely
