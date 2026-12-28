@@ -1,4 +1,4 @@
-const CACHE = 'plaspool-offline-v1';
+const CACHE = 'plaspool-offline-v2';
 const PAGE = '/offline.html';
 
 self.addEventListener('install', (event) => {
