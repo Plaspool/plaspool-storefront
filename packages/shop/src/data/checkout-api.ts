@@ -606,15 +606,21 @@ export function startCheckout(): Promise<CheckoutResult<{ reservations: Reservat
   return request("/checkout/start", { method: "POST" });
 }
 
-export function setCheckoutAddress(
+export async function setCheckoutAddress(
   shipping: Address,
   baseRevision: number,
   email?: string,
 ): Promise<CheckoutResult<{ zone: string; options: ShippingOption[] }>> {
-  return request("/checkout/addresses", {
-    method: "PUT",
-    body: JSON.stringify({ shipping, baseRevision, ...(email ? { email } : {}) }),
-  });
+  const put = (extra: { email?: string }) =>
+    request<{ zone: string; options: ShippingOption[] }>("/checkout/addresses", {
+      method: "PUT",
+      body: JSON.stringify({ shipping, baseRevision, ...extra }),
+    });
+  if (!email) return put({});
+  const result = await put({ email });
+  /* The email only finds an earlier order to share a parcel with, so a server that will not take it is asked without it. */
+  if (!result.ok && result.error.code === "field" && result.error.field === "email") return put({});
+  return result;
 }
 
 /**
