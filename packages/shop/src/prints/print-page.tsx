@@ -24,7 +24,7 @@ const HEADLINE: Record<PrintStage, string> = {
   cancelled: "You cancelled this request",
 };
 
-export function PrintRequestPage({ link }: { link: string }) {
+export function PrintRequestPage({ link, showPrints }: { link: string; showPrints: boolean }) {
   const url = linkUrl(link);
   const [print, setPrint] = React.useState<Print | null>(null);
   const [settings, setSettings] = React.useState<PrintSettings | null>(null);
@@ -88,7 +88,7 @@ export function PrintRequestPage({ link }: { link: string }) {
       <AccountShell>
         <h1 className="text-2xl font-semibold text-foreground">We couldn&apos;t open this print</h1>
         <p className="mb-4 mt-2 text-muted-foreground">
-          {missing === "down" ? troubleNow().body : "Open it from your 3D prints instead."}
+          {missing === "down" ? troubleNow().body : showPrints ? "Open it from your 3D prints instead." : "Check the link in your email, or contact us."}
         </p>
         {missing === "down" ? (
           <Button type="button" variant="outline" onClick={() => window.location.reload()}>
@@ -96,7 +96,7 @@ export function PrintRequestPage({ link }: { link: string }) {
           </Button>
         ) : (
           <Button asChild variant="outline">
-            <Link href="/account/prints">Your 3D prints</Link>
+            {showPrints ? <Link href="/account/prints">Your 3D prints</Link> : <Link href="/contact">Contact us</Link>}
           </Button>
         )}
       </AccountShell>
@@ -195,9 +195,11 @@ export function PrintRequestPage({ link }: { link: string }) {
       </dl>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <Link href="/account/prints" className="text-sm font-medium text-foreground underline underline-offset-4">
-          All your 3D prints
-        </Link>
+        {showPrints && (
+          <Link href="/account/prints" className="text-sm font-medium text-foreground underline underline-offset-4">
+            All your 3D prints
+          </Link>
+        )}
         {unpaid && (
           <Button type="button" variant="ghost" disabled={cancelling} onClick={() => void cancel()}>
             {cancelling ? "Cancelling…" : "Cancel request"}

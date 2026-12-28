@@ -48,7 +48,7 @@ import { AccountShell } from "./account-shell";
  * spacing carry the whole thing, which is this shop's default register.
  * ═══════════════════════════════════════════════════════════════════════════
  */
-export function AccountHomePage({ programName }: { programName: string | null }) {
+export function AccountHomePage({ programName, showPrints }: { programName: string | null; showPrints: boolean }) {
   const router = useRouter();
   const [state, setState] = React.useState<
     | { kind: "loading" }
@@ -112,11 +112,12 @@ export function AccountHomePage({ programName }: { programName: string | null })
     );
   }
 
-  if (state.kind !== "ready") return <AccountHomeSkeleton programName={programName} />;
+  if (state.kind !== "ready") return <AccountHomeSkeleton programName={programName} showPrints={showPrints} />;
 
   return (
     <AccountHomeView
       programName={programName}
+      showPrints={showPrints}
       customer={state.customer}
       balance={balance}
       signingOut={signingOut}
@@ -143,12 +144,14 @@ export function AccountHomePage({ programName }: { programName: string | null })
  */
 export function AccountHomeView({
   programName,
+  showPrints = false,
   customer,
   balance,
   signingOut,
   onSignOut,
 }: {
   programName: string | null;
+  showPrints?: boolean;
   customer: ShopCustomer;
   balance: PointsBalance | null;
   signingOut: boolean;
@@ -196,12 +199,14 @@ export function AccountHomeView({
             title="Your orders"
             note="Where each one has got to, every step it took, and one tap to buy it again."
           />
-          <HubRow
-            href="/account/prints"
-            icon={<Box aria-hidden="true" className="h-5 w-5" />}
-            title="Your 3D prints"
-            note="Prices to accept, and where each print has got to."
-          />
+          {showPrints && (
+            <HubRow
+              href="/account/prints"
+              icon={<Box aria-hidden="true" className="h-5 w-5" />}
+              title="Your 3D prints"
+              note="Prices to accept, and where each print has got to."
+            />
+          )}
           {/* ONLY WHEN THE SHOP ACTUALLY RUNS A PROGRAMME. `programName` is the
               public marketing read; absent means there is nothing behind
               either row, and a link to an empty page is worse than no link.
@@ -377,7 +382,7 @@ function HubRow({
  * placeholder resolve into nothing. Same judgement, and the same reasoning,
  * as `BalanceLine`'s own absence from most accounts.
  */
-export function AccountHomeSkeleton({ programName }: { programName: string | null }) {
+export function AccountHomeSkeleton({ programName, showPrints = false }: { programName: string | null; showPrints?: boolean }) {
   return (
     <Shell>
       <SkeletonRegion label="Loading your account">
@@ -395,7 +400,7 @@ export function AccountHomeSkeleton({ programName }: { programName: string | nul
         </div>
 
         <div className="mt-8 divide-y divide-brand-line border-y border-brand-line">
-          {Array.from({ length: programName ? 8 : 6 }, (_, i) => (
+          {Array.from({ length: (programName ? 7 : 5) + (showPrints ? 1 : 0) }, (_, i) => (
             <div key={i} className="flex items-start gap-3 py-4">
               <Skeleton className="mt-0.5 h-5 w-5 shrink-0" />
               <div className="min-w-0 flex-1">

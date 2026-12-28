@@ -46,9 +46,10 @@ export interface PlaspoolLandingProps {
    * can take the order of the rung they tapped.
    */
   bundle?: BundleOffer | null
+  showPrints?: boolean
 }
 
-export default function PlaspoolLanding({ program = null, featured = [], bundle = null }: PlaspoolLandingProps) {
+export default function PlaspoolLanding({ program = null, featured = [], bundle = null, showPrints = false }: PlaspoolLandingProps) {
   return (
     <div className="min-h-screen bg-muted font-mono">
 
@@ -100,16 +101,18 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
                     Shop Filaments <ArrowRight className="ml-2 w-4 h-4" />
                   </Link>
                 </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="ghost"
-                  className="font-mono border border-white/25 text-brand-ink hover:bg-white/10 hover:text-brand-ink"
-                >
-                  <Link href="/3d-printing" prefetch={false}>
-                    Order a Print
-                  </Link>
-                </Button>
+                {showPrints && (
+                  <Button
+                    asChild
+                    size="lg"
+                    variant="ghost"
+                    className="font-mono border border-white/25 text-brand-ink hover:bg-white/10 hover:text-brand-ink"
+                  >
+                    <Link href="/3d-printing" prefetch={false}>
+                      Order a Print
+                    </Link>
+                  </Button>
+                )}
               </div>
               
             </div>

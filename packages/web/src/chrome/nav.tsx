@@ -65,7 +65,7 @@ import { AccountMenu } from "@plaspool/shop"
 const ACCOUNT_IN_MARKETING_NAV =
   "text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-brand focus-visible:ring-offset-white"
 
-export default function Nav() {
+export default function Nav({ showPrints = false }: { showPrints?: boolean }) {
     const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
 
     return (
@@ -97,15 +97,17 @@ export default function Nav() {
                       <Link href="/contact" className="whitespace-nowrap text-muted-foreground hover:text-foreground font-medium tracking-wide">
                         Contact Us
                       </Link>
-                      <Link
-                        href="/3d-printing"
-                        className={cn(
-                          buttonVariants({ variant: "ghost" }),
-                          "whitespace-nowrap text-muted-foreground hover:text-foreground tracking-wide",
-                        )}
-                      >
-                        Order a Print
-                      </Link>
+                      {showPrints && (
+                        <Link
+                          href="/3d-printing"
+                          className={cn(
+                            buttonVariants({ variant: "ghost" }),
+                            "whitespace-nowrap text-muted-foreground hover:text-foreground tracking-wide",
+                          )}
+                        >
+                          Order a Print
+                        </Link>
+                      )}
                       {/* buttonVariants on the Link rather than a <Button> inside an <a>:
                           a <button> nested in an anchor is invalid HTML and breaks
                           keyboard activation. */}
@@ -126,7 +128,7 @@ export default function Nav() {
                       {/* <Button className="bg-brand hover:bg-brand">Contact Us</Button> */}
                     </div>
 
-                    <AccountMenu className={ACCOUNT_IN_MARKETING_NAV} />
+                    <AccountMenu className={ACCOUNT_IN_MARKETING_NAV} showPrints={showPrints} />
 
                     {/* Mobile menu button */}
                     <div className="lg:hidden">
@@ -183,12 +185,14 @@ export default function Nav() {
                     >
                       Contact us
                     </Link>
-                    <Link onClick={() => setMobileMenuOpen(false)}
-                      href="/3d-printing"
-                      className="block px-3 py-2 rounded-md text-base font-medium text-foreground hover:bg-muted"
-                    >
-                      Order a Print
-                    </Link>
+                    {showPrints && (
+                      <Link onClick={() => setMobileMenuOpen(false)}
+                        href="/3d-printing"
+                        className="block px-3 py-2 rounded-md text-base font-medium text-foreground hover:bg-muted"
+                      >
+                        Order a Print
+                      </Link>
+                    )}
                     <Link onClick={() => setMobileMenuOpen(false)}
                       href="/store"
                       prefetch={false}
