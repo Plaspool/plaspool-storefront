@@ -3,6 +3,7 @@ import type { BulkTier, Colour, SizeOption } from "../data/types";
 import type { CartCap } from "./cap-report";
 import type { CartCatalogEntry } from "./cart-context";
 import type { UnsellableLine } from "./sellable";
+import type { CartIssue } from "./cart-issues";
 
 /**
  * Cart types, split out from `cart-context.tsx` so `line-key.ts` — a plain
@@ -110,6 +111,7 @@ export interface ResolvedLine {
    * it; see `cap-report.ts`.
    */
   capped: CartCap | null;
+  issue: CartIssue | null;
 }
 
 /** The cart's whole public surface. `hydrated` gates anything derived from
@@ -131,6 +133,12 @@ export interface CartApi {
    * back and remove one.
    */
   unsellable: UnsellableLine[];
+  /** Every line that would stop checkout. Empty means the cart can go through. */
+  issues: CartIssue[];
+  /** Lower or remove one line with an issue, or all of them. True when saved. */
+  fixIssues(lineId?: string): Promise<boolean>;
+  /** Re-read stock in the background. A failed read changes nothing on screen. */
+  recheck(): Promise<void>;
   /** UNITS THE SHOPPER CAN ACTUALLY BUY. Never the raw server line count — see
    *  `unsellable` for what that cost. */
   itemCount: number;
@@ -203,15 +211,6 @@ export interface CartApi {
   }>;
   setQty(key: CartLineKey, qty: number): void;
   remove(key: CartLineKey): void;
-  /**
-   * Remove BY SERVER LINE ID, for an `unsellable` row.
-   *
-   * The `(product, colour, size)` key every other control is built on cannot
-   * name a line whose variant the catalogue has lost — there is no colour and
-   * no size to name it with. That is why the old `remove(key)` could never
-   * reach the one line a shopper most needed to take out.
-   */
-  removeLineId(lineId: string): void;
   clear(): void;
   /**
    * Re-read the basket from the server, for when something OFF-SCREEN has

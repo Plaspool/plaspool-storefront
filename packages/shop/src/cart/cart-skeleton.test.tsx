@@ -17,7 +17,7 @@ import { CartRowSkeleton, CartSkeleton } from "./cart-drawer";
  * and then replacing it with three rows would be worse than the blank.
  *
  * Rendered through `react-dom/server` with no props, the way
- * `unsellable-notice.test.tsx` does — no jsdom, no testing-library. The drawer
+ * `bulk-line-price.test.tsx` does — no jsdom, no testing-library. The drawer
  * around it is unreachable from this suite twice over (a provider that does not
  * server-render, and a Radix portal), which is exactly why this component was
  * split out.

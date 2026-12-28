@@ -26,7 +26,7 @@ function cart(overrides: Partial<CartApi> = {}): CartApi {
     hydrated: true, pending: false, pendingKey: null, problem: null, addOns: [],
     add: async () => null,
     addVariants: async () => ({ added: 0, failed: 0, skippedVariantIds: [] }),
-    setQty: () => {}, remove: () => {}, removeLineId: () => {}, clear: () => {},
+    setQty: () => {}, remove: () => {}, issues: [], fixIssues: async () => true, recheck: async () => {}, clear: () => {},
     refresh: async () => {}, isOpen: false, open: () => {}, close: () => {},
     ...overrides,
   };

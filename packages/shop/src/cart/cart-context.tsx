@@ -16,6 +16,7 @@ import {
   removeLine,
   setLineQty,
 } from "../data/cart-api";
+import { issuesOf } from "./cart-issues";
 import { lineKey } from "./line-key";
 import { EMPTY_VIEW as EMPTY, outcomeOfRead } from "./read-outcome";
 import { partitionLines } from "./sellable";
@@ -196,7 +197,8 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
    * cannot drift apart.
    * ═══════════════════════════════════════════════════════════════════════════
    */
-  const load = React.useCallback((): Promise<void> => {
+  const writing = React.useRef(false);
+  const load = React.useCallback((quiet = false): Promise<void> => {
     const seq = ++readSeq.current;
     /* `.then` rather than `await`: the state updates have to sit behind a
        callback the effect below does not run synchronously, or
@@ -212,6 +214,7 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
       setHydrated(true);
       if (seq !== readSeq.current) return;
       const outcome = outcomeOfRead(result);
+      if (quiet && outcome.problem) return;
       /* NULL MEANS KEEP. A read that failed is not an empty cart — see
          `read-outcome.ts` for why that distinction is the load-bearing one. */
       if (outcome.view) setView(outcome.view);
@@ -248,6 +251,23 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
       window.removeEventListener("online", onOnline);
     };
   }, [load]);
+
+  const recheck = React.useCallback(async () => {
+    // A read racing a write can land last and undo it on screen.
+    if (!writing.current) await load(true);
+  }, [load]);
+
+  React.useEffect(() => {
+    if (isOpen) void recheck();
+  }, [isOpen, recheck]);
+
+  React.useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void recheck();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [recheck]);
 
   const open = React.useCallback(() => setIsOpen(true), []);
   const close = React.useCallback(() => setIsOpen(false), []);
@@ -328,6 +348,7 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
        the moment this runs — and letting it land afterwards would undo the
        edit on screen. Same rule as `readSeq` itself: issue order wins. */
     readSeq.current += 1;
+    writing.current = true;
     setPending(true);
     setPendingKey(key ?? null);
     setProblem(null);
@@ -370,6 +391,7 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
       );
       return result;
     } finally {
+      writing.current = false;
       setPending(false);
       setPendingKey(null);
     }
@@ -504,7 +526,11 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
          `maxQtyForLine`. */
       const cap = maxQtyForLine(
         line?.inStock ?? null,
-        entry ? stockOf(entry, key.colourId, key.sizeId) : null,
+        line?.backorderable === undefined
+          ? entry
+            ? stockOf(entry, key.colourId, key.sizeId)
+            : null
+          : { available: line.inStock, backorderable: line.backorderable },
       );
       void mutate(() => setLineQty(lineId, Math.min(Math.trunc(qty), cap)), lineKey(key));
     },
@@ -518,22 +544,6 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
       void mutate(() => removeLine(lineId), lineKey(key));
     },
     [lineIdFor, mutate],
-  );
-
-  /**
-   * Remove by SERVER LINE ID, which is the only handle an unsellable row has.
-   *
-   * `remove(key)` goes through `lineIdFor`, which resolves the triple to a
-   * variant through the catalogue — so for a line whose variant the catalogue
-   * has lost it returns null and does nothing at all. That silent no-op was the
-   * whole of the stuck basket: the one line that had to go was the one line no
-   * control could name.
-   */
-  const removeLineId = React.useCallback(
-    (lineId: string) => {
-      void mutate(() => removeLine(lineId));
-    },
-    [mutate],
   );
 
   /**
@@ -573,6 +583,28 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
     [view.lines, byVariant],
   );
 
+  const issues = React.useMemo(() => issuesOf(split), [split]);
+
+  const fixIssues = React.useCallback(
+    async (lineId?: string): Promise<boolean> => {
+      const todo = issues.filter((i) => lineId === undefined || i.lineId === lineId);
+      if (todo.length === 0) return true;
+      const result = await mutate(async () => {
+        let last: CartResult = { ok: false, reason: "gone" };
+        for (const issue of todo) {
+          last =
+            issue.kind === "short"
+              ? await setLineQty(issue.lineId, issue.left)
+              : await removeLine(issue.lineId);
+          if (!last.ok) break;
+        }
+        return last;
+      });
+      return result.ok;
+    },
+    [issues, mutate],
+  );
+
   const resolved = React.useMemo<ResolvedLine[]>(() => {
     /* THE PREVIEW IS WHERE THE DISCOUNT LIVES. `cart.lines[]` carries `unit`,
        which is the LIST price and says nothing about a rung; the per-line
@@ -588,7 +620,10 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
         /* THE SERVER'S PRICE, not `size.priceMinor`. The two agree today, and
            when they stop agreeing the server is the one that takes the money. */
         const unitPrice = majorUnits(line.unit);
-        const stock = stockOf(entry, colour.id, size.id);
+        const stock =
+          line.backorderable === undefined
+            ? stockOf(entry, colour.id, size.id)
+            : { available: line.inStock, backorderable: line.backorderable };
         const frozen = totals.get(line.variantId);
         /* NO PREVIEW LINE IS THE PRE-BULK WORLD, spelled out rather than faked
            through `bulkOf` with a stand-in line: the defaults are the same ones
@@ -631,9 +666,10 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
           /* JOINED BY VARIANT, because that is the only handle the server's
              report has and it is already the key this row was found by. */
           capped: capOf(view.changes, line.variantId),
+          issue: issues.find((i) => i.lineId === line.id) ?? null,
         };
       });
-  }, [split, view.preview, view.changes]);
+  }, [split, issues, view.preview, view.changes]);
 
   const lines = React.useMemo<CartLine[]>(
     () =>
@@ -685,6 +721,9 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
       lines,
       resolved,
       unsellable: split.unsellable,
+      issues,
+      fixIssues,
+      recheck,
       itemCount,
       subtotal,
       savings: Math.max(0, list - subtotal),
@@ -697,15 +736,17 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
       addVariants,
       setQty,
       remove,
-      removeLineId,
       clear,
-      refresh: load,
+      refresh: () => load(),
       isOpen,
       open,
       close,
     };
   }, [
     split,
+    issues,
+    fixIssues,
+    recheck,
     view.preview,
     addOns,
     problem,
@@ -718,7 +759,6 @@ export function CartProvider({ children, catalog, currencyConfig }: CartProvider
     addVariants,
     setQty,
     remove,
-    removeLineId,
     clear,
     load,
     isOpen,
