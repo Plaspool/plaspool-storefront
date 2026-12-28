@@ -1,3 +1,4 @@
+import { serverFetch, shopFetch } from "./http";
 import { ADDONS_TAG, COMMERCE_API_BASE, MARKETING_REVALIDATE, productTag } from "./config";
 import type { AddOnOffer } from "./cart-api";
 
@@ -115,7 +116,7 @@ export async function getProductAddOns(slug: string, qty = 1): Promise<ProductAd
   const tags = [ADDONS_TAG, productTag(slug)];
   const startedAt = Date.now();
   try {
-    const res = await fetch(`${COMMERCE_API_BASE}${path}`, {
+    const res = await serverFetch(`${COMMERCE_API_BASE}${path}`, {
       next: { revalidate: MARKETING_REVALIDATE, tags },
     });
     console.info(
@@ -163,7 +164,7 @@ export async function fetchProductAddOns(
   signal?: AbortSignal,
 ): Promise<ProductAddOns | null> {
   try {
-    const res = await fetch(proxiedProductAddOnsPath(slug, qty), { signal });
+    const res = await shopFetch(proxiedProductAddOnsPath(slug, qty), { signal });
     if (!res.ok) return null;
     return parse(await res.json(), qty);
   } catch {

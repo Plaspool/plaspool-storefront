@@ -1,3 +1,4 @@
+import { shopFetch } from "./http";
 import { COMMERCE_API_BASE } from "./config";
 import type { AddOnBasis, AddOnChoice, AddOnOffer, ApiMoney, TotalsLine } from "./cart-api";
 
@@ -474,7 +475,7 @@ async function request<T>(
 ): Promise<CheckoutResult<T>> {
   let res: Response;
   try {
-    res = await fetch(`${COMMERCE_API_BASE}/api/shop${path}`, {
+    res = await shopFetch(`${COMMERCE_API_BASE}/api/shop${path}`, {
       ...init,
       credentials: "include",
       headers: init.body ? { "content-type": "application/json" } : undefined,

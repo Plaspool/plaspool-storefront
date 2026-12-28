@@ -6,6 +6,7 @@ import { LogOut, MapPin } from "lucide-react";
 import { Button, Skeleton, SkeletonRegion } from "@plaspool/ui";
 
 import { Avatar } from "./avatar";
+import { troubleText } from "../data/http";
 import { readShopSession, signOutEverywhere, type ShopCustomer } from "../data/auth-api";
 import { listSavedAddresses } from "../data/orders-api";
 import { readSavedAddress } from "../checkout/saved-address";
@@ -97,7 +98,7 @@ export function AccountSettingsPage() {
              instead of each one being someone's memory. */
           className="mt-6 border border-destructive-strong px-4 py-3 text-sm text-destructive-strong"
         >
-          We couldn&apos;t load your account. Please try again.
+          {troubleText()}
         </p>
         <Button
           type="button"

@@ -1,3 +1,4 @@
+import { shopFetch } from "./http";
 import type { MysteryBoxContent, MysteryBoxSize, Product, SizeOption, VariantStock } from "./types";
 
 /**
@@ -196,7 +197,7 @@ export async function fetchVariantAvailability(
   signal?: AbortSignal,
 ): Promise<VariantAvailability | null> {
   try {
-    const res = await fetch(proxiedAvailabilityPath(variantId), { signal, cache: "no-store" });
+    const res = await shopFetch(proxiedAvailabilityPath(variantId), { signal, cache: "no-store" });
     if (!res.ok) return null;
     return parseAvailability(await res.json());
   } catch {

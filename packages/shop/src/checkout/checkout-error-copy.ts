@@ -1,3 +1,4 @@
+import { isOffline } from "../data/http";
 import type { CheckoutError } from "../data/checkout-api";
 import type { AddressMode } from "../data/delivery-config";
 import { isMysteryBox } from "../data/mystery-box";
@@ -263,7 +264,9 @@ export function errorCopy(
             : `The ${error.field} field was refused. Check it and try again.`,
       };
     case "network":
-      return { title: "Couldn't reach the store", body: "Check your connection and try again." };
+      return isOffline()
+        ? { title: "You're offline", body: "Nothing is lost. Check your connection, then try again." }
+        : { title: "We can't reach the shop", body: "Your cart is safe. Give it a moment, then try again." };
     case "rate_limited":
       return {
         title: "Too many attempts",
@@ -273,6 +276,9 @@ export function errorCopy(
       /* WHOSE FAULT IT IS, SAID OUT LOUD. A shopper who has just typed their
          address into a form reads any failure as something they did to it, and
          the next thing they do is edit an address that was never wrong. */
+      if (error.status === 503) {
+        return { title: "The shop is very busy", body: "Your cart is safe. Give it a minute, then try again." };
+      }
       return {
         title: "The store is having a problem",
         body: "This is on our side, not yours. Your cart is safe — try again in a few minutes.",

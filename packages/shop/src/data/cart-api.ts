@@ -1,3 +1,4 @@
+import { shopFetch } from "./http";
 import { COMMERCE_API_BASE } from "./config";
 
 /**
@@ -365,7 +366,7 @@ export type CartResult =
 async function call(path: string, init: RequestInit = {}): Promise<CartResult> {
   let res: Response;
   try {
-    res = await fetch(`${COMMERCE_API_BASE}/api/shop${path}`, {
+    res = await shopFetch(`${COMMERCE_API_BASE}/api/shop${path}`, {
       ...init,
       /* The cart's identity. Nothing works without it. */
       credentials: "include",

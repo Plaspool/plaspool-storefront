@@ -1,3 +1,4 @@
+import { shopFetch } from "./http";
 import { COMMERCE_API_BASE } from "./config";
 
 /**
@@ -45,7 +46,7 @@ async function requestBridgeAssertion(): Promise<
 > {
   let res: Response;
   try {
-    res = await fetch("/api/auth/bridge", { method: "POST" });
+    res = await shopFetch("/api/auth/bridge", { method: "POST" });
   } catch {
     return { ok: false, reason: "network" };
   }
@@ -75,7 +76,7 @@ export async function completeSignIn(): Promise<CompleteSignInResult> {
 
   let res: Response;
   try {
-    res = await fetch(`${COMMERCE_API_BASE}/api/shop/customer/session/exchange`, {
+    res = await shopFetch(`${COMMERCE_API_BASE}/api/shop/customer/session/exchange`, {
       method: "POST",
       /* The whole point of step 2. See the file header. */
       credentials: "include",
@@ -137,7 +138,7 @@ export type ShopSession =
 
 export async function readShopSession(): Promise<ShopSession> {
   try {
-    const res = await fetch(`${COMMERCE_API_BASE}/api/shop/customer/me`, {
+    const res = await shopFetch(`${COMMERCE_API_BASE}/api/shop/customer/me`, {
       credentials: "include",
     });
     /* A non-2xx is the API answering badly, not the browser answering for it —
@@ -160,12 +161,12 @@ export async function readShopSession(): Promise<ShopSession> {
  */
 export async function signOutEverywhere(destination?: string): Promise<void> {
   try {
-    await fetch("/api/auth/sign-out", { method: "POST" });
+    await shopFetch("/api/auth/sign-out", { method: "POST" });
   } catch {
     /* best effort — Clerk's own cookie expires on its own schedule regardless */
   }
   try {
-    await fetch(`${COMMERCE_API_BASE}/api/shop/customer/logout`, {
+    await shopFetch(`${COMMERCE_API_BASE}/api/shop/customer/logout`, {
       method: "POST",
       credentials: "include",
     });

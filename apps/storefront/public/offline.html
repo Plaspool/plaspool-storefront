@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>PlaSpool</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; color: #0a0a0a; background: #fff; text-align: center; }
+      main { max-width: 26rem; }
+      svg { width: 28px; height: 28px; }
+      span { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #e9e7f3; color: #231c50; }
+      h1 { font-size: 1.75rem; margin: 20px 0 8px; letter-spacing: -0.02em; }
+      p { margin: 0 0 24px; color: #5c5c66; line-height: 1.6; }
+      small { display: block; min-height: 1.4em; margin-top: 22px; color: #6b6b76; }
+      button { font: inherit; font-weight: 500; min-height: 48px; border: 2px solid #0a0a0a; border-radius: 6px; padding: 8px 24px; background: #231c50; color: #fff; box-shadow: 4px 4px 0 0 #0a0a0a; cursor: pointer; transition: transform 0.1s, box-shadow 0.1s; }
+      button:hover { background: #171040; }
+      button:active { transform: translate(4px, 4px); box-shadow: none; }
+      button:focus-visible { outline: 3px solid #b9b3d6; outline-offset: 4px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <span aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20" /><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193" /><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07" /></svg>
+      </span>
+      <h1 id="title">We'll be right back</h1>
+      <p id="body">This page is taking a short break. Your basket and orders are safe.</p>
+      <button type="button" id="again">Try again</button>
+      <small id="next" role="status"></small>
+    </main>
+    <script>
+      const WAITS = [20, 40, 90, 180];
+      const KEY = 'plaspool:down';
+      const $ = (id) => document.getElementById(id);
+      let tries = WAITS.length;
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(KEY));
+        tries = saved && Date.now() - saved.at < 900000 ? saved.tries : 0;
+      } catch {}
+      let left = WAITS[tries];
+      const reload = (count) => {
+        try {
+          sessionStorage.setItem(KEY, JSON.stringify({ tries: count, at: Date.now() }));
+        } catch {}
+        location.reload();
+      };
+      const show = () => {
+        const on = navigator.onLine !== false;
+        $('title').textContent = on ? "We'll be right back" : "You're offline";
+        $('body').textContent = (on ? 'This page is taking a short break.' : 'Check your connection.') + ' Your basket and orders are safe.';
+        $('next').textContent = !on ? '' : left ? 'Checking again in ' + left + (left === 1 ? ' second' : ' seconds') : 'Still not back. Try again in a few minutes.';
+        return on;
+      };
+      $('again').onclick = () => reload(0);
+      addEventListener('online', () => reload(tries), { once: true });
+      addEventListener('offline', show);
+      show();
+      const timer = setInterval(() => {
+        if (!show() || document.hidden) return;
+        if (!left) return clearInterval(timer);
+        left -= 1;
+        if (!left) reload(tries + 1);
+      }, 1000);
+    </script>
+  </body>
+</html>

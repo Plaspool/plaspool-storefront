@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { listActiveCategories, readCatalogue } from "../data/catalog";
+import { CatalogueDownError, listActiveCategories, readCatalogue } from "../data/catalog";
 import { readCurrencyConfig } from "../data/currency-config";
 import { CartProvider } from "../cart/cart-context";
 import { CartDrawer } from "../cart/cart-drawer";
@@ -66,6 +66,8 @@ export async function ShopShell({ children }: ShopShellProps) {
     readCatalogue(),
     readCurrencyConfig(),
   ]);
+  /* A throw keeps the last good copy of a cached page. A build has none to keep. */
+  if (!catalogue.reachable && process.env.NEXT_PHASE !== "phase-production-build") throw new CatalogueDownError();
   const products = catalogue.products;
   const productCategories = Object.fromEntries(products.map((product) => [product.slug, product.categorySlug]));
   const catalog = products.map((product) => ({

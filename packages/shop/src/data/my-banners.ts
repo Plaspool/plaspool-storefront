@@ -1,3 +1,4 @@
+import { shopFetch } from "./http";
 import { COMMERCE_API_BASE } from "./config";
 import type { BannerPlacement, PublicBanner } from "./marketing";
 
@@ -28,7 +29,7 @@ export async function listMyBanners(
   placement: BannerPlacement,
 ): Promise<PublicBanner[]> {
   try {
-    const res = await fetch(
+    const res = await shopFetch(
       `${COMMERCE_API_BASE}/api/marketing/me/banners?placement=${placement}`,
       { credentials: "include" },
     );

@@ -11,6 +11,7 @@ import { EmptyState } from "../components/empty-state";
 import { StatusTimeline, StatusTimelineSkeleton } from "./status-timeline";
 import { headlineFor } from "./order-progress";
 import { orderHref, orderTrail } from "./order-detail";
+import { troubleNow } from "../data/http";
 import { getOrder, getOrderEvents } from "../data/orders-api";
 import type { Order, OrderEvent } from "../data/orders-api";
 import { majorUnits } from "../data/cart-api";
@@ -115,7 +116,7 @@ export function OrderStatusPage() {
           body={
             notFound
               ? "We can't find that order. Double-check the link, or sign in to see your orders."
-              : "Something went wrong reaching your order — try again in a moment."
+              : troubleNow().body
           }
           action={
             notFound ? (

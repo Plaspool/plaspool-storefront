@@ -1,3 +1,4 @@
+import { troubleText } from "../data/http";
 import type { ApiCartView, CartResult } from "../data/cart-api";
 
 /**
@@ -58,5 +59,5 @@ export function outcomeOfRead(result: CartResult): ReadOutcome {
 
   /* OFFLINE OR REFUSED. Neither is evidence the basket changed, so keep it and
      say that this read did not land. */
-  return { view: null, problem: "We couldn't load your cart. Refresh to try again." };
+  return { view: null, problem: troubleText() };
 }

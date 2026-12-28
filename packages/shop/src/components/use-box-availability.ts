@@ -8,6 +8,7 @@ import type { VariantAvailability } from "../data/mystery-box";
 
 /** How often the box's cues are re-read while the tab is visible. */
 const REFRESH_MS = 60_000;
+const GIVE_UP_AFTER = 6;
 
 /**
  * The box's live availability, per size, read in the browser.
@@ -30,6 +31,7 @@ export function useBoxAvailability(
   const isBox = isMysteryBox(product);
   const [bySize, setBySize] = React.useState<Record<string, VariantAvailability>>({});
   const [tick, setTick] = React.useState(0);
+  const misses = React.useRef(0);
   const refresh = React.useCallback(() => setTick((n) => n + 1), []);
 
   React.useEffect(() => {
@@ -37,6 +39,8 @@ export function useBoxAvailability(
     const controller = new AbortController();
     for (const id of new Set(Object.values(product.variantIds))) {
       void fetchVariantAvailability(id, controller.signal).then((result) => {
+        if (controller.signal.aborted) return;
+        misses.current = result ? 0 : misses.current + 1;
         if (result) setBySize((prev) => ({ ...prev, [id]: result }));
       });
     }
@@ -49,7 +53,7 @@ export function useBoxAvailability(
       if (document.visibilityState === "visible") refresh();
     };
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState === "visible" && misses.current < GIVE_UP_AFTER) refresh();
     }, REFRESH_MS);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
