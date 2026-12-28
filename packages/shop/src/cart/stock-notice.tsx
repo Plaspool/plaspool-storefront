@@ -20,7 +20,7 @@ import { stockUrgency } from "./stock";
  * it is both newer and rarer, and two numbers under one row is a shopper doing
  * arithmetic during a purchase.
  *
- * PROPS, NOT `useCart()` — the same reason `unsellable-notice.tsx` takes props:
+ * PROPS, NOT `useCart()` — the same reason `bulk-line-price.tsx` takes props:
  * this repo's test environment is `node` with no jsdom, and a caption only
  * visible in the rendered bytes is the only kind anyone can assert on.
  * ═══════════════════════════════════════════════════════════════════════════

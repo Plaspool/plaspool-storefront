@@ -82,6 +82,8 @@ export interface ApiCartLine {
   unit: ApiMoney | null;
   /** What the API believes is on the shelf. Null when nothing tracks it. */
   inStock: number | null;
+  /** True when it sells past zero. Absent on an older API. */
+  backorderable?: boolean;
 }
 
 export interface TotalsLine {

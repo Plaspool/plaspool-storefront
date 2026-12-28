@@ -55,7 +55,8 @@ export * from "./cart/sellable";
 export * from "./cart/bulk-line-price";
 export * from "./cart/cart-context";
 export * from "./cart/cart-drawer";
-export * from "./cart/unsellable-notice";
+export * from "./cart/cart-issues";
+export * from "./cart/cart-issues-notice";
 export * from "./cart/add-to-cart";
 
 // The shop's own chrome — announcement bar, sticky nav, footer, and the
