@@ -5,6 +5,7 @@ import { BrandLogo } from "@plaspool/brand";
 
 import { listActiveCategories } from "../data/catalog";
 import { PAYMENT_METHODS } from "../data/config";
+import { printsVisible } from "../prints/launch";
 
 /**
  * The shop's footer. Dark chrome — the one place brand navy inverts to
@@ -68,7 +69,7 @@ function FooterLink({
 }
 
 export async function ShopFooter() {
-  const categories = await listActiveCategories();
+  const [categories, showPrints] = await Promise.all([listActiveCategories(), printsVisible()]);
   const year = new Date().getFullYear();
 
   return (
@@ -100,7 +101,7 @@ export async function ShopFooter() {
             {/* <FooterLink href="/shipping">Delivery</FooterLink> */}
             {/* <FooterLink href="/shipping">Returns</FooterLink> */}
             <FooterLink href="/contact">Contact</FooterLink>
-            <FooterLink href="/3d-printing">3D printing</FooterLink>
+            {showPrints && <FooterLink href="/3d-printing">3D printing</FooterLink>}
             <FooterLink href="/assistant">AI assistant</FooterLink>
             <FooterLink href="/educators">For educators</FooterLink>
           </FooterColumn>

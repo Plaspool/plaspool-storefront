@@ -62,7 +62,7 @@ import { readShopSession, signOutEverywhere, type ShopSession } from "../data/au
  */
 const ACCOUNT_SLOT = "h-10 w-10 shrink-0 xl:w-36 xl:justify-start xl:gap-2 xl:px-3";
 
-export function AccountMenu({ className }: { className?: string }) {
+export function AccountMenu({ className, showPrints = false }: { className?: string; showPrints?: boolean }) {
   const router = useRouter();
   /* So signing in returns the shopper to the page they were looking at rather
      than to a fixed landing page — see `sign-in-href.ts`. `usePathname` and
@@ -190,12 +190,14 @@ export function AccountMenu({ className }: { className?: string }) {
             Orders
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/account/prints" className="cursor-pointer gap-2">
-            <Box aria-hidden="true" className="h-4 w-4" />
-            3D prints
-          </Link>
-        </DropdownMenuItem>
+        {showPrints && (
+          <DropdownMenuItem asChild>
+            <Link href="/account/prints" className="cursor-pointer gap-2">
+              <Box aria-hidden="true" className="h-4 w-4" />
+              3D prints
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
           <Link href="/account/settings" className="cursor-pointer gap-2">
             <Settings aria-hidden="true" className="h-4 w-4" />

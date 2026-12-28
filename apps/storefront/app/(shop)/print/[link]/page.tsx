@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PrintRequestPage } from "@plaspool/shop";
+import { PrintRequestPage, printsVisible } from "@plaspool/shop";
 
 export const metadata: Metadata = {
   title: "Your 3D print",
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default async function PrintPage({ params }: { params: Promise<{ link: string }> }) {
-  return <PrintRequestPage link={(await params).link} />;
+  return <PrintRequestPage link={(await params).link} showPrints={await printsVisible()} />;
 }

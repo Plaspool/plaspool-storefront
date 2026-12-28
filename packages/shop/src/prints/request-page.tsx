@@ -1,10 +1,8 @@
-import type { Metadata } from "next";
 import { ArrowRight, BadgeCheck, FileBox, Truck } from "lucide-react";
 import { Link } from "../components/link";
-import { redirect } from "next/navigation";
-import { readLaunch } from "./launch";
+import { notFound } from "next/navigation";
+import { metadataWhenVisible, printsVisible } from "./launch";
 import { MyPrints } from "./my-prints";
-import { PrintEnquiry } from "./print-enquiry";
 import { PrintFilm } from "./print-film";
 import { RequestForm } from "./request-form";
 import { StepClip } from "./step-clip";
@@ -12,17 +10,17 @@ import { StepClip } from "./step-clip";
 const DESCRIPTION =
   "No 3D printer? Tell us what you need and we'll print it and deliver it anywhere in Nigeria.";
 
-export const printRequestMetadata: Metadata = {
+export const printRequestMetadata = metadataWhenVisible({
   title: "Get it 3D printed",
   description: DESCRIPTION,
   alternates: { canonical: "/3d-printing" },
-};
+});
 
-export const newPrintMetadata: Metadata = {
+export const newPrintMetadata = metadataWhenVisible({
   title: "Start a 3D print",
   description: DESCRIPTION,
   alternates: { canonical: "/3d-printing/new" },
-};
+});
 
 const STEPS = [
   { clip: "send", title: "Send your file", text: "Pick a material and colour." },
@@ -38,7 +36,7 @@ const PROMISES = [
 ];
 
 export async function PrintRequestsPage() {
-  if (!(await readLaunch()).launched) return <PrintEnquiry />;
+  if (!(await printsVisible())) notFound();
   return (
     <>
       <section className="relative isolate flex min-h-[calc(100svh-6.5rem)] items-end overflow-hidden bg-[#f1eff8] text-[#1d1747] lg:max-h-[54rem] lg:min-h-[min(42rem,calc(100svh-6.5rem))] lg:items-center">
@@ -116,7 +114,7 @@ export async function PrintRequestsPage() {
 }
 
 export async function NewPrintPage() {
-  if (!(await readLaunch()).launched) redirect("/3d-printing");
+  if (!(await printsVisible())) notFound();
   return (
     <div className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pb-24 sm:pt-12">
       <div className="mb-5 flex items-baseline justify-between gap-4">

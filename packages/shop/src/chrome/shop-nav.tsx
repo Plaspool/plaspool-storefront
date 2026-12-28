@@ -153,9 +153,11 @@ function CartButton() {
 function MobileMenu({
   categories,
   currencyConfig,
+  showPrints,
 }: {
   categories: Category[];
   currencyConfig: CurrencyConfig;
+  showPrints: boolean;
 }) {
   return (
     <Sheet>
@@ -194,13 +196,15 @@ function MobileMenu({
             {/* THE SAME ACTIONS AS THE DROPDOWN, laid out for touch rather than
                 nested in one. A sheet that is already a list should not open a
                 second list inside itself. */}
-            <MobileAccountLinks linkClassName={cn(SHEET_LINK, LINK_FOCUS)} />
-            <SheetClose asChild>
-              <Link href="/3d-printing" className={cn(SHEET_LINK, LINK_FOCUS)}>
-                <Box aria-hidden="true" className="h-4 w-4" />
-                Get it 3D printed
-              </Link>
-            </SheetClose>
+            <MobileAccountLinks linkClassName={cn(SHEET_LINK, LINK_FOCUS)} showPrints={showPrints} />
+            {showPrints && (
+              <SheetClose asChild>
+                <Link href="/3d-printing" className={cn(SHEET_LINK, LINK_FOCUS)}>
+                  <Box aria-hidden="true" className="h-4 w-4" />
+                  Get it 3D printed
+                </Link>
+              </SheetClose>
+            )}
             <SheetClose asChild>
               <Link href="/assistant" className={cn(SHEET_LINK, LINK_FOCUS)}>
                 <McpMark className="h-4 w-4" />
@@ -255,9 +259,10 @@ export interface ShopNavProps {
      this lists a single currency, which is every deploy until an operator
      enables dollars. */
   currencyConfig: CurrencyConfig;
+  showPrints?: boolean;
 }
 
-export function ShopNav({ categories, currencyConfig, productCategories }: ShopNavProps) {
+export function ShopNav({ categories, currencyConfig, productCategories, showPrints = false }: ShopNavProps) {
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
   const pathname = usePathname();
   const path = canonicalPath(pathname ?? "");
@@ -271,7 +276,7 @@ export function ShopNav({ categories, currencyConfig, productCategories }: ShopN
     <header data-print-hide className="sticky top-0 z-40 border-b border-brand-line bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-4 lg:gap-6">
-          <MobileMenu categories={categories} currencyConfig={currencyConfig} />
+          <MobileMenu categories={categories} currencyConfig={currencyConfig} showPrints={showPrints} />
 
           <Link
             href="/store"
@@ -324,7 +329,7 @@ export function ShopNav({ categories, currencyConfig, productCategories }: ShopN
             not. Identity belongs in the header on a phone exactly as it does on
             a desktop; the slot is icon-width until `xl`, so it costs one 40px
             control. */}
-          <AccountMenu />
+          <AccountMenu showPrints={showPrints} />
         </div>
       </div>
 

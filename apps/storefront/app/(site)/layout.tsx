@@ -1,4 +1,4 @@
-import { AnnouncementBar, AnnouncementPopup } from "@plaspool/shop";
+import { AnnouncementBar, AnnouncementPopup, printsVisible } from "@plaspool/shop";
 import { Footer, Nav } from "@plaspool/web";
 
 /**
@@ -29,11 +29,12 @@ import { Footer, Nav } from "@plaspool/web";
  * its own at all and built fully static, with no revalidate window. See
  * `page.tsx` for the explicit window that now gives it one.
  */
-export default function SiteLayout({
+export default async function SiteLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const showPrints = await printsVisible();
   return (
     <>
       <AnnouncementBar />
@@ -46,13 +47,13 @@ export default function SiteLayout({
           that renders nothing until its own cookie-aware read resolves, so it
           adds no fetch to any `(site)` route's server render. */}
       <AnnouncementPopup />
-      <Nav />
+      <Nav showPrints={showPrints} />
       {/* tabIndex={-1}: programmatically focusable as the skip link's jump
           target, without joining the normal Tab order. */}
       <main id="content" tabIndex={-1} className="focus:outline-none">
         {children}
       </main>
-      <Footer />
+      <Footer showPrints={showPrints} />
     </>
   );
 }
