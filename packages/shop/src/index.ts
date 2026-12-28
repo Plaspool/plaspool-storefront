@@ -244,4 +244,5 @@ export { ConnectAssistant } from "./mcp/connect-assistant";
 export { AssistantHelpPage, assistantHelpMetadata } from "./mcp/assistant-help-page";
 export { PrintRequestPage } from "./prints/print-page";
 export { NewPrintPage, PrintRequestsPage, newPrintMetadata, printRequestMetadata } from "./prints/request-page";
+export { metadataWhenVisible, printsVisible } from "./prints/launch";
 export { AccountPrintsPage } from "./prints/prints-page";

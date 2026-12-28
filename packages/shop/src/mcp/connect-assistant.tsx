@@ -22,7 +22,7 @@ const FIELDS = [
 type State = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; name: string; email: string };
 
 /** Consent for an assistant that wants to shop as the signed-in customer. */
-export function ConnectAssistant() {
+export function ConnectAssistant({ showPrints }: { showPrints: boolean }) {
   const router = useRouter();
   const query = useSearchParams().toString();
   const [state, setState] = React.useState<State>({ kind: "loading" });
@@ -94,7 +94,7 @@ export function ConnectAssistant() {
         <>
           <h1 className="text-2xl font-semibold text-foreground">Let {state.name} shop for you?</h1>
           <p className="mt-2 text-muted-foreground">
-            It can see your orders, fill your basket and request 3D prints. It can&apos;t pay: you always do that
+            It can see your orders{showPrints ? ", fill your basket and request 3D prints" : " and fill your basket"}. It can&apos;t pay: you always do that
             yourself.
           </p>
           <p className="mt-4 text-sm text-muted-foreground">

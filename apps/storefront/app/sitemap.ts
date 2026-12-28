@@ -1,6 +1,7 @@
 import { MetadataRoute } from "next";
 import { listPosts } from "@plaspool/blog";
 import { siteConfig } from "@plaspool/brand";
+import { printsVisible } from "@plaspool/shop";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { items: posts } = await listPosts({ limit: 100 }).catch(() => ({
@@ -33,12 +34,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.5,
     },
-    {
-      url: `${siteConfig.site_domain}/3d-printing`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
+    ...((await printsVisible())
+      ? [
+          {
+            url: `${siteConfig.site_domain}/3d-printing`,
+            lastModified: new Date(),
+            changeFrequency: "monthly" as const,
+            priority: 0.9,
+          },
+        ]
+      : []),
     {
       url: `${siteConfig.site_domain}/educators`,
       lastModified: new Date(),

@@ -21,7 +21,7 @@ import { readShopSession, signOutEverywhere, type ShopCustomer, type ShopSession
  * after a session probe, so a signed-in shopper on a phone had no way to sign
  * out at all.
  */
-export function MobileAccountLinks({ linkClassName }: { linkClassName: string }) {
+export function MobileAccountLinks({ linkClassName, showPrints = false }: { linkClassName: string; showPrints?: boolean }) {
   /* The same return path the dropdown carries — see `sign-in-href.ts`. */
   const signIn = signInHref(usePathname());
   const [session, setSession] = React.useState<ShopSession>({ kind: "unknown" });
@@ -75,6 +75,7 @@ export function MobileAccountLinks({ linkClassName }: { linkClassName: string })
     <SignedInAccountLinks
       customer={customer}
       linkClassName={linkClassName}
+      showPrints={showPrints}
       signingOut={signingOut}
       onSignOut={async () => {
         setSigningOut(true);
@@ -100,11 +101,13 @@ export function MobileAccountLinks({ linkClassName }: { linkClassName: string })
 export function SignedInAccountLinks({
   customer,
   linkClassName,
+  showPrints = false,
   signingOut,
   onSignOut,
 }: {
   customer: ShopCustomer;
   linkClassName: string;
+  showPrints?: boolean;
   signingOut: boolean;
   onSignOut: () => void;
 }) {
@@ -147,12 +150,14 @@ export function SignedInAccountLinks({
           Orders
         </Link>
       </SheetClose>
-      <SheetClose asChild>
-        <Link href="/account/prints" className={linkClassName}>
-          <Box aria-hidden="true" className="h-4 w-4" />
-          Your 3D prints
-        </Link>
-      </SheetClose>
+      {showPrints && (
+        <SheetClose asChild>
+          <Link href="/account/prints" className={linkClassName}>
+            <Box aria-hidden="true" className="h-4 w-4" />
+            Your 3D prints
+          </Link>
+        </SheetClose>
+      )}
       <SheetClose asChild>
         <Link href="/account/settings" className={linkClassName}>
           <Settings aria-hidden="true" className="h-4 w-4" />

@@ -12,7 +12,7 @@ import { CookiePreferencesButton } from "../consent/preferences-button"
  * migration off `text-slate-400` mapped it the other way and made these links
  * unreadable — the one place a blanket colour rename could not be blanket.
  */
-export default function Footer() {
+export default function Footer({ showPrints = false }: { showPrints?: boolean }) {
   return (
     <footer className="bg-brand text-brand-ink py-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -68,11 +68,13 @@ export default function Footer() {
                   Contact Us
                 </Link>
               </li>
-              <li>
-                <Link href="/3d-printing" className="hover:text-white font-mono text-sm">
-                  3D printing
-                </Link>
-              </li>
+              {showPrints && (
+                <li>
+                  <Link href="/3d-printing" className="hover:text-white font-mono text-sm">
+                    3D printing
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link href="/assistant" className="hover:text-white font-mono text-sm">
                   AI assistant
