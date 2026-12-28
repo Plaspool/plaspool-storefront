@@ -1,4 +1,5 @@
 import { Container, Prose, Section } from "@plaspool/ui";
+import { printsVisible } from "@plaspool/shop";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -8,7 +9,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-export default function Page() {
+export default async function Page() {
+  const showPrints = await printsVisible();
   return (
     <Section>
       <Container>
@@ -110,10 +112,11 @@ export default function Page() {
           <p>
             You can connect an AI assistant such as Claude or ChatGPT to your
             PlaSpool account. It is off until you sign in and allow it. While
-            connected, the assistant can read your basket, orders, saved delivery
-            addresses and 3D print requests, and can add to your basket, set a
-            delivery address, request a 3D print and prepare a payment link when
-            you ask. It cannot pay, and it never receives your card details.
+            connected, the assistant can read your basket, orders
+            {showPrints ? ", saved delivery addresses and 3D print requests" : " and saved delivery addresses"}, and
+            can add to your basket, set a delivery address
+            {showPrints ? ", request a 3D print" : ""} and prepare a payment link when you ask. It cannot
+            pay, and it never receives your card details.
           </p>
           <p>
             We send it only what it needs to answer you. We do not see the rest of
