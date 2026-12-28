@@ -448,6 +448,7 @@ export function CheckoutFlow() {
   const priceChanged = error?.code === "shipping_changed";
   React.useEffect(() => {
     if (!priceChanged) return;
+    window.scrollTo({ top: 0 });
     let cancelled = false;
     void readShippingOptions().then((fresh) => {
       if (cancelled || !fresh.ok) return;

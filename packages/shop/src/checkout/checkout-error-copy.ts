@@ -187,8 +187,8 @@ export function errorCopy(
       };
     case "shipping_changed":
       return {
-        title: "Your delivery price changed",
-        body: "Your earlier order can’t take these items any more. Pick a delivery option to carry on.",
+        title: "Your delivery options changed",
+        body: "The one you picked is no longer available. Check the options below and carry on.",
       };
     case "outside_service_region":
       /* THE `simple`-MODE REFUSAL, AND IT NEEDS ITS OWN SENTENCE. The admin

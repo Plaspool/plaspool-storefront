@@ -398,7 +398,7 @@ export function classify(status: number, body: Record<string, unknown> | null): 
   if (errorCode === "outside_service_region" || detail === "outside_service_region") {
     return { code: "outside_service_region" };
   }
-  if (errorCode === "shipping_changed") return { code: "shipping_changed" };
+  if (errorCode === "shipping_changed" || (status === 400 && detail === "shipping_option")) return { code: "shipping_changed" };
   if (status === 400 && detail && ["email", "shipping", "optionId"].includes(detail)) {
     return { code: "field", field: detail };
   }
