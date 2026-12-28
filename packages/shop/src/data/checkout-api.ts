@@ -117,6 +117,8 @@ export interface ShippingOption {
    * than on a receipt.
    */
   eta?: string;
+  /** Why this option costs less. Only on the ones that need explaining. */
+  note?: string;
 }
 
 /* `TotalsLine` and `bulkOf` LIVE IN `cart-api.ts` and are re-exported here.
@@ -289,6 +291,8 @@ export type CheckoutError =
    * again" for an address that will be refused identically every time.
    */
   | { code: "outside_service_region" }
+  /** The delivery price they picked no longer holds, so they pick again. */
+  | { code: "shipping_changed" }
   /**
    * The checkout was ALREADY PAID, and the cart is refusing to reopen.
    *
@@ -394,6 +398,7 @@ export function classify(status: number, body: Record<string, unknown> | null): 
   if (errorCode === "outside_service_region" || detail === "outside_service_region") {
     return { code: "outside_service_region" };
   }
+  if (errorCode === "shipping_changed" || (status === 400 && detail === "shipping_option")) return { code: "shipping_changed" };
   if (status === 400 && detail && ["email", "shipping", "optionId"].includes(detail)) {
     return { code: "field", field: detail };
   }
@@ -601,14 +606,21 @@ export function startCheckout(): Promise<CheckoutResult<{ reservations: Reservat
   return request("/checkout/start", { method: "POST" });
 }
 
-export function setCheckoutAddress(
+export async function setCheckoutAddress(
   shipping: Address,
   baseRevision: number,
+  email?: string,
 ): Promise<CheckoutResult<{ zone: string; options: ShippingOption[] }>> {
-  return request("/checkout/addresses", {
-    method: "PUT",
-    body: JSON.stringify({ shipping, baseRevision }),
-  });
+  const put = (extra: { email?: string }) =>
+    request<{ zone: string; options: ShippingOption[] }>("/checkout/addresses", {
+      method: "PUT",
+      body: JSON.stringify({ shipping, baseRevision, ...extra }),
+    });
+  if (!email) return put({});
+  const result = await put({ email });
+  /* The email only finds an earlier order to share a parcel with, so a server that will not take it is asked without it. */
+  if (!result.ok && result.error.code === "field" && result.error.field === "email") return put({});
+  return result;
 }
 
 /**
