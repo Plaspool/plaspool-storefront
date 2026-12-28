@@ -1,8 +1,10 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "../components/link";
 import { AssistantLogo } from "../mcp/assistant-logo";
+import { printsVisible } from "../prints/launch";
 
-export function AssistantBand() {
+export async function AssistantBand() {
+  const showPrints = await printsVisible();
   return (
     <section aria-labelledby="shop-assistant" className="border-b border-brand-line">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -22,7 +24,7 @@ export function AssistantBand() {
               Shop with your AI assistant
             </span>
             <span className="block text-sm text-muted-foreground">
-              Order, request a 3D print or track a delivery by asking.
+              {showPrints ? "Order, request a 3D print or track a delivery by asking." : "Order or track a delivery by asking."}
             </span>
           </span>
           <ArrowRight aria-hidden="true" className="h-5 w-5 shrink-0 text-foreground" />
