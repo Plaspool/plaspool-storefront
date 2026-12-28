@@ -291,6 +291,13 @@ export function CheckoutFlow() {
     );
   }, [recheck]);
 
+  const shownStep = React.useRef(step);
+  React.useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    window.scrollTo({ top: 0 });
+  }, [step]);
+
   const arrivedLoaded = React.useRef(cart.hydrated);
   React.useEffect(() => {
     if (arrivedLoaded.current) void recheck();
@@ -438,6 +445,21 @@ export function CheckoutFlow() {
   const [quotedFor, setQuotedFor] = React.useState<string | null>(null);
   const [selectedShippingId, setSelectedShippingId] = React.useState<string | null>(null);
 
+  const priceChanged = error?.code === "shipping_changed";
+  React.useEffect(() => {
+    if (!priceChanged) return;
+    let cancelled = false;
+    void readShippingOptions().then((fresh) => {
+      if (cancelled || !fresh.ok) return;
+      setShippingOptions(fresh.data.options);
+      setSelectedShippingId(reconcileShippingSelection(fresh.data.options, null));
+      setStep("delivery");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [priceChanged]);
+
   const [customerEmail, setCustomerEmail] = React.useState<string | null>(null);
   const [guestEmail, setGuestEmail] = React.useState("");
   const [checkingSession, setCheckingSession] = React.useState(true);
@@ -555,7 +577,9 @@ export function CheckoutFlow() {
   /* The estimate for the option the shopper is on, matched BY ID — the freeze
      stores no `eta` (an estimate is not a promise an invoice should carry), so
      the review step can only show one the delivery step is still holding. */
-  const chosenEta = shippingOptions.find((option) => option.id === selectedShippingId)?.eta;
+  const chosenOption = shippingOptions.find((option) => option.id === selectedShippingId);
+  const chosenEta = chosenOption?.eta;
+
 
   /**
    * RE-READ THE DELIVERY OPTIONS WHEN THE BASKET MOVES.
@@ -597,7 +621,11 @@ export function CheckoutFlow() {
         return;
       }
       const options = result.data.options;
-      const next = reconcileShippingSelection(options, selectedShippingId);
+      const next = reconcileShippingSelection(
+        options,
+        selectedShippingId,
+        shippingOptions.find((option) => option.id === selectedShippingId)?.label,
+      );
       setShippingOptions(options);
       setSelectedShippingId(next);
       setQuotedFor(basketSig);
@@ -704,6 +732,7 @@ export function CheckoutFlow() {
   const [sheetOpen, setSheetOpen] = React.useState(false);
 
   const [totals, setTotals] = React.useState<FrozenTotals | null>(null);
+  const shippingPrice = totals ? majorUnits(totals.shipping?.amount ?? totals.shippingTotal) : 0;
   const [checkoutId, setCheckoutId] = React.useState<string | null>(null);
   const [redirecting, setRedirecting] = React.useState(false);
 
@@ -1249,14 +1278,20 @@ export function CheckoutFlow() {
         setError({ code: "gone" });
         return;
       }
-      const result = await setCheckoutAddress(effectiveAddress, rev2.revision);
+      const result = await setCheckoutAddress(effectiveAddress, rev2.revision, email);
       if (!result.ok) {
         applyError(result.error);
         return;
       }
       const options = result.data.options;
       setShippingOptions(options);
-      setSelectedShippingId(reconcileShippingSelection(options, null));
+      setSelectedShippingId(
+        reconcileShippingSelection(
+          options,
+          selectedShippingId,
+          shippingOptions.find((option) => option.id === selectedShippingId)?.label,
+        ),
+      );
       setQuotedFor(basketSig);
 
       /* ═══ ONE OPTION IS NOT A CHOICE, SO IT IS NOT A SCREEN ═══
@@ -1989,10 +2024,13 @@ export function CheckoutFlow() {
                     {option.eta && (
                       <span className="block text-xs text-muted-foreground">{etaLabel(option.eta)}</span>
                     )}
+                    {option.note && (
+                      <span className="block text-xs text-muted-foreground">{option.note}</span>
+                    )}
                   </span>
                 </span>
                 <span className="font-mono text-sm tabular-nums text-foreground">
-                  {formatNaira(majorUnits(option.amount))}
+                  {option.amount.amount === 0 ? "Free" : formatNaira(majorUnits(option.amount))}
                 </span>
               </label>
             ))}
@@ -2207,8 +2245,8 @@ export function CheckoutFlow() {
                   )}
                   <SummaryRow
                     label={totals.shipping?.label ?? "Delivery"}
-                    value={formatNaira(majorUnits(totals.shipping?.amount ?? totals.shippingTotal))}
-                    under={chosenEta ? etaLabel(chosenEta) : undefined}
+                    value={shippingPrice === 0 ? "Free" : formatNaira(shippingPrice)}
+                    under={chosenOption?.note ?? (chosenEta ? etaLabel(chosenEta) : undefined)}
                   />
                   {totals.shipping && totals.shippingWaived && totals.shippingWaived.amount < 0 && (
                     <SummaryRow

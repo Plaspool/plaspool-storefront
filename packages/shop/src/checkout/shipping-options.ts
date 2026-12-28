@@ -79,10 +79,12 @@ export function basketSignature(lines: readonly BasketLine[]): string {
 export function reconcileShippingSelection(
   options: readonly ShippingOption[],
   previousId: string | null,
+  previousLabel?: string,
 ): string | null {
   if (options.length === 0) return null;
   if (previousId && options.some((option) => option.id === previousId)) return previousId;
-  return options[0].id;
+  /* A new price is a new id, so the courier they picked is found by its name. */
+  return (options.find((option) => option.label === previousLabel) ?? options[0]).id;
 }
 
 /**
