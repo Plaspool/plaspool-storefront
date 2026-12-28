@@ -16,6 +16,7 @@ import {
   Skeleton,
   SkeletonRegion,
   TextSkeleton,
+  cn,
 } from "@plaspool/ui";
 
 import { EmptyState } from "../components/empty-state";
@@ -28,7 +29,7 @@ import { BulkLinePrice } from "./bulk-line-price";
 import { CartRemoveButton } from "./cart-remove-button";
 import { useCart } from "./cart-context";
 import { StockNotice } from "./stock-notice";
-import { UnsellableNotice } from "./unsellable-notice";
+import { CartIssuesNotice, FixCartButton, LineIssue } from "./cart-issues-notice";
 import type { CartLineKey, ResolvedLine } from "./types";
 import { lineDescriptor, variantDescriptor } from "./line-descriptor";
 
@@ -75,7 +76,7 @@ function CartLineRow({
 
         colourHex={colour.hex}
         weightGrams={size.weightGrams}
-        className="aspect-square w-16 shrink-0"
+        className={cn("aspect-square w-16 shrink-0", line.issue?.kind === "sold_out" && "opacity-40")}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex min-w-0 items-start justify-between gap-3">
@@ -121,31 +122,37 @@ function CartLineRow({
           />
         </div>
 
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          {/* `max` IS THE WHOLE FIX ON THIS SURFACE. Without it the stepper
-              offered 99 of a variant the shop had four of, and the refusal
-              arrived at the checkout freeze — after the address. */}
-          <QuantityStepper
-            value={qty}
-            onChange={onQtyChange}
-            max={line.maxQty}
-            pending={pending}
-            label={descriptor}
-          />
-          <BulkLinePrice
-            unitPrice={unitPrice}
-            effectiveUnitPrice={effectiveUnitPrice}
-            bulkPercentBps={bulkPercentBps}
-            bulkQty={bulkQty}
-            lineQty={qty}
-          />
-        </div>
+        {line.issue?.kind !== "sold_out" && (
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            {/* `max` IS THE WHOLE FIX ON THIS SURFACE. Without it the stepper
+                offered 99 of a variant the shop had four of, and the refusal
+                arrived at the checkout freeze — after the address. */}
+            <QuantityStepper
+              value={qty}
+              onChange={onQtyChange}
+              max={line.maxQty}
+              pending={pending}
+              label={descriptor}
+            />
+            <BulkLinePrice
+              unitPrice={unitPrice}
+              effectiveUnitPrice={effectiveUnitPrice}
+              bulkPercentBps={bulkPercentBps}
+              bulkQty={bulkQty}
+              lineQty={qty}
+            />
+          </div>
+        )}
 
         {/* WHY THE PLUS BUTTON STOPPED, or why the row holds fewer than the
             shopper typed. A disabled control or a changed number with no
             explanation both read as a broken cart; the number is what makes it
             an answer. Not `role="alert"` — nothing has gone wrong. */}
-        <StockNotice capped={line.capped} remaining={line.remaining} qty={qty} />
+        {line.issue ? (
+          <LineIssue issue={line.issue} />
+        ) : (
+          <StockNotice capped={line.capped} remaining={line.remaining} qty={qty} />
+        )}
 
         <CartRemoveButton onRemove={onRemove} pending={pending} descriptor={descriptor} />
       </div>
@@ -297,10 +304,8 @@ export function CartDrawer() {
         {/* The lines the server is holding that nothing can buy, and the only
             control in the store that can remove them. Above the basket because
             it is what stops the basket working. */}
-        <UnsellableNotice
-          lines={cart.unsellable}
-          pending={cart.pending}
-          onRemove={cart.removeLineId}
+        <CartIssuesNotice
+          issues={cart.issues.filter((i) => i.kind === "gone")}
           className="mx-6 mt-4"
         />
 
@@ -409,15 +414,8 @@ export function CartDrawer() {
                 </p>
               ))}
 
-              {/* NOT A LINK WHILE SOMETHING UNBUYABLE IS IN THE BASKET.
-                  `/checkout` answers `unresolved_lines` for exactly this cart
-                  and tells the shopper to go back and remove the line, so an
-                  enabled button here is a round trip whose only outcome is
-                  being sent back to the notice above it. */}
-              {cart.unsellable.length > 0 ? (
-                <Button type="button" disabled className="w-full">
-                  Checkout
-                </Button>
+              {cart.issues.length > 0 ? (
+                <FixCartButton />
               ) : (
                 <SheetClose asChild>
                   <Button asChild className="w-full focus-visible:ring-brand focus-visible:ring-offset-background">

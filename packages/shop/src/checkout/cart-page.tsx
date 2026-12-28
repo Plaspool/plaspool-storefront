@@ -1,8 +1,10 @@
 "use client";
 
+import * as React from "react";
+
 import { Link } from "../components/link";
 import { ShoppingCart } from "lucide-react";
-import { Button } from "@plaspool/ui";
+import { Button, cn } from "@plaspool/ui";
 
 import { EmptyState } from "../components/empty-state";
 import { Price } from "../components/price";
@@ -13,7 +15,7 @@ import { BulkLinePrice } from "../cart/bulk-line-price";
 import { CartRemoveButton } from "../cart/cart-remove-button";
 import { useCart } from "../cart/cart-context";
 import { StockNotice } from "../cart/stock-notice";
-import { UnsellableNotice } from "../cart/unsellable-notice";
+import { CartIssuesNotice, FixCartButton, LineIssue } from "../cart/cart-issues-notice";
 import type { CartLineKey, ResolvedLine } from "../cart/types";
 import { lineDescriptor, variantDescriptor } from "../cart/line-descriptor";
 
@@ -65,6 +67,11 @@ export const CART_GRID =
 
 export function CartPage() {
   const cart = useCart();
+  const { hydrated, recheck } = cart;
+  const cameFromElsewhere = React.useRef(hydrated);
+  React.useEffect(() => {
+    if (cameFromElsewhere.current) void recheck();
+  }, [recheck]);
 
   if (!cart.hydrated) return null;
 
@@ -111,10 +118,8 @@ export function CartPage() {
         <h1 className="mb-6 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Your cart
         </h1>
-        <UnsellableNotice
-          lines={cart.unsellable}
-          pending={cart.pending}
-          onRemove={cart.removeLineId}
+        <CartIssuesNotice
+          issues={cart.issues.filter((i) => i.kind === "gone")}
         />
         <p className="mt-6 text-sm text-muted-foreground">
           Nothing else is in your cart yet.
@@ -150,10 +155,8 @@ export function CartPage() {
     <div className={CART_GRID}>
       <div>
         <h1 className="mb-6 text-2xl font-bold text-foreground">Your cart</h1>
-        <UnsellableNotice
-          lines={cart.unsellable}
-          pending={cart.pending}
-          onRemove={cart.removeLineId}
+        <CartIssuesNotice
+          issues={cart.issues.filter((i) => i.kind === "gone")}
           className="mb-6"
         />
         <ul className="flex flex-col divide-y divide-brand-line border-y border-brand-line">
@@ -167,7 +170,7 @@ export function CartPage() {
 
                 colourHex={line.colour.hex}
                 weightGrams={line.size.weightGrams}
-                className="aspect-square w-20 shrink-0"
+                className={cn("aspect-square w-20 shrink-0", line.issue?.kind === "sold_out" && "opacity-40")}
               />
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="flex items-start justify-between gap-3">
@@ -214,20 +217,22 @@ export function CartPage() {
                     `/cart` and the drawer are two renderings of one basket, and a
                     caption that held in one and not the other is the class of
                     split `sellable.ts` records at length. */}
-                <StockNotice
-                  capped={line.capped}
-                  remaining={line.remaining}
-                  qty={line.qty}
-                />
+                {line.issue ? (
+                  <LineIssue issue={line.issue} />
+                ) : (
+                  <StockNotice capped={line.capped} remaining={line.remaining} qty={line.qty} />
+                )}
 
                 <div className="flex items-center justify-between gap-3">
-                  <QuantityStepper
-                    value={line.qty}
-                    onChange={(qty) => cart.setQty(toKey(line), qty)}
-                    max={line.maxQty}
-                    pending={cart.pendingKey === line.key}
-                    label={lineDescriptor(line.product.name, line.colour.name, line.size.label)}
-                  />
+                  {line.issue?.kind !== "sold_out" && (
+                    <QuantityStepper
+                      value={line.qty}
+                      onChange={(qty) => cart.setQty(toKey(line), qty)}
+                      max={line.maxQty}
+                      pending={cart.pendingKey === line.key}
+                      label={lineDescriptor(line.product.name, line.colour.name, line.size.label)}
+                    />
+                  )}
                   {/* The same control the drawer row uses — the page and the
                       drawer are two renderings of one basket, and Remove now
                       says "Removing…" in both. */}
@@ -259,28 +264,18 @@ export function CartPage() {
               </span>
             </div>
           )}
-          {/* `/checkout` refuses this exact cart with `unresolved_lines`, whose
-              own copy is "go back to the cart and remove it" — so an enabled
-              button here sends the shopper on a round trip back to the notice
-              already on this page. Disabled, with that notice as the reason. */}
-          {cart.unsellable.length > 0 ? (
-            <Button type="button" disabled tone="primary" className="mt-4 w-full h-12 text-base">
-              Checkout
-            </Button>
+          {cart.issues.length > 0 ? (
+            <FixCartButton className="mt-4 h-12 text-base" />
           ) : (
-            <Button
-              asChild
-              tone="primary"
-              className="mt-4 w-full h-12 text-base"
-            >
-              <Link href="/checkout">Checkout</Link>
-            </Button>
+            <>
+              <Button asChild tone="primary" className="mt-4 w-full h-12 text-base">
+                <Link href="/checkout">Checkout</Link>
+              </Button>
+              <p className="mt-3 text-center text-xs text-muted-foreground">
+                Delivery and tax are calculated at checkout.
+              </p>
+            </>
           )}
-          <p className="mt-3 text-center text-xs text-muted-foreground">
-            {cart.unsellable.length > 0
-              ? "Remove the unavailable item above to continue."
-              : "Delivery and tax are calculated at checkout."}
-          </p>
         </div>
       </aside>
     </div>

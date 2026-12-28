@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Link } from "../components/link";
-import { AlertTriangle, ArrowLeft, LifeBuoy, Loader2, Pencil, ShieldAlert } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CircleCheck, LifeBuoy, Loader2, Pencil, ShieldAlert } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -60,6 +60,7 @@ import { AddressAutofill } from "./address-autofill-button";
 import { prefillFromGeoHint, suggestDistrict, type GeocodedAddress } from "./address-autofill";
 import { readGeoHint, type GeoHint } from "../data/geo-hint";
 import { NIGERIA } from "../data/nigerian-states";
+import { CartIssuesNotice, FixCartButton } from "../cart/cart-issues-notice";
 import { boxVariantIdsOf, errorCopy } from "./checkout-error-copy";
 import type { BoxVariantIds } from "./checkout-error-copy";
 import { saveReceiptSnapshot } from "./receipt-snapshot";
@@ -240,6 +241,10 @@ function narrowViewport(): boolean {
    `country-field.tsx`, `region-field.tsx` and `address-field.tsx` — split out
    so they render under Vitest without mounting this component. */
 
+function isStockError(error: CheckoutError): boolean {
+  return error.code === "insufficient_stock" || error.code === "unresolved_lines";
+}
+
 export function CheckoutFlow() {
   const cart = useCart();
 
@@ -277,12 +282,33 @@ export function CheckoutFlow() {
    * guess when the API named nothing, and the shopper is never held longer
    * than the window they were actually told about.
    */
+  const { recheck } = cart;
   const applyError = React.useCallback((next: CheckoutError) => {
     setError(next);
+    if (isStockError(next)) void recheck();
     setRetryUntil(
       next.code === "rate_limited" ? Date.now() + (next.retryAfter ?? 60) * 1000 : null,
     );
-  }, []);
+  }, [recheck]);
+
+  const arrivedLoaded = React.useRef(cart.hydrated);
+  React.useEffect(() => {
+    if (arrivedLoaded.current) void recheck();
+  }, [recheck]);
+
+  const [cartFixed, setCartFixed] = React.useState(false);
+  const mustFix = step !== "review" && cart.issues.length > 0;
+  const issuesRef = React.useRef<HTMLDivElement>(null);
+  const [wasFixing, setWasFixing] = React.useState(false);
+  if (mustFix !== wasFixing) {
+    setWasFixing(mustFix);
+    setCartFixed(!mustFix);
+    if (mustFix) setStep("details");
+    else setError((current) => (current && isStockError(current) ? null : current));
+  }
+  React.useEffect(() => {
+    if (mustFix) issuesRef.current?.scrollIntoView({ block: "center" });
+  }, [mustFix]);
   /* The timer's only job is handing the button back; the banner names the wait
      in words, so nothing on screen counts down and nothing re-renders while it
      runs. */
@@ -1199,6 +1225,7 @@ export function CheckoutFlow() {
     }
     setBusy(true);
     setError(null);
+    setCartFixed(false);
     /* A fresh pass through the flow. Whether the extras step exists is
        decided again on the way to the total — see `askCount`. */
     setAskCount(0);
@@ -1701,7 +1728,7 @@ export function CheckoutFlow() {
     );
   }
 
-  if (cart.hydrated && cart.resolved.length === 0 && step !== "review") {
+  if (cart.hydrated && cart.resolved.length === 0 && cart.issues.length === 0 && step !== "review") {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 sm:px-6">
         <EmptyState
@@ -1730,7 +1757,12 @@ export function CheckoutFlow() {
         </Link>
 
         <StepHeader step={step} steps={steps} />
-        {error && (
+        {mustFix && (
+          <div ref={issuesRef} className="mb-6 scroll-mt-24">
+            <CartIssuesNotice issues={cart.issues} />
+          </div>
+        )}
+        {error && !(mustFix && isStockError(error)) && (
           <ErrorBanner
             error={error}
             mode={config.mode}
@@ -1751,7 +1783,7 @@ export function CheckoutFlow() {
                 <Button asChild variant="outline" size="sm">
                   <Link href="/account/orders">See your order</Link>
                 </Button>
-              ) : error.code === "gone" || error.code === "empty_cart" ? (
+              ) : error.code === "gone" || error.code === "empty_cart" || isStockError(error) ? (
                 <Button
                   asChild
                   variant="outline"
@@ -1895,20 +1927,30 @@ export function CheckoutFlow() {
               )}
             </div>
 
-            <Button
-              type="submit"
-              disabled={busy || rateLimited || !email || !countryServed || (findingAddresses && !addressTouched)}
-              tone="primary"
-              className="mt-2 h-12 text-base"
-            >
-              {busy && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}
-              {/* NAMES WHERE IT GOES, and where it goes depends on whether
-                  there is a delivery choice to make. A button promising
-                  "Continue to delivery" on a shop with one option was the
-                  clearest possible signal that the step existed for its own
-                  sake. */}
-              {shippingOptions.length > 1 ? "Continue to delivery" : "Continue to payment"}
-            </Button>
+            {cartFixed && !mustFix && (
+              <p role="status" className="flex items-center gap-2 text-sm text-foreground">
+                <CircleCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" />
+                Cart updated. Your items now come to {formatNaira(cart.subtotal)}.
+              </p>
+            )}
+            {mustFix ? (
+              <FixCartButton className="mt-2 h-12 text-base" />
+            ) : (
+              <Button
+                type="submit"
+                disabled={busy || rateLimited || !email || !countryServed || (findingAddresses && !addressTouched)}
+                tone="primary"
+                className="mt-2 h-12 text-base"
+              >
+                {busy && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}
+                {/* NAMES WHERE IT GOES, and where it goes depends on whether
+                    there is a delivery choice to make. A button promising
+                    "Continue to delivery" on a shop with one option was the
+                    clearest possible signal that the step existed for its own
+                    sake. */}
+                {shippingOptions.length > 1 ? "Continue to delivery" : "Continue to payment"}
+              </Button>
+            )}
           </form>
         )}
 
