@@ -845,13 +845,12 @@ export interface ReviewLinkProduct {
 export interface ReviewLink {
   orderNumber: string;
   firstName: string | null;
-  /** Epoch milliseconds. */
-  expiresAt: number;
   products: ReviewLinkProduct[];
 }
 
 export type ReviewLinkResult =
   | { kind: "ok"; link: ReviewLink }
+  | { kind: "signed-out" }
   /** Expired, tampered with, or for an unpaid or cancelled order. */
   | { kind: "invalid" }
   /** The API could not be reached. NOT the same sentence as "invalid". */
@@ -875,7 +874,8 @@ export async function getReviewLink(token: string): Promise<ReviewLinkResult> {
   try {
     const url = new URL(`${COMMERCE_API_BASE}/api/shop/reviews/link`);
     url.searchParams.set("token", token);
-    const res = await shopFetch(url, { cache: "no-store" });
+    const res = await shopFetch(url, { cache: "no-store", credentials: "include" });
+    if (res.status === 401) return { kind: "signed-out" };
     if (res.status === 400 || res.status === 403) return { kind: "invalid" };
     if (!res.ok) return { kind: "failed" };
     const link = (await res.json()) as ReviewLink;

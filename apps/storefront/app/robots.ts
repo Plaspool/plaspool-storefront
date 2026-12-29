@@ -51,6 +51,8 @@ const PRIVATE_PATHS = [
   "/mcp",
   "/oauth/",
   "/print/",
+  "/o/",
+  "/r/",
   "/dev/",
   /* The uncached mirror of the catalogue. Every page under it is a duplicate
      of one already indexed under /store, rendered on demand rather than served
