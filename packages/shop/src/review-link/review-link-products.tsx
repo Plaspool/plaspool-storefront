@@ -30,11 +30,13 @@ export function allReviewed(statuses: Record<string, CardStatus>): boolean {
 
 export function ReviewLinkProducts({
   token,
+  signInHref,
   firstName,
   products,
   className,
 }: {
   token: string;
+  signInHref: string;
   firstName: string | null;
   products: readonly ReviewLinkProduct[];
   className?: string;
@@ -55,6 +57,7 @@ export function ReviewLinkProducts({
                 productSlug={product.slug}
                 productName={product.title}
                 reviewLink={token}
+                signInHref={signInHref}
                 defaultAuthorName={firstName}
                 requireAuthorName={!firstName?.trim()}
                 onSubmitted={() => set(product.slug, "submitted")}

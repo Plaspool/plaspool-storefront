@@ -21,6 +21,7 @@ import {
   bridgeCallbackUrl,
   isBridgeReturn,
   safeDestination,
+  signInPurpose,
 } from "./sign-in-destination";
 
 /**
@@ -282,6 +283,7 @@ export default function SignInPage({ next = null, bridge = null }: SignInPagePro
    * for the open redirect and the redirect loop it is holding shut.
    */
   const returnTo = React.useMemo(() => safeDestination(next), [next]);
+  const purpose = signInPurpose(returnTo);
 
   /**
    * Whether this page load is the TAIL of a sign-in round trip rather than the
@@ -627,7 +629,7 @@ export default function SignInPage({ next = null, bridge = null }: SignInPagePro
             <BrandLogo variant="lockup" className="h-7" alt="PlaSpool" />
           </Link>
           <Link
-            href={returnTo}
+            href={purpose.back}
             className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
           >
             <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -646,7 +648,7 @@ export default function SignInPage({ next = null, bridge = null }: SignInPagePro
           ) : (
             <>
               <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-                {codeStage ? "Check your email" : "Sign in to PlaSpool"}
+                {codeStage ? "Check your email" : purpose.title}
               </h1>
               <p className="mt-2.5 text-sm leading-6 text-muted-foreground">
                 {codeStage && "email" in form ? (
@@ -659,7 +661,7 @@ export default function SignInPage({ next = null, bridge = null }: SignInPagePro
                     Enter it below to finish.
                   </>
                 ) : (
-                  "Keep your basket, addresses and order history on every device."
+                  purpose.body
                 )}
               </p>
 

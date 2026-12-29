@@ -13,6 +13,8 @@ import { ProductPhoto } from "../components/product-photo";
 import { formatNaira } from "../data/money";
 import { BulkLinePrice } from "../cart/bulk-line-price";
 import { CartRemoveButton } from "../cart/cart-remove-button";
+import { signInHref } from "../account/sign-in-href";
+import { readShopSession } from "../data/auth-api";
 import { useCart } from "../cart/cart-context";
 import { StockNotice } from "../cart/stock-notice";
 import { CartIssuesNotice, FixCartButton, LineIssue } from "../cart/cart-issues-notice";
@@ -147,6 +149,7 @@ export function CartPage() {
             </Button>
           }
         />
+        <SavedCartHint />
       </div>
     );
   }
@@ -279,5 +282,22 @@ export function CartPage() {
         </div>
       </aside>
     </div>
+  );
+}
+
+/** Somebody opening their basket email on another device has an empty cart until they sign in. */
+function SavedCartHint() {
+  const [guest, setGuest] = React.useState(false);
+  React.useEffect(() => {
+    void readShopSession().then((session) => setGuest(session.kind === "guest"));
+  }, []);
+  if (!guest) return null;
+  return (
+    <p className="-mt-8 text-center text-sm text-muted-foreground">
+      Saved a cart before?{" "}
+      <Link href={signInHref("/cart")} className="font-medium text-foreground underline underline-offset-4">
+        Sign in to see it
+      </Link>
+    </p>
   );
 }

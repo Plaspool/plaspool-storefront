@@ -17,6 +17,8 @@ import type { Order, OrderEvent } from "../data/orders-api";
 import { majorUnits } from "../data/cart-api";
 import { formatNaira } from "../data/money";
 import { AccountShell } from "./account-shell";
+import { OrderMissing } from "./order-missing";
+import { statusHref } from "./order-detail";
 
 /**
  * `/account/orders/[orderNumber]/status` — the whole journey of one order.
@@ -101,8 +103,23 @@ export function OrderStatusPage() {
     return <OrderStatusSkeleton orderNumber={orderNumber} isGuest={token !== null} token={token} />;
   }
 
+  if (state.kind === "not_found") {
+    return (
+      <OrderMissing
+        path={statusHref(orderNumber, null)}
+        fallback={<OrderStatusSkeleton orderNumber={orderNumber} isGuest={token !== null} token={token} />}
+      >
+        {(message) => (
+          <Shell>
+            <StatusTrail orderNumber={orderNumber} isGuest={token !== null} token={token} />
+            {message}
+          </Shell>
+        )}
+      </OrderMissing>
+    );
+  }
+
   if (state.kind !== "ready") {
-    const notFound = state.kind === "not_found";
     return (
       <Shell>
         {/* THE WAY BACK SURVIVES THE FAILURE — the trail is answerable from the
@@ -112,22 +129,12 @@ export function OrderStatusPage() {
         <StatusTrail orderNumber={orderNumber} isGuest={token !== null} token={token} />
         <EmptyState
           icon={<PackageX aria-hidden="true" />}
-          title={notFound ? "Couldn't find that order" : "Couldn't load that order"}
-          body={
-            notFound
-              ? "We can't find that order. Double-check the link, or sign in to see your orders."
-              : troubleNow().body
-          }
+          title="Couldn't load that order"
+          body={troubleNow().body}
           action={
-            notFound ? (
-              <Button asChild>
-                <Link href="/store">Go to the store</Link>
-              </Button>
-            ) : (
-              <Button type="button" onClick={retry}>
+            <Button type="button" onClick={retry}>
                 Try again
               </Button>
-            )
           }
         />
       </Shell>
