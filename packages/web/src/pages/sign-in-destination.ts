@@ -111,3 +111,18 @@ export function bridgeCallbackUrl(destination: string): string {
   const next = encodeURIComponent(safeDestination(destination));
   return `${BRIDGE_PATH}?next=${next}&${BRIDGE_FLAG}=1`;
 }
+
+/** Why this person is signing in, and where "Back to shop" goes. A page that needs an account would only send them straight back here. */
+export function signInPurpose(destination: string): { title: string; body: string; back: string } {
+  if (/^\/r\//.test(destination)) {
+    return { title: "Sign in to leave your review", body: "Your order opens as soon as you're in.", back: "/store" };
+  }
+  if (/^\/account\/orders\/./.test(destination)) {
+    return { title: "Sign in to see your order", body: "Use the email address you ordered with.", back: "/store" };
+  }
+  return {
+    title: "Sign in to PlaSpool",
+    body: "Keep your basket, addresses and order history on every device.",
+    back: /^\/account(\/|$)/.test(destination) ? "/store" : destination,
+  };
+}

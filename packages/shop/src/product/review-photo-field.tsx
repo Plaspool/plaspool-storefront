@@ -41,7 +41,7 @@ export function ReviewPhotoField({
         Up to {MAX_REVIEW_PHOTOS} photos.
       </p>
 
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex list-none flex-wrap gap-2 p-0">
         {items.map((item, index) => (
           <li
             key={item.key}

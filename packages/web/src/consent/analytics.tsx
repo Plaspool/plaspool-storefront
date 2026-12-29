@@ -41,32 +41,24 @@ export function GoogleAnalytics() {
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
-          /* A review link carries a bearer token in ?token=, and it must not
-             reach a page view. Stripped from the recorded location only when
-             present, so every other page is configured exactly as before. */
+          /* A review link carries its own key, which must not reach a page view. */
           var pageUrl = new URL(window.location.href);
-          if (pageUrl.searchParams.has('token')) {
-            pageUrl.searchParams.delete('token');
-            gtag('config', '${GA_ID}', { page_location: pageUrl.href });
-          } else {
-            gtag('config', '${GA_ID}');
-          }
+          pageUrl.searchParams.delete('token');
+          pageUrl.pathname = pageUrl.pathname.replace(/^\\/r\\/.+/, '/r');
+          gtag('config', '${GA_ID}', pageUrl.href === window.location.href ? {} : { page_location: pageUrl.href });
         `}
       </Script>
     </>
   );
 }
 
-/**
- * A URL with any `token` query parameter removed. `/review?token=…` carries a
- * bearer credential for one customer's order, and no analytics event may
- * record it.
- */
+/** A URL without the key a review link carries, in `?token=` or after `/r/`. */
 export function scrubTokenParam(url: string): string {
   try {
     const parsed = new URL(url);
-    if (!parsed.searchParams.has("token")) return url;
+    if (!parsed.searchParams.has("token") && !parsed.pathname.startsWith("/r/")) return url;
     parsed.searchParams.delete("token");
+    parsed.pathname = parsed.pathname.replace(/^\/r\/.+/, "/r");
     return parsed.toString();
   } catch {
     return url;

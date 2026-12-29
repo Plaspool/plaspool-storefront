@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Link } from "../components/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { ChevronRight, LifeBuoy, PackageX, RotateCcw } from "lucide-react";
+import { ChevronRight, LifeBuoy, PackageX, RotateCcw, Star } from "lucide-react";
 import { Button, Skeleton, SkeletonRegion, TextSkeleton, cn } from "@plaspool/ui";
 
 import { Breadcrumb } from "../components/breadcrumb";
@@ -37,6 +37,7 @@ import { formatNaira } from "../data/money";
 import { addOnRowsFor, savingLabel } from "../checkout/add-ons";
 import { formatStamp } from "./stamp";
 import { AccountShell } from "./account-shell";
+import { OrderMissing } from "./order-missing";
 
 /**
  * `/account/orders/[orderNumber]` — one order.
@@ -163,27 +164,17 @@ export function OrderDetailPage({ lineImages }: { lineImages: LineImageIndex }) 
 
   if (state.kind === "not_found") {
     return (
-      <Shell>
-        {/* ═══ THE WAY BACK SURVIVES THE FAILURE ═══
-            Both dead ends used to render the empty state and nothing else, so a
-            signed-in customer who mistyped an order number was offered "Go to
-            the store" and never their own orders list — the one page that would
-            have shown them the number they meant. The trail is answerable from
-            the URL alone, which is the argument `OrderDetailSkeleton` already
-            makes for drawing it before the order arrives; it should not then
-            vanish because the order never did. */}
-        <OrderTrail orderNumber={orderNumber} isGuest={token !== null} />
-        <EmptyState
-          icon={<PackageX aria-hidden="true" />}
-          title="Couldn't find that order"
-          body="We can't find that order. Double-check the link, or sign in to see your orders."
-          action={
-            <Button asChild>
-              <Link href="/store">Go to the store</Link>
-            </Button>
-          }
-        />
-      </Shell>
+      <OrderMissing
+        path={orderHref(orderNumber, null)}
+        fallback={<OrderDetailSkeleton orderNumber={orderNumber} isGuest={token !== null} />}
+      >
+        {(message) => (
+          <Shell>
+            <OrderTrail orderNumber={orderNumber} isGuest={token !== null} />
+            {message}
+          </Shell>
+        )}
+      </OrderMissing>
     );
   }
 
@@ -367,7 +358,17 @@ export function OrderDetail({
           offer to take the money; it says who it is waiting on instead, in the
           receipt, and leaves support as the way forward. */}
       {paid || cancelled ? (
-        <ReorderAction lines={lines} className="mt-4" />
+        <>
+          <ReorderAction lines={lines} className="mt-4" />
+          {delivered && !isGuest && (
+            <Button asChild variant="outline" className="mt-3">
+              <Link href={`/r/${encodeURIComponent(order.orderNumber)}`}>
+                <Star aria-hidden="true" className="h-4 w-4" />
+                Leave a review
+              </Link>
+            </Button>
+          )}
+        </>
       ) : (
         /* AN UNPAID ORDER GETS AN ACTION, NOT AN EMPTY SLOT. Suppressing the
            reorder button here was right — inviting a second copy of an order
