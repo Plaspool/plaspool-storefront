@@ -18,6 +18,8 @@ import { BulkTierCards } from "../components/bulk-tier-cards";
 import { NextTierHint } from "./next-tier-hint";
 import { BoxCues, BoxHowItWorks, BoxItemCountLine, BoxSizePicker, MysteryBoxLabel, placeBoxCues } from "./mystery-box";
 import type { BoxSizeChoice } from "./mystery-box";
+import { MixAddButton, MixPicker, MixToggle, type Mix } from "./mix-picker";
+import { totalOf } from "./mix";
 import { FeatureList } from "./feature-list";
 import { mysteryBoxOf } from "../data/mystery-box";
 import type { BoxCue } from "../data/mystery-box";
@@ -166,6 +168,8 @@ export interface BuyBoxProps {
   boxChoices?: BoxSizeChoice[];
   /** Items in every box of the selected size. */
   boxItemCount?: number | null;
+  /** Absent when there are no bulk prices or only one colour to choose. */
+  mix?: Mix;
   className?: string;
 }
 
@@ -187,8 +191,11 @@ export function BuyBox({
   boxCues,
   boxChoices,
   boxItemCount,
+  mix,
   className,
 }: BuyBoxProps) {
+  const mixing = mix !== undefined && mix.picks !== null;
+  const count = mixing ? totalOf(mix.picks ?? {}) : quantity;
   const isBox = boxSellable !== undefined;
   const boxContent = isBox ? mysteryBoxOf(product) : null;
   const cues = placeBoxCues(boxCues ?? []);
@@ -206,8 +213,8 @@ export function BuyBox({
      collapsed into one strike-through. The rung is stated separately now, with
      the quantity that earns it, so raising the stepper still changes what the
      block says; it changes the honest half. */
-  const rung = tierFor(product.bulkTiers, quantity);
-  const unit = unitPriceFor(size.priceMinor, product.bulkTiers, quantity);
+  const rung = tierFor(product.bulkTiers, count);
+  const unit = unitPriceFor(size.priceMinor, product.bulkTiers, count);
   const line: CartLineKey = {
     productSlug: product.slug,
     colourId: colour.id,
@@ -217,7 +224,7 @@ export function BuyBox({
      know. See `boxSizeSellable`. */
   const boxSoldOut = boxSellable === false;
   const outOfStock = isBox ? boxSoldOut : !colour.inStock;
-  const canAdd = !outOfStock && !allInCart;
+  const canAdd = mixing || (!outOfStock && !allInCart);
 
   /* A single-size product still renders the control, disabled: an absent
      control reads as an unanswered question about what you are buying. */
@@ -263,7 +270,20 @@ export function BuyBox({
         size="lg"
       />
 
-      {!isBox && (
+      {mix && <MixToggle mix={mix} />}
+
+      {mixing && (
+        <div>
+          <p className="mb-2 text-sm text-muted-foreground">Any mix of colours counts towards the bulk price.</p>
+          <MixPicker mix={mix} />
+          <p role="status" className="mt-3 text-sm font-semibold text-foreground">
+            {count} chosen
+          </p>
+          <NextTierHint tiers={product.bulkTiers} quantity={count} anyColour className="mt-1" />
+        </div>
+      )}
+
+      {!isBox && !mixing && (
       <div>
         <p className="text-sm font-semibold text-foreground">Colour</p>
         <ColourSwatches
@@ -340,7 +360,7 @@ export function BuyBox({
         </div>
       )}
 
-      {canAdd && (
+      {canAdd && !mixing && (
       <div>
         <p className="text-sm font-semibold text-foreground">Quantity</p>
         <QuantityStepper
@@ -359,7 +379,7 @@ export function BuyBox({
         )}
         {/* Computed from `bulkTiers` alone — no request per key press. Renders
             nothing without a ladder or on the top rung. */}
-        <NextTierHint tiers={product.bulkTiers} quantity={quantity} className="mt-2" />
+        <NextTierHint tiers={product.bulkTiers} quantity={quantity} anyColour={mix !== undefined} className="mt-2" />
       </div>
       )}
 
@@ -373,8 +393,8 @@ export function BuyBox({
           tiers={product.bulkTiers}
           basePrice={size.priceMinor}
           currency={size.currency}
-          quantity={quantity}
-          onQuantityChange={(n) => onQuantityChange(Math.min(n, maxQty))}
+          quantity={count}
+          onQuantityChange={(n) => (mixing ? mix.onFill(n) : onQuantityChange(Math.min(n, maxQty)))}
         />
       )}
 
@@ -394,7 +414,7 @@ export function BuyBox({
         </ul>
       </div>
 
-      {outOfStock && !isBox && (
+      {outOfStock && !isBox && !mixing && (
         <p
           role="status"
           className="rounded-lg bg-brand-soft px-3 py-2.5 text-sm font-semibold text-foreground"
@@ -414,7 +434,9 @@ export function BuyBox({
           opt out of, so it still goes. */}
       {canAdd && addOnControl}
 
-      {outOfStock ? (
+      {mixing ? (
+        <MixAddButton mix={mix} />
+      ) : outOfStock ? (
         /* ONE button that says the truth. Leaving "Add to cart" and "Buy Now"
            on screen, disabled, with only an aria-label for the reason, is how
            a sold-out catalogue read as a broken shop. */

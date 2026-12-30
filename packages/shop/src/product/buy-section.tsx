@@ -22,6 +22,7 @@ import {
 import { useBoxAvailability } from "../components/use-box-availability";
 import { Gallery } from "./gallery";
 import { BuyBox } from "./buy-box";
+import { fillTo, mixRows, totalOf, type Picks } from "./mix";
 import { AddOnOptOut, AddOnRequired } from "./add-on-opt-out";
 import { StickyBuyBar } from "./sticky-buy-bar";
 
@@ -132,7 +133,28 @@ export function ProductBuySection({
    * is never able to show a quantity this variant cannot supply, and the raw
    * choice is remembered for when they switch back to something that has it.
    */
-  const quantity = Math.min(chosenQuantity, maxQty);
+  const single = Math.min(chosenQuantity, maxQty);
+
+  const [picks, setPicks] = React.useState<Picks | null>(null);
+  const rows =
+    isBox || product.bulkTiers.length === 0
+      ? []
+      : mixRows(
+          product,
+          size.id,
+          (id) =>
+            cart.resolved.find(
+              (line) =>
+                line.product.slug === product.slug && line.colour.id === id && line.size.id === size.id,
+            )?.qty ?? 0,
+        );
+  const canMix = rows.length > 1 || (rows.length === 1 && picks !== null);
+  const mixing = canMix && picks !== null;
+  /* Stock can drop below what was picked while the page is open. */
+  const mixPicks = mixing
+    ? Object.fromEntries(rows.map((row) => [row.id, Math.min(picks[row.id] ?? 0, row.max)]))
+    : null;
+  const quantity = mixPicks ? Math.max(1, totalOf(mixPicks)) : single;
 
   /* ═══════════════════════════════════════════════════════════════════════
      THE ADD-ON OPT-OUT — "send it without the box", before there is a cart.
@@ -244,6 +266,17 @@ export function ProductBuySection({
     void setAddOnChoice(live.id, "declined").then(() => cart.refresh());
   }, [cart]);
 
+  async function addMix() {
+    if (!mixPicks) return;
+    const items = rows
+      .filter((row) => mixPicks[row.id] > 0)
+      .map((row) => ({ variantId: row.variantId, qty: mixPicks[row.id] }));
+    const { added } = await cart.addVariants(items);
+    if (added === 0) return;
+    setPicks({});
+    if (leaveOut && optOut) intentRef.current = optOut.id;
+  }
+
   /**
    * The tick, and where it goes.
    *
@@ -320,6 +353,22 @@ export function ProductBuySection({
             /* An unnamed single size draws no picker — see `showBoxSizePicker`. */
             boxChoices={isBox && showBoxSizePicker(boxSizes.map((entry) => entry.box)) ? boxChoices : undefined}
             boxItemCount={selectedBox?.box.itemCount ?? null}
+            mix={
+              canMix
+                ? {
+                    picks: mixPicks,
+                    rows,
+                    pending: cart.pending,
+                    onMode: (on) => setPicks(on ? fillTo(rows, { [colour.id]: single }, single) : null),
+                    onPick: (id, qty) => {
+                      if (qty > (mixPicks?.[id] ?? 0)) setColourId(id);
+                      setPicks({ ...mixPicks, [id]: qty });
+                    },
+                    onFill: (target) => setPicks(fillTo(rows, mixPicks ?? {}, target)),
+                    onAdd: () => void addMix(),
+                  }
+                : undefined
+            }
             onAdded={() => {
               /* An add can move the box's cues; re-read them. */
               if (isBox) refreshBox();
@@ -346,7 +395,7 @@ export function ProductBuySection({
         </div>
       </div>
 
-      <StickyBuyBar
+      {!mixing && <StickyBuyBar
         product={product}
         colour={colour}
         size={size}
@@ -354,7 +403,7 @@ export function ProductBuySection({
         onQuantityChange={setQuantity}
         maxQty={maxQty}
         soldOut={allInCart ? true : soldOut}
-      />
+      />}
     </div>
   );
 }
