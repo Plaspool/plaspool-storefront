@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Link } from "../components/link";
 import { useRouter } from "next/navigation";
-import { Box, ChevronRight, Gift, GraduationCap, LifeBuoy, LogOut, Package, Recycle, UserCog } from "lucide-react";
+import { Box, ChevronRight, Gift, GraduationCap, LifeBuoy, LogOut, Package, Recycle, Share2, UserCog } from "lucide-react";
 import { McpMark } from "../mcp/mcp-mark";
 import { Button, Skeleton, SkeletonRegion, TextSkeleton, cn } from "@plaspool/ui";
 
@@ -246,6 +246,12 @@ export function AccountHomeView({
             icon={<GraduationCap aria-hidden="true" className="h-5 w-5" />}
             title="Educator discount"
             note="Do you teach? Apply for 15% off every order."
+          />
+          <HubRow
+            href="/affiliates"
+            icon={<Share2 aria-hidden="true" className="h-5 w-5" />}
+            title="Affiliates"
+            note="Share your link, earn points and get filament or cash."
           />
           <HubRow
             href="/assistant"

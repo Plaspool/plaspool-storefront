@@ -24,8 +24,10 @@ interface Grant {
   status: EducatorStatus;
 }
 
+export type Programme = "educator" | "affiliate";
+
 /** `null` when it could not be read, a signed-out visitor included. */
-export async function readEducatorProgram(): Promise<EducatorProgram | null> {
+export async function readEducatorProgram(purpose: Programme = "educator"): Promise<EducatorProgram | null> {
   try {
     const res = await shopFetch(BASE, { credentials: "include" });
     if (!res.ok) return null;
@@ -39,8 +41,8 @@ export async function readEducatorProgram(): Promise<EducatorProgram | null> {
       }[];
       grants: Grant[];
     };
-    const open = body.promotions.find((p) => p.purpose === "educator" && p.joinMode !== "staff");
-    const held = open?.grant ?? body.grants.find((g) => g.purpose === "educator");
+    const open = body.promotions.find((p) => p.purpose === purpose && p.joinMode !== "staff");
+    const held = open?.grant ?? body.grants.find((g) => g.purpose === purpose);
     return {
       key: open?.key ?? null,
       questions: open?.evidenceFields ?? [],
@@ -55,7 +57,7 @@ export type ApplyResult = { ok: true; status: EducatorStatus } | { ok: false; me
 
 const CLOSED: Record<string, string> = {
   cooldown: "It’s a bit too soon to apply again. Please try again later.",
-  suspended: "Your educator discount is paused. Please contact us.",
+  suspended: "This is paused for your account. Please contact us.",
 };
 
 export async function applyAsEducator(
