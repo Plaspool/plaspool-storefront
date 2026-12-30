@@ -45,6 +45,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ]
       : []),
     {
+      url: `${siteConfig.site_domain}/affiliates`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
+    {
       url: `${siteConfig.site_domain}/educators`,
       lastModified: new Date(),
       changeFrequency: "monthly",

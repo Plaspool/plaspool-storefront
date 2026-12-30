@@ -77,6 +77,8 @@ export * from "./chrome/connection-notice";
 // `/store` — the shop home. Six sections between the shell's chrome, plus the
 // metadata the host route re-exports.
 export * from "./educators/educators-page";
+export * from "./affiliates/affiliates-page";
+export * from "./affiliates/referral-capture";
 export * from "./home/hero-carousel";
 export * from "./home/category-tiles";
 export * from "./home/featured-products";
