@@ -23,10 +23,12 @@ import type { BulkTier } from "../data/types";
 export function NextTierHint({
   tiers,
   quantity,
+  anyColour = false,
   className,
 }: {
   tiers: BulkTier[];
   quantity: number;
+  anyColour?: boolean;
   className?: string;
 }) {
   const next = nextTierFor(tiers, quantity);
@@ -39,7 +41,8 @@ export function NextTierHint({
     <p className={className}>
       <span className="text-sm text-muted-foreground">
         Add <span className="font-mono font-semibold tabular-nums text-foreground">{more}</span> more{" "}
-        {more === 1 ? "spool" : "spools"} to save{" "}
+        {more === 1 ? "spool" : "spools"}
+        {anyColour ? " in any colour" : ""} to save{" "}
         <span className="font-mono font-semibold tabular-nums text-brand">
           {percentFromBps(next.percentBps)}%
         </span>

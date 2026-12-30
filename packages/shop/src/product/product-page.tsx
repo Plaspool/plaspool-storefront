@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { getCategory, getProduct, productPaths } from "../data/catalog";
 import { getReviewAggregate, listReviews } from "../data/reviews";
@@ -10,7 +10,7 @@ import { ProductBuySection } from "./buy-section";
 import { ProductTabs } from "./product-tabs";
 import { ProductReviewsSection } from "./product-reviews-section";
 import { OrderInfo } from "./order-info";
-import { currencyFromSegment } from "../data/currency-routing";
+import { currencyFromSegment, currencyHref } from "../data/currency-routing";
 
 /**
  * The route's params. `currency` is present only under the `[currency]`
@@ -70,6 +70,10 @@ export async function ProductPage({
      therefore sends no `?currency=` — see `CategoryPage`. */
   const product = await getProduct(slug, fresh, currencyFromSegment(segment));
   if (!product) notFound();
+  if (!fresh && product.slug !== slug) {
+    /* Not permanent: a link can be changed back, and browsers keep a 308 for good. */
+    redirect(currencyHref(`/store/products/${product.slug}`, currencyFromSegment(segment)));
+  }
 
   const category = await getCategory(product.categorySlug, fresh);
 
