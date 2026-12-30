@@ -55,6 +55,8 @@ const R2 = "https://*.r2.cloudflarestorage.com";
 const WAITLISTER = "https://waitlister.me";
 const GTM = "https://www.googletagmanager.com";
 const GA = ["https://www.google-analytics.com", "https://*.analytics.google.com"];
+const GOOGLE_ADS =
+  "https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://google.com https://www.google.com.ng";
 const VERCEL_INSIGHTS = "https://vitals.vercel-insights.com";
 /**
  * Clerk, which replaced Neon Auth.
@@ -120,15 +122,15 @@ const NOMINATIM = "https://nominatim.openstreetmap.org";
  */
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${WAITLISTER} ${GTM} ${CLERK} ${TURNSTILE}`,
+  `script-src 'self' 'unsafe-inline' ${WAITLISTER} ${GTM} ${GOOGLE_ADS} ${CLERK} ${TURNSTILE}`,
   "style-src 'self' 'unsafe-inline'",
   // `data:` for the engine's generated textures, `blob:` for canvas readback.
-  `img-src 'self' data: blob: ${BLOG_API} ${R2} ${GTM} ${GA[0]} ${CLERK_IMG}`,
+  `img-src 'self' data: blob: ${BLOG_API} ${R2} ${GTM} ${GA[0]} ${GOOGLE_ADS} ${CLERK_IMG}`,
   // next/font self-hosts Inter at build time, so no external font origin.
   "font-src 'self' data:",
-  `connect-src 'self' ${BLOG_API} ${R2} ${WAITLISTER} ${GTM} ${GA.join(" ")} ${VERCEL_INSIGHTS} ${CLERK} ${NOMINATIM}`,
+  `connect-src 'self' ${BLOG_API} ${R2} ${WAITLISTER} ${GTM} ${GA.join(" ")} ${GOOGLE_ADS} ${VERCEL_INSIGHTS} ${CLERK} ${NOMINATIM}`,
   // The /shop waitlist is an iframe embed; Turnstile is Clerk's bot challenge.
-  `frame-src 'self' ${WAITLISTER} ${TURNSTILE}`,
+  `frame-src 'self' ${WAITLISTER} ${GTM} https://td.doubleclick.net ${TURNSTILE}`,
   /*
    * Clerk instantiates a Web Worker from a blob to refresh its session token
    * off the main thread. Without `blob:` here the worker is refused and the

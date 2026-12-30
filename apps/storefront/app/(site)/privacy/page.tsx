@@ -17,7 +17,7 @@ export default async function Page() {
         <Prose>
           <h1>Privacy policy</h1>
           <p>
-            <strong>Last updated:</strong> 26 December 2026
+            <strong>Last updated:</strong> 30 December 2026
           </p>
 
           <h2>Who we are</h2>
@@ -62,6 +62,11 @@ export default async function Page() {
               cookies. Reject them and no analytics tag is loaded at all.
             </li>
             <li>
+              <strong>Advertising.</strong> If you accept advertising cookies,
+              Google Ads learns that a visit led to an order, with the order
+              amount and a payment reference. Reject them and nothing is sent.
+            </li>
+            <li>
               <strong>Technical data.</strong> Your browser sends an IP address and
               user agent with each request; these are used to serve the site and are
               not used to build a profile of you.
@@ -73,7 +78,8 @@ export default async function Page() {
             To answer your enquiries, to create and run your account, to fulfil and
             deliver orders and keep you updated on them, and to understand which
             parts of the site are useful. We do not sell your personal information,
-            and we do not use it for advertising or to build a profile of you.
+            and we do not build a profile of you. We use advertising cookies only to
+            see which of our ads lead to orders, and only if you accept them.
           </p>
 
           <h2 id="google-sign-in">Signing in with Google</h2>
@@ -127,8 +133,8 @@ export default async function Page() {
 
           <h2>Cookies</h2>
           <p>
-            Necessary cookies keep the site working. Analytics cookies are optional
-            and off until you accept them. You can change your choice at any time
+            Necessary cookies keep the site working. Analytics and
+            advertising cookies are optional and off until you accept them. You can change your choice at any time
             through the cookie preferences link in the footer.
           </p>
 
@@ -153,7 +159,7 @@ export default async function Page() {
             </li>
             <li>
               Our email delivery provider, our hosting provider, and our analytics
-              provider where you have consented.
+              and advertising provider (Google) where you have consented.
             </li>
           </ul>
           <p>
