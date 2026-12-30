@@ -7,8 +7,7 @@ const PURCHASE = `${GOOGLE_ADS_ID}/ym8VCM-MiNgdEO20lMRF`;
 type AdsWindow = Window & { gtag?: (...args: unknown[]) => void; plaspoolAdsReady?: boolean };
 
 /**
- * Tell Google Ads about a sale, now or once the shopper accepts advertising
- * cookies. Google counts each `transaction_id` once, so a reload is harmless.
+ * Tell Google Ads about a sale, now or once its tag is set up. Google counts each `transaction_id` once, so a reload is harmless.
  */
 export function reportPurchase(intent: PaymentIntent): () => void {
   const w = window as AdsWindow;

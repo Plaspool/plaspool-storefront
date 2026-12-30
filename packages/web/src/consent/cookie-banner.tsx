@@ -124,7 +124,7 @@ export function CookieBanner() {
                 {
                   title: "Targeting and Advertising",
                   description:
-                    "These cookies let Google Ads tell us which of our ads led to an order. When you pay, we send Google the order amount and a payment reference, never your name or address. Nothing is loaded until you accept.",
+                    "These cookies let Google Ads tell us which of our ads led to an order. When you pay, we send Google the order amount and a payment reference, never your name or address. If you don’t accept, Google still gets the page visit and the order, but no advertising cookies are saved.",
                   linkedCategory: "ads",
                 },
                 {
