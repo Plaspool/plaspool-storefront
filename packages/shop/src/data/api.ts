@@ -1016,6 +1016,7 @@ export function toProduct(api: ApiProduct, ctx: AdaptContext): Product | null {
        would hide it; whether it can be FILLED is a live read, not this. */
     : coloursFrom(variants).map((colour) => ({ ...colour, name: "", inStock: true }));
   const description = docToBlocks(api.description);
+  const photos = photosOnSale(api, colours);
 
   return {
     slug: api.slug,
@@ -1078,8 +1079,8 @@ export function toProduct(api: ApiProduct, ctx: AdaptContext): Product | null {
        `SpoolImage` instead and a photograph set in the admin never reached a
        customer. Absolute here, because `imageUrl()` owns the one place the
        API's origin is prefixed. */
-    coverImageUrl: imageUrl(api.coverImageUrl),
-    imageUrls: (api.imageUrls ?? []).map((u) => imageUrl(u)).filter((u): u is string => !!u),
+    coverImageUrl: photos.cover,
+    imageUrls: photos.gallery,
     /* Reviews are their own API and their own cache window — the product page
        fetches the prose beside this rather than through it, so a review write
        never invalidates the catalogue. What a CARD needs is one number, and
@@ -1091,6 +1092,23 @@ export function toProduct(api: ApiProduct, ctx: AdaptContext): Product | null {
     featured: false,
     variantIds: variantIdsFrom(variants),
     variantStock: variantStockFrom(variants),
+  };
+}
+
+/** Photos of a colour that has sold out are left out until it is back. */
+function photosOnSale(api: ApiProduct, colours: Colour[]): { cover: string | null; gallery: string[] } {
+  const cover = imageUrl(api.coverImageUrl);
+  const gallery = (api.imageUrls ?? []).map((u) => imageUrl(u)).filter((u): u is string => !!u);
+  const onSale = colours.filter((colour) => colour.inStock);
+  if (onSale.length === 0) return { cover, gallery };
+  const shown = new Set(onSale.map((colour) => colour.imageUrl));
+  const hidden = new Set(
+    colours.filter((c) => !c.inStock && c.imageUrl && !shown.has(c.imageUrl)).map((c) => c.imageUrl),
+  );
+  return {
+    cover:
+      cover && hidden.has(cover) ? (onSale.find((colour) => colour.imageUrl)?.imageUrl ?? null) : cover,
+    gallery: gallery.filter((url) => !hidden.has(url)),
   };
 }
 
