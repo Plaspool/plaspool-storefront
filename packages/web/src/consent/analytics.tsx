@@ -4,21 +4,32 @@ import { useEffect, useState } from "react";
 import Script from "next/script";
 import * as CookieConsent from "vanilla-cookieconsent";
 
+import { ADS_READY_EVENT, GOOGLE_ADS_ID } from "@plaspool/shop";
+
 const GA_ID = "G-40STPM61PP";
 
-/**
- * GA4, and NOT BEFORE CONSENT. The tag previously loaded from the root layout
- * on every page view regardless of choice, which is the thing a consent banner
- * exists to prevent.
- *
- * Expect reported analytics volume to fall once this ships. That is the correct
- * behaviour, not a regression.
- */
+/* A review link carries its own key, which must not reach a page view. */
+const SETUP = `
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function(){dataLayer.push(arguments);};
+  gtag('js', new Date());
+  var pageUrl = new URL(window.location.href);
+  pageUrl.searchParams.delete('token');
+  pageUrl.pathname = pageUrl.pathname.replace(/^\\/r\\/.+/, '/r');
+  var pageOptions = pageUrl.href === window.location.href ? {} : { page_location: pageUrl.href };
+`;
+
+/** Google Analytics and Google Ads, each loaded only once its own cookie choice is accepted. */
 export function GoogleAnalytics() {
-  const [allowed, setAllowed] = useState(false);
+  const [allowed, setAllowed] = useState({ analytics: false, ads: false });
 
   useEffect(() => {
-    const check = () => setAllowed(CookieConsent.acceptedCategory("analytics"));
+    const check = () =>
+      setAllowed({
+        analytics: CookieConsent.acceptedCategory("analytics"),
+        /* Orders placed on staging must not count as sales. */
+        ads: CookieConsent.acceptedCategory("ads") && /^(www\.)?plaspool\.com$/.test(window.location.hostname),
+      });
     check();
     window.addEventListener("cc:onConsent", check);
     window.addEventListener("cc:onChange", check);
@@ -28,26 +39,25 @@ export function GoogleAnalytics() {
     };
   }, []);
 
-  if (!allowed) return null;
+  if (!allowed.analytics && !allowed.ads) return null;
 
   return (
     <>
       <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+        id="gtag-js"
+        src={`https://www.googletagmanager.com/gtag/js?id=${allowed.analytics ? GA_ID : GOOGLE_ADS_ID}`}
         strategy="afterInteractive"
       />
-      <Script id="ga4-init" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          /* A review link carries its own key, which must not reach a page view. */
-          var pageUrl = new URL(window.location.href);
-          pageUrl.searchParams.delete('token');
-          pageUrl.pathname = pageUrl.pathname.replace(/^\\/r\\/.+/, '/r');
-          gtag('config', '${GA_ID}', pageUrl.href === window.location.href ? {} : { page_location: pageUrl.href });
-        `}
-      </Script>
+      {allowed.analytics && (
+        <Script id="ga4-init" strategy="afterInteractive">
+          {`(function(){${SETUP} gtag('config', '${GA_ID}', pageOptions); })();`}
+        </Script>
+      )}
+      {allowed.ads && (
+        <Script id="google-ads-init" strategy="afterInteractive">
+          {`(function(){${SETUP} gtag('config', '${GOOGLE_ADS_ID}', pageOptions); window.plaspoolAdsReady = true; window.dispatchEvent(new Event('${ADS_READY_EVENT}')); })();`}
+        </Script>
+      )}
     </>
   );
 }

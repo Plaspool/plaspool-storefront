@@ -59,7 +59,7 @@ export function CookieBanner() {
             },
           },
         },
-        ads: {},
+        ads: { autoClear: { cookies: [{ name: /^_gcl/ }] } },
       },
 
       language: {
@@ -69,7 +69,7 @@ export function CookieBanner() {
             consentModal: {
               title: "We use cookies",
               description:
-                "We use cookies to improve your experience and gather simple analytics. By continuing, you agree to our use of cookies.",
+                "We use cookies to improve your experience and gather simple analytics, and to see which of our ads lead to orders. By continuing, you agree to our use of cookies.",
               acceptAllBtn: "Accept all",
               acceptNecessaryBtn: "Reject all",
               showPreferencesBtn: "Manage Individual preferences",
@@ -124,7 +124,7 @@ export function CookieBanner() {
                 {
                   title: "Targeting and Advertising",
                   description:
-                    "These cookies are used to make advertising messages more relevant to you and your interests. The intention is to display ads that are relevant and engaging for the individual user and thereby more valuable for publishers and third party advertisers.",
+                    "These cookies let Google Ads tell us which of our ads led to an order. When you pay, we send Google the order amount and a payment reference, never your name or address. Nothing is loaded until you accept.",
                   linkedCategory: "ads",
                 },
                 {
