@@ -27,6 +27,7 @@ import { useCart } from "../cart/cart-context";
 import { addOnRowsFor } from "./add-ons";
 import { HeardFromDialog } from "./heard-from";
 import { basketIsSpent } from "./basket-spent";
+import { reportPurchase } from "./purchase-conversion";
 import {
   clearReceiptSnapshot,
   earnedSince,
@@ -273,6 +274,9 @@ export function CheckoutComplete({ lineImages }: { lineImages: LineImageIndex })
 
   const captured = phase.kind === "captured" ? phase : null;
   const capturedAmount = captured?.intent.amount ?? null;
+  const paidIntent = captured?.intent ?? null;
+
+  React.useEffect(() => (paidIntent ? reportPurchase(paidIntent) : undefined), [paidIntent]);
 
   /**
    * ═══ FINDING THE ORDER THIS PAYMENT BECAME, WITHOUT A JOIN TO FOLLOW ═══

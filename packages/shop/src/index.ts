@@ -247,3 +247,4 @@ export { PrintRequestPage } from "./prints/print-page";
 export { NewPrintPage, PrintRequestsPage, newPrintMetadata, printRequestMetadata } from "./prints/request-page";
 export { metadataWhenVisible, printsVisible } from "./prints/launch";
 export { AccountPrintsPage } from "./prints/prints-page";
+export { ADS_READY_EVENT, GOOGLE_ADS_ID } from "./checkout/purchase-conversion";
