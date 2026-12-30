@@ -1,3 +1,4 @@
+import type { AffiliateProgramme } from "./affiliate-api";
 import { serverFetch } from "./http";
 import { COMMERCE_API_BASE, MARKETING_REVALIDATE, MARKETING_TAG } from "./config";
 import { formatNaira } from "./money";
@@ -234,4 +235,8 @@ export function programOffer(program: RewardsProgram): string {
     `for every eligible ${program.unitLabelSingular}. Save them up and use your ` +
     `${program.pointsLabelPlural} towards your next PlaSpool order.`
   );
+}
+
+export function getAffiliateProgramme(): Promise<AffiliateProgramme | null> {
+  return getJson<AffiliateProgramme>("/api/public/marketing/affiliates");
 }

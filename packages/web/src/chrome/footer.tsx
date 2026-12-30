@@ -85,6 +85,11 @@ export default function Footer({ showPrints = false }: { showPrints?: boolean })
                   For educators
                 </Link>
               </li>
+              <li>
+                <Link href="/affiliates" className="hover:text-white font-mono text-sm">
+                  Affiliates
+                </Link>
+              </li>
               {/* TEMPORARILY HIDDEN with the `/shipping` route itself — the
                   policy page is not legible and 404s until it is redesigned.
                   See `apps/storefront/app/(site)/shipping/page.tsx`. */}

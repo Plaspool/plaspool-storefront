@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { BadgeCheck, Clock, GraduationCap, Loader2, PauseCircle, UserRound } from "lucide-react";
+import { BadgeCheck, Clock, GraduationCap, Loader2, PauseCircle, Share2, UserRound } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -19,6 +19,7 @@ import {
   readEducatorProgram,
   type EducatorProgram,
   type EducatorStatus,
+  type Programme,
 } from "../data/educator-api";
 
 type State =
@@ -26,6 +27,32 @@ type State =
   | { kind: "guest" }
   | { kind: "failed" }
   | { kind: "ready"; email: string | null; program: EducatorProgram };
+
+const WORDS = {
+  educator: {
+    icon: <GraduationCap />,
+    path: "/educators",
+    title: "Become an educator",
+    text: "Get 15% off every order. It takes two minutes.",
+    again: "We couldn’t say yes last time. Tell us a bit more about where you teach.",
+    signIn: "Your discount is saved to your account.",
+    approved: "You’re a PlaSpool educator",
+    paused: "Your educator discount is paused",
+    closed: "We’re not taking new educators right now. Please check back soon.",
+  },
+  affiliate: {
+    icon: <Share2 />,
+    path: "/affiliates",
+    title: "Become an affiliate",
+    text: "Tell us where you share. It takes two minutes.",
+    again: "We couldn’t say yes last time. Tell us a bit more about what you share.",
+    signIn: "Your link and points are saved to your account.",
+    approved: "You’re a PlaSpool affiliate",
+    paused: "Your affiliate account is paused",
+    closed: "We’re not taking new affiliates right now. Please check back soon.",
+  },
+} satisfies Record<Programme, Record<string, React.ReactNode>>;
+type Words = (typeof WORDS)[Programme];
 
 const Apply = React.createContext<{ label: string; open: () => void }>({
   label: "Apply now",
@@ -38,22 +65,28 @@ const LABEL: Partial<Record<EducatorStatus, string>> = {
   suspended: "See your application",
 };
 
-async function load(): Promise<State> {
+async function load(programme: Programme): Promise<State> {
   const session = await readShopSession();
   if (session.kind !== "customer") return { kind: session.kind === "guest" ? "guest" : "failed" };
-  const program = await readEducatorProgram();
+  const program = await readEducatorProgram(programme);
   return program ? { kind: "ready", email: session.customer.email, program } : { kind: "failed" };
 }
 
 /** Holds the application, so every button on the page opens the same one and closing it loses nothing. */
-export function EducatorApply({ children }: { children: React.ReactNode }) {
+export function EducatorApply({
+  programme = "educator",
+  children,
+}: {
+  programme?: Programme;
+  children: React.ReactNode;
+}) {
   const [state, setState] = React.useState<State>({ kind: "loading" });
   const [open, setOpen] = React.useState(false);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
 
   React.useEffect(() => {
     let live = true;
-    void load().then((next) => {
+    void load(programme).then((next) => {
       if (!live) return;
       setState(next);
       if (new URLSearchParams(window.location.search).has("apply")) setOpen(true);
@@ -61,7 +94,7 @@ export function EducatorApply({ children }: { children: React.ReactNode }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [programme]);
 
   const status = state.kind === "ready" ? state.program.status : null;
   const value = React.useMemo(
@@ -82,12 +115,13 @@ export function EducatorApply({ children }: { children: React.ReactNode }) {
           }}
         >
           <Body
+            words={WORDS[programme]}
             state={state}
             answers={answers}
             onAnswer={(key, answer) => setAnswers((was) => ({ ...was, [key]: answer }))}
             onRetry={() => {
               setState({ kind: "loading" });
-              void load().then(setState);
+              void load(programme).then(setState);
             }}
             onDone={(next) =>
               setState((was) =>
@@ -111,6 +145,7 @@ export function EducatorApplyButton({ className }: { className?: string }) {
 }
 
 interface BodyProps {
+  words: Words;
   state: State;
   answers: Record<string, string>;
   onAnswer: (key: string, answer: string) => void;
@@ -118,11 +153,11 @@ interface BodyProps {
   onDone: (status: EducatorStatus) => void;
 }
 
-function Body({ state, answers, onAnswer, onRetry, onDone }: BodyProps) {
+function Body({ words, state, answers, onAnswer, onRetry, onDone }: BodyProps) {
   if (state.kind === "loading") {
     return (
       <>
-        <Head icon={<GraduationCap />} title="Become an educator" text="One moment." />
+        <Head icon={words.icon} title={words.title} text="One moment." />
         <Skeleton className="h-40 w-full" />
       </>
     );
@@ -130,9 +165,9 @@ function Body({ state, answers, onAnswer, onRetry, onDone }: BodyProps) {
   if (state.kind === "guest") {
     return (
       <>
-        <Head icon={<UserRound />} title="Sign in to apply" text="Your discount is saved to your account." />
+        <Head icon={<UserRound />} title="Sign in to apply" text={words.signIn} />
         <Button asChild className="h-12 w-full">
-          <Link href={`/sign-in?next=${encodeURIComponent("/educators?apply=1")}`}>
+          <Link href={`/sign-in?next=${encodeURIComponent(`${words.path}?apply=1`)}`}>
             Sign in or create an account
           </Link>
         </Button>
@@ -142,7 +177,7 @@ function Body({ state, answers, onAnswer, onRetry, onDone }: BodyProps) {
   if (state.kind === "failed") {
     return (
       <>
-        <Head icon={<GraduationCap />} title="We couldn’t load the form" text="Please try again in a moment." />
+        <Head icon={words.icon} title="We couldn’t load the form" text="Please try again in a moment." />
         <Button variant="outline" className="h-12 w-full" onClick={onRetry}>
           Try again
         </Button>
@@ -156,7 +191,7 @@ function Body({ state, answers, onAnswer, onRetry, onDone }: BodyProps) {
       <>
         <Head
           icon={<BadgeCheck />}
-          title="You’re a PlaSpool educator"
+          title={words.approved}
           text={`Your discount comes off at checkout when you order with ${email ?? "this account"}.`}
         />
         <Button asChild className="h-12 w-full">
@@ -179,7 +214,7 @@ function Body({ state, answers, onAnswer, onRetry, onDone }: BodyProps) {
       <>
         <Head
           icon={<PauseCircle />}
-          title="Your educator discount is paused"
+          title={words.paused}
           text="Something not right? Send us a message."
         />
         <Button asChild variant="outline" className="h-12 w-full">
@@ -193,12 +228,13 @@ function Body({ state, answers, onAnswer, onRetry, onDone }: BodyProps) {
       <Head
         icon={<Clock />}
         title="Applications are closed"
-        text="We’re not taking new educators right now. Please check back soon."
+        text={words.closed}
       />
     );
   }
   return (
     <ApplyForm
+      words={words}
       program={program}
       programKey={program.key}
       email={email}
@@ -210,13 +246,14 @@ function Body({ state, answers, onAnswer, onRetry, onDone }: BodyProps) {
 }
 
 function ApplyForm({
+  words,
   program,
   programKey,
   email,
   answers,
   onAnswer,
   onDone,
-}: Pick<BodyProps, "answers" | "onAnswer" | "onDone"> & {
+}: Pick<BodyProps, "words" | "answers" | "onAnswer" | "onDone"> & {
   program: EducatorProgram;
   programKey: string;
   email: string | null;
@@ -239,12 +276,12 @@ function ApplyForm({
   return (
     <>
       <Head
-        icon={<GraduationCap />}
-        title={again ? "Apply again" : "Become an educator"}
+        icon={words.icon}
+        title={again ? "Apply again" : words.title}
         text={
           again
-            ? "We couldn’t say yes last time. Tell us a bit more about where you teach."
-            : "Get 15% off every order. It takes two minutes."
+            ? words.again
+            : words.text
         }
       />
       <form onSubmit={submit} className="space-y-4">

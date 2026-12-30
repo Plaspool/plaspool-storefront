@@ -1,5 +1,6 @@
 import { shopFetch } from "./http";
 import { COMMERCE_API_BASE } from "./config";
+import { readReferral } from "./referral";
 import type { AddOnBasis, AddOnChoice, AddOnOffer, ApiMoney, TotalsLine } from "./cart-api";
 
 /**
@@ -603,7 +604,11 @@ export function previewCheckout(): Promise<CheckoutResult<CheckoutPreview>> {
 /** Reserve stock for the cart's current lines. Holds for 15 minutes, with one
  *  extension — spent at `freezeCheckout`. */
 export function startCheckout(): Promise<CheckoutResult<{ reservations: Reservation[] }>> {
-  return request("/checkout/start", { method: "POST" });
+  const referral = readReferral();
+  return request("/checkout/start", {
+    method: "POST",
+    ...(referral ? { body: JSON.stringify({ referral }) } : {}),
+  });
 }
 
 export async function setCheckoutAddress(
