@@ -54,9 +54,9 @@ const BLOG_API = ENV.api;
 const R2 = "https://*.r2.cloudflarestorage.com";
 const WAITLISTER = "https://waitlister.me";
 const GTM = "https://www.googletagmanager.com";
-const GA = ["https://www.google-analytics.com", "https://*.analytics.google.com"];
+const GA = ["https://www.google-analytics.com", "https://*.analytics.google.com", "https://analytics.google.com", "https://stats.g.doubleclick.net"];
 const GOOGLE_ADS =
-  "https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://google.com https://www.google.com.ng";
+  "https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://google.com https://www.google.com.ng";
 const VERCEL_INSIGHTS = "https://vitals.vercel-insights.com";
 /**
  * Clerk, which replaced Neon Auth.

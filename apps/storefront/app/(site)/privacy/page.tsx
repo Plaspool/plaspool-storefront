@@ -59,12 +59,12 @@ export default async function Page() {
             <li>
               <strong>Analytics.</strong> Pages visited and approximate location,
               through Google Analytics — <em>only</em> if you accept analytics
-              cookies. Reject them and no analytics tag is loaded at all.
+              cookies. Reject them and Google Analytics is not loaded.
             </li>
             <li>
-              <strong>Advertising.</strong> If you accept advertising cookies,
-              Google Ads learns that a visit led to an order, with the order
-              amount and a payment reference. Reject them and nothing is sent.
+              <strong>Advertising.</strong> Google Ads gets the pages you visit
+              and, when you order, the amount and a payment reference. No
+              advertising cookies are saved unless you accept them.
             </li>
             <li>
               <strong>Technical data.</strong> Your browser sends an IP address and
@@ -158,8 +158,8 @@ export default async function Page() {
               phone number needed to bring your order to you.
             </li>
             <li>
-              Our email delivery provider, our hosting provider, and our analytics
-              and advertising provider (Google) where you have consented.
+              Our email delivery provider, our hosting provider, and Google for
+              advertising, and for analytics if you accept analytics cookies.
             </li>
           </ul>
           <p>
