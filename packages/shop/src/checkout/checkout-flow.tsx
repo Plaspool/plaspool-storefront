@@ -74,6 +74,7 @@ import { appliedPromotionOf } from "./promotions";
 import { AddOnOfferList, AddOnPendingSummary, type AddOnChoice } from "./add-on-offer-card";
 import { AddOnTotalRows, AddOnsLeftOff } from "./add-on-review-control";
 import { DeliverTo } from "./deliver-to";
+import { bulkSavings } from "./bulk-savings";
 import { DiscountPanel, ROW_BUTTON, SummaryRow } from "./summary-row";
 import { addOnRowsFor, askedAddOns, pendingAddOns } from "./add-ons";
 import { majorUnits } from "../data/cart-api";
@@ -733,6 +734,9 @@ export function CheckoutFlow() {
   const [sheetOpen, setSheetOpen] = React.useState(false);
 
   const [totals, setTotals] = React.useState<FrozenTotals | null>(null);
+  const bulk = bulkSavings(cart.resolved.map((line) => ({ ...line, name: line.product.name })));
+  const bulkSaved = bulk.reduce((sum, saving) => sum + saving.saved, 0);
+  const codeSaved = totals?.discountTotal ? -majorUnits(totals.discountTotal) : 0;
   const shippingPrice = totals ? majorUnits(totals.shipping?.amount ?? totals.shippingTotal) : 0;
   const [checkoutId, setCheckoutId] = React.useState<string | null>(null);
   const [redirecting, setRedirecting] = React.useState(false);
@@ -1695,6 +1699,10 @@ export function CheckoutFlow() {
         totals: {
           subtotal: totals?.subtotal.amount ?? 0,
           shippingTotal: totals?.shippingTotal.amount ?? 0,
+          discount:
+            totals?.discountTotal && totals.discountTotal.amount < 0
+              ? { label: totals.discount?.label ?? "Discount", amount: totals.discountTotal.amount }
+              : undefined,
           taxTotal: totals?.taxTotal.amount ?? 0,
           adjustmentTotal: totals?.adjustmentTotal.amount ?? 0,
           grandTotal: totals?.grandTotal.amount ?? result.data.amount,
@@ -2235,12 +2243,27 @@ export function CheckoutFlow() {
                 <div className="flex flex-col gap-5 rounded-2xl bg-brand-soft/40 p-6">
                   <SummaryRow
                     label={`Items (${cart.resolved.reduce((sum, line) => sum + line.qty, 0)})`}
-                    value={formatNaira(majorUnits(totals.subtotal))}
+                    value={formatNaira(majorUnits(totals.subtotal) + bulkSaved)}
                   />
-                  {totals.discountTotal && totals.discountTotal.amount < 0 && (
+                  {bulk.map((saving) => (
+                    <SummaryRow
+                      key={`${saving.name}:${saving.listEach}:${saving.percent}`}
+                      label={`${saving.percent}% bulk discount`}
+                      value={formatNaira(-saving.saved)}
+                      under={
+                        <>
+                          {saving.qty} × {saving.name}, now {formatNaira(saving.paidEach)} each{" "}
+                          <s>{formatNaira(saving.listEach)}</s>
+                        </>
+                      }
+                      saving
+                    />
+                  ))}
+                  {codeSaved > 0 && (
                     <SummaryRow
                       label={totals.discount?.label ?? "Discount"}
-                      value={formatNaira(majorUnits(totals.discountTotal))}
+                      value={formatNaira(-codeSaved)}
+                      under={bulkSaved > 0 ? "Taken off after the bulk discount" : undefined}
                       saving
                     />
                   )}
@@ -2294,6 +2317,11 @@ export function CheckoutFlow() {
                       {formatNaira(majorUnits(totals.grandTotal))}
                     </span>
                   </div>
+                  {bulkSaved > 0 && codeSaved > 0 && (
+                    <p className="-mt-3 text-right text-[13px] font-medium text-bulk">
+                      You save {formatNaira(bulkSaved + codeSaved)} on your items
+                    </p>
+                  )}
                 </div>
 
                 <AddOnsLeftOff offers={askedAddOns(offers)} disabled={busy || redirecting} onChange={changeAddOn} />

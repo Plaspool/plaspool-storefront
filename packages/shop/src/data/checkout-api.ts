@@ -1,5 +1,6 @@
 import { shopFetch } from "./http";
 import { COMMERCE_API_BASE } from "./config";
+import { readDevice } from "./device";
 import { readReferral } from "./referral";
 import type { AddOnBasis, AddOnChoice, AddOnOffer, ApiMoney, TotalsLine } from "./cart-api";
 
@@ -607,7 +608,7 @@ export function startCheckout(): Promise<CheckoutResult<{ reservations: Reservat
   const referral = readReferral();
   return request("/checkout/start", {
     method: "POST",
-    ...(referral ? { body: JSON.stringify({ referral }) } : {}),
+    ...(referral ? { body: JSON.stringify({ referral, device: readDevice() }) } : {}),
   });
 }
 

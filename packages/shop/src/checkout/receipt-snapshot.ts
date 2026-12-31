@@ -91,6 +91,8 @@ export interface ReceiptAddress {
  *  render these through `majorUnits`. */
 export interface ReceiptTotals {
   subtotal: number;
+  /** Absent when nothing came off, and on a snapshot from before it was kept. */
+  discount?: { label: string; amount: number };
   shippingTotal: number;
   taxTotal: number;
   adjustmentTotal: number;

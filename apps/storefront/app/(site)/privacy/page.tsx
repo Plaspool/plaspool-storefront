@@ -17,7 +17,7 @@ export default async function Page() {
         <Prose>
           <h1>Privacy policy</h1>
           <p>
-            <strong>Last updated:</strong> 30 December 2026
+            <strong>Last updated:</strong> 31 December 2026
           </p>
 
           <h2>Who we are</h2>
@@ -136,6 +136,15 @@ export default async function Page() {
             Necessary cookies keep the site working. Analytics and
             advertising cookies are optional and off until you accept them. You can change your choice at any time
             through the cookie preferences link in the footer.
+          </p>
+
+          <h2>Affiliate links</h2>
+          <p>
+            If you open an affiliate&apos;s link and check out, or you are an affiliate, we
+            save a random number on your device. At checkout we also turn your network address
+            and the kind of device you use into a code that we cannot turn back. We use these,
+            with your email and phone number, only to make sure a link counts once for each
+            person.
           </p>
 
           <h2>Who we share it with</h2>
