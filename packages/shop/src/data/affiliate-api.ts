@@ -1,4 +1,5 @@
 import { COMMERCE_API_BASE } from "./config";
+import { readDevice } from "./device";
 import { shopFetch } from "./http";
 
 export interface AffiliateProgramme {
@@ -6,6 +7,14 @@ export interface AffiliateProgramme {
   pointsPerOrder: number;
   pointValueMinor: number;
   minOrderMinor?: number;
+  /** Absent on an API that only pays by the order. */
+  earnBy?: "order" | "spend";
+  stepMinor?: number;
+  pointsPerStep?: number;
+  maxPoints?: number | null;
+  friendPercentBps?: number;
+  friendMinOrderMinor?: number;
+  friendMaxOffMinor?: number | null;
   minItems: number;
   tiers: { fromMinor: number; percentBps: number }[];
 }
@@ -30,6 +39,16 @@ export interface AffiliateAccount {
 }
 
 const BASE = `${COMMERCE_API_BASE}/api/marketing/me/affiliate`;
+
+/** So an affiliate's own phone is never counted as somebody they invited. */
+export function rememberMyDevice(): void {
+  void shopFetch(`${BASE}/device`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(readDevice()),
+  }).catch(() => undefined);
+}
 
 /** `null` for anyone who is not an affiliate, a signed-out visitor included. */
 export async function readAffiliate(): Promise<AffiliateAccount | null> {

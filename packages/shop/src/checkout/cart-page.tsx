@@ -12,6 +12,7 @@ import { QuantityStepper } from "../components/quantity-stepper";
 import { ProductPhoto } from "../components/product-photo";
 import { formatNaira } from "../data/money";
 import { CartBulkHint } from "../cart/bulk-hint";
+import { FriendLinkNote } from "../cart/friend-link-note";
 import { BulkLinePrice } from "../cart/bulk-line-price";
 import { CartRemoveButton } from "../cart/cart-remove-button";
 import { signInHref } from "../account/sign-in-href";
@@ -251,6 +252,7 @@ export function CartPage() {
           ))}
         </ul>
         <CartBulkHint className="mt-4" />
+        <FriendLinkNote className="mt-3" />
       </div>
 
       <aside>
