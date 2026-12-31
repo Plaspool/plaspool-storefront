@@ -1,6 +1,7 @@
 import {
   CartDrawer,
   CartProvider,
+  affiliateOffer,
   bundleOfferFrom,
   getRewardsProgram,
   listFeaturedProducts,
@@ -22,10 +23,11 @@ import { PlaspoolLanding } from "@plaspool/web";
  * nothing else.
  */
 export default async function Home() {
-  const [program, featured, showPrints] = await Promise.all([
+  const [program, featured, showPrints, offer] = await Promise.all([
     getRewardsProgram(),
     listFeaturedProducts(4),
     printsVisible(),
+    affiliateOffer(),
   ]);
 
   /* The cards on this page carry the same add-to-cart control the shop's do,
@@ -46,7 +48,13 @@ export default async function Home() {
 
   return (
     <CartProvider catalog={catalog}>
-      <PlaspoolLanding program={program} featured={featured} bundle={bundleOfferFrom(featured)} showPrints={showPrints} />
+      <PlaspoolLanding
+        program={program}
+        featured={featured}
+        bundle={bundleOfferFrom(featured)}
+        showPrints={showPrints}
+        affiliateOffer={offer}
+      />
       <CartDrawer />
     </CartProvider>
   );

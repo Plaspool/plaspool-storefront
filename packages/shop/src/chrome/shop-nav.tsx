@@ -3,7 +3,7 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import { Link } from "../components/link";
-import { Box, Loader2, Menu, Search, ShoppingCart, User } from "lucide-react";
+import { Box, Loader2, Menu, Search, Share2, ShoppingCart, User } from "lucide-react";
 import { McpMark } from "../mcp/mcp-mark";
 import {
   Button,
@@ -209,6 +209,12 @@ function MobileMenu({
               <Link href="/assistant" className={cn(SHEET_LINK, LINK_FOCUS)}>
                 <McpMark className="h-4 w-4" />
                 AI assistant
+              </Link>
+            </SheetClose>
+            <SheetClose asChild>
+              <Link href="/affiliates" className={cn(SHEET_LINK, LINK_FOCUS)}>
+                <Share2 aria-hidden="true" className="h-4 w-4" />
+                Become an affiliate
               </Link>
             </SheetClose>
             {/* ═══ THE SWITCHER'''S ONLY HOME BELOW `sm` ═══

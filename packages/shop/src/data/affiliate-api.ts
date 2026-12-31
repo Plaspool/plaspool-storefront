@@ -5,6 +5,7 @@ export interface AffiliateProgramme {
   open: boolean;
   pointsPerOrder: number;
   pointValueMinor: number;
+  minOrderMinor?: number;
   minItems: number;
   tiers: { fromMinor: number; percentBps: number }[];
 }
