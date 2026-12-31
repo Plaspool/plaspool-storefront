@@ -5,6 +5,7 @@ import { BrandLogo } from "@plaspool/brand";
 
 import { listActiveCategories } from "../data/catalog";
 import { PAYMENT_METHODS } from "../data/config";
+import { affiliatesOpen } from "../affiliates/affiliates-page";
 import { printsVisible } from "../prints/launch";
 
 /**
@@ -69,7 +70,11 @@ function FooterLink({
 }
 
 export async function ShopFooter() {
-  const [categories, showPrints] = await Promise.all([listActiveCategories(), printsVisible()]);
+  const [categories, showPrints, showAffiliates] = await Promise.all([
+    listActiveCategories(),
+    printsVisible(),
+    affiliatesOpen(),
+  ]);
   const year = new Date().getFullYear();
 
   return (
@@ -106,7 +111,7 @@ export async function ShopFooter() {
           </FooterColumn>
 
           <FooterColumn title="Join us">
-            <FooterLink href="/affiliates">Affiliates</FooterLink>
+            {showAffiliates && <FooterLink href="/affiliates">Affiliates</FooterLink>}
             <FooterLink href="/educators">Educators</FooterLink>
           </FooterColumn>
 

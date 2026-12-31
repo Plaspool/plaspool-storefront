@@ -154,10 +154,12 @@ function MobileMenu({
   categories,
   currencyConfig,
   showPrints,
+  showAffiliates,
 }: {
   categories: Category[];
   currencyConfig: CurrencyConfig;
   showPrints: boolean;
+  showAffiliates: boolean;
 }) {
   return (
     <Sheet>
@@ -211,12 +213,14 @@ function MobileMenu({
                 AI assistant
               </Link>
             </SheetClose>
-            <SheetClose asChild>
-              <Link href="/affiliates" className={cn(SHEET_LINK, LINK_FOCUS)}>
-                <Share2 aria-hidden="true" className="h-4 w-4" />
-                Become an affiliate
-              </Link>
-            </SheetClose>
+            {showAffiliates && (
+              <SheetClose asChild>
+                <Link href="/affiliates" className={cn(SHEET_LINK, LINK_FOCUS)}>
+                  <Share2 aria-hidden="true" className="h-4 w-4" />
+                  Become an affiliate
+                </Link>
+              </SheetClose>
+            )}
             {/* ═══ THE SWITCHER'''S ONLY HOME BELOW `sm` ═══
                 The header row is four controls wide on a phone already, so the
                 switcher is `hidden sm:flex` up there and lives here instead —
@@ -266,9 +270,10 @@ export interface ShopNavProps {
      enables dollars. */
   currencyConfig: CurrencyConfig;
   showPrints?: boolean;
+  showAffiliates?: boolean;
 }
 
-export function ShopNav({ categories, currencyConfig, productCategories, showPrints = false }: ShopNavProps) {
+export function ShopNav({ categories, currencyConfig, productCategories, showPrints = false, showAffiliates = false }: ShopNavProps) {
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
   const pathname = usePathname();
   const path = canonicalPath(pathname ?? "");
@@ -282,7 +287,7 @@ export function ShopNav({ categories, currencyConfig, productCategories, showPri
     <header data-print-hide className="sticky top-0 z-40 border-b border-brand-line bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-4 lg:gap-6">
-          <MobileMenu categories={categories} currencyConfig={currencyConfig} showPrints={showPrints} />
+          <MobileMenu categories={categories} currencyConfig={currencyConfig} showPrints={showPrints} showAffiliates={showAffiliates} />
 
           <Link
             href="/store"

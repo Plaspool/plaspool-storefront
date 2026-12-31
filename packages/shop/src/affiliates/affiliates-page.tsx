@@ -6,7 +6,13 @@ import { getAffiliateProgramme } from "../data/marketing";
 import { EducatorApply, EducatorApplyButton } from "../educators/educator-apply";
 import { AffiliateHome } from "./affiliate-home";
 
+/** Whether the shop shows the programme. Turned off in the admin, it is hidden everywhere. */
+export async function affiliatesOpen(): Promise<boolean> {
+  return (await getAffiliateProgramme())?.open === true;
+}
+
 export async function affiliatesMetadata(): Promise<Metadata> {
+  if ((await getAffiliateProgramme())?.open === false) return { title: "Affiliates", robots: { index: false } };
   return {
     title: "Affiliates",
     description: "Share PlaSpool, earn points on every order, and swap them for filament or cash.",
@@ -37,7 +43,13 @@ function discountWords({ tiers, minItems }: AffiliateProgramme): string | null {
 
 export async function AffiliatesPage() {
   const programme = await getAffiliateProgramme();
-  const open = programme?.open !== false;
+  if (programme?.open === false) {
+    return (
+      <div className="mx-auto min-h-[60vh] max-w-4xl px-4 py-8 sm:px-6 sm:py-14 lg:px-8">
+        <AffiliateHome />
+      </div>
+    );
+  }
   const discount = programme ? discountWords(programme) : null;
   const benefits = [
     {
@@ -61,11 +73,7 @@ export async function AffiliatesPage() {
           <p className="mt-4 max-w-lg text-muted-foreground">
             For makers, creators and community leaders with people who print.
           </p>
-          {open ? (
-            <EducatorApplyButton className="mt-6 w-full sm:w-auto" />
-          ) : (
-            <p className="mt-6 font-medium text-foreground">We’re not taking new affiliates right now.</p>
-          )}
+          <EducatorApplyButton className="mt-6 w-full sm:w-auto" />
 
           <ul className="mt-10 divide-y divide-brand-line border-y border-brand-line">
             {benefits.map(({ icon: Icon, title, text }) => (

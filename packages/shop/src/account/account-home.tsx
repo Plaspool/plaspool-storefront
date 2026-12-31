@@ -9,6 +9,7 @@ import { Button, Skeleton, SkeletonRegion, TextSkeleton, cn } from "@plaspool/ui
 
 import { Avatar } from "./avatar";
 import { troubleText } from "../data/http";
+import { readAffiliate } from "../data/affiliate-api";
 import { readShopSession, signOutEverywhere, type ShopCustomer } from "../data/auth-api";
 import { getPointsBalance, pointsLabel } from "../data/points-api";
 import type { PointsBalance } from "../data/points-api";
@@ -48,7 +49,16 @@ import { AccountShell } from "./account-shell";
  * spacing carry the whole thing, which is this shop's default register.
  * ═══════════════════════════════════════════════════════════════════════════
  */
-export function AccountHomePage({ programName, showPrints }: { programName: string | null; showPrints: boolean }) {
+export function AccountHomePage({
+  programName,
+  showPrints,
+  showAffiliates,
+}: {
+  programName: string | null;
+  showPrints: boolean;
+  showAffiliates: boolean;
+}) {
+  const [isAffiliate, setIsAffiliate] = React.useState(false);
   const router = useRouter();
   const [state, setState] = React.useState<
     | { kind: "loading" }
@@ -75,6 +85,12 @@ export function AccountHomePage({ programName, showPrints }: { programName: stri
         return;
       }
       setState({ kind: "ready", customer: result.customer });
+      /* While the programme is off, only the people already in it still need the page. */
+      if (!showAffiliates) {
+        void readAffiliate().then((account) => {
+          if (!cancelled) setIsAffiliate(account !== null);
+        });
+      }
       void getPointsBalance().then((b) => {
         if (!cancelled) setBalance(b);
       });
@@ -82,7 +98,7 @@ export function AccountHomePage({ programName, showPrints }: { programName: stri
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, showAffiliates]);
 
   if (state.kind === "failed") {
     return (
@@ -118,6 +134,7 @@ export function AccountHomePage({ programName, showPrints }: { programName: stri
     <AccountHomeView
       programName={programName}
       showPrints={showPrints}
+      showAffiliates={showAffiliates || isAffiliate}
       customer={state.customer}
       balance={balance}
       signingOut={signingOut}
@@ -145,6 +162,7 @@ export function AccountHomePage({ programName, showPrints }: { programName: stri
 export function AccountHomeView({
   programName,
   showPrints = false,
+  showAffiliates = false,
   customer,
   balance,
   signingOut,
@@ -152,6 +170,7 @@ export function AccountHomeView({
 }: {
   programName: string | null;
   showPrints?: boolean;
+  showAffiliates?: boolean;
   customer: ShopCustomer;
   balance: PointsBalance | null;
   signingOut: boolean;
@@ -247,12 +266,14 @@ export function AccountHomeView({
             title="Educator discount"
             note="Do you teach? Apply for 15% off every order."
           />
-          <HubRow
-            href="/affiliates"
-            icon={<Share2 aria-hidden="true" className="h-5 w-5" />}
-            title="Affiliates"
-            note="Share your link, earn points and get filament or cash."
-          />
+          {showAffiliates ? (
+            <HubRow
+              href="/affiliates"
+              icon={<Share2 aria-hidden="true" className="h-5 w-5" />}
+              title="Affiliates"
+              note="Share your link, earn points and get filament or cash."
+            />
+          ) : null}
           <HubRow
             href="/assistant"
             icon={<McpMark className="h-5 w-5" />}
