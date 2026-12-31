@@ -65,7 +65,7 @@ import { AccountMenu } from "@plaspool/shop"
 const ACCOUNT_IN_MARKETING_NAV =
   "text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-brand focus-visible:ring-offset-white"
 
-export default function Nav({ showPrints = false }: { showPrints?: boolean }) {
+export default function Nav({ showPrints = false, showAffiliates = false }: { showPrints?: boolean; showAffiliates?: boolean }) {
     const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
 
     return (
@@ -185,12 +185,14 @@ export default function Nav({ showPrints = false }: { showPrints?: boolean }) {
                     >
                       Contact us
                     </Link>
-                    <Link onClick={() => setMobileMenuOpen(false)}
-                      href="/affiliates"
-                      className="block px-3 py-2 rounded-md text-base font-medium text-foreground hover:bg-muted"
-                    >
-                      Become an affiliate
-                    </Link>
+                    {showAffiliates && (
+                      <Link onClick={() => setMobileMenuOpen(false)}
+                        href="/affiliates"
+                        className="block px-3 py-2 rounded-md text-base font-medium text-foreground hover:bg-muted"
+                      >
+                        Become an affiliate
+                      </Link>
+                    )}
                     {showPrints && (
                       <Link onClick={() => setMobileMenuOpen(false)}
                         href="/3d-printing"

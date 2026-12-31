@@ -7,6 +7,7 @@ import { CartDrawer } from "../cart/cart-drawer";
 import { AnnouncementBar } from "./announcement-bar";
 import { AnnouncementPopup } from "./announcement-popup";
 import { HeardFromReminder } from "../checkout/heard-from-reminder";
+import { affiliatesOpen } from "../affiliates/affiliates-page";
 import { printsVisible } from "../prints/launch";
 import { LiveRefresh } from "./live-refresh";
 import { ShopFooter } from "./shop-footer";
@@ -62,11 +63,12 @@ export async function ShopShell({ children }: ShopShellProps) {
      the server had already made. It never throws and answers naira-only for
      every failure, so the switcher simply does not render — which is also what
      it does today, because the endpoint is not deployed. */
-  const [categories, catalogue, currencyConfig, showPrints] = await Promise.all([
+  const [categories, catalogue, currencyConfig, showPrints, showAffiliates] = await Promise.all([
     listActiveCategories(),
     readCatalogue(),
     readCurrencyConfig(),
     printsVisible(),
+    affiliatesOpen(),
   ]);
   /* A throw keeps the last good copy of a cached page. A build has none to keep. */
   if (!catalogue.reachable && process.env.NEXT_PHASE !== "phase-production-build") throw new CatalogueDownError();
@@ -125,6 +127,7 @@ export async function ShopShell({ children }: ShopShellProps) {
           productCategories={productCategories}
           currencyConfig={currencyConfig}
           showPrints={showPrints}
+          showAffiliates={showAffiliates}
         />
         {/* id/tabIndex: the root layout's skip link jumps here. Each route
             group owns its own <main>, so the shop supplies this one. */}

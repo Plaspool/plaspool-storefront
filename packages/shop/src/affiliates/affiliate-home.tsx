@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { notFound } from "next/navigation";
 import { Banknote, Check, Copy, Loader2, Package, Share2 } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Input, Label } from "@plaspool/ui";
 import { formatStamp } from "../account/stamp";
@@ -16,15 +17,21 @@ import { formatMinor } from "../data/format-money";
 const naira = (minor: number) => formatMinor(minor, "NGN").replace(/\.00$/, "");
 const count = (n: number) => n.toLocaleString("en-NG");
 
-/** An affiliate sees their link and points here. Everyone else sees the page that explains it. */
-export function AffiliateHome({ children }: { children: React.ReactNode }) {
+/**
+ * An affiliate sees their link and points here. Everyone else sees the page that explains it, or no
+ * page at all while the programme is off.
+ */
+export function AffiliateHome({ children }: { children?: React.ReactNode }) {
   const [account, setAccount] = React.useState<AffiliateAccount | null>(null);
+  const [checked, setChecked] = React.useState(false);
   const [open, setOpen] = React.useState<"filament" | "payout" | null>(null);
 
   React.useEffect(() => {
     let live = true;
     void readAffiliate().then((next) => {
-      if (live) setAccount(next);
+      if (!live) return;
+      setAccount(next);
+      setChecked(true);
     });
     return () => {
       live = false;
@@ -36,7 +43,10 @@ export function AffiliateHome({ children }: { children: React.ReactNode }) {
       if (next) setAccount(next);
     });
 
-  if (!account) return <>{children}</>;
+  if (!account) {
+    if (!children && checked) notFound();
+    return <>{children}</>;
+  }
 
   const { settings, affiliate, link, entries, payouts } = account;
   const waitingPayout = payouts.find((p) => p.status === "requested");

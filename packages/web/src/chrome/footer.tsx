@@ -36,7 +36,13 @@ function Legal({ children }: { children: ReactNode }) {
   return <li className="text-brand-line">{children}</li>
 }
 
-export default function Footer({ showPrints = false }: { showPrints?: boolean }) {
+export default function Footer({
+  showPrints = false,
+  showAffiliates = false,
+}: {
+  showPrints?: boolean
+  showAffiliates?: boolean
+}) {
   return (
     <footer className="bg-brand text-brand-ink py-10 sm:py-14">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -62,7 +68,7 @@ export default function Footer({ showPrints = false }: { showPrints?: boolean })
           <Column
             title="Join us"
             links={[
-              ["Affiliates", "/affiliates"],
+              ...(showAffiliates ? [["Affiliates", "/affiliates"] as [string, string]] : []),
               ["Educators", "/educators"],
               ["Partnerships", "/#partnerships"],
             ]}
