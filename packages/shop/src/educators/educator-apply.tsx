@@ -11,9 +11,12 @@ import {
   Input,
   Label,
   Skeleton,
+  Textarea,
 } from "@plaspool/ui";
+import { EMPTY_PAGE, PageField, pageAnswerLink, type PageAnswer } from "../affiliates/page-field";
 import { Link } from "../components/link";
 import { readShopSession } from "../data/auth-api";
+import { readPageLink } from "../data/page-link";
 import {
   applyAsEducator,
   readEducatorProgram,
@@ -83,6 +86,7 @@ export function EducatorApply({
   const [state, setState] = React.useState<State>({ kind: "loading" });
   const [open, setOpen] = React.useState(false);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
+  const [pages, setPages] = React.useState<Record<string, PageAnswer>>({});
 
   React.useEffect(() => {
     let live = true;
@@ -119,6 +123,8 @@ export function EducatorApply({
             state={state}
             answers={answers}
             onAnswer={(key, answer) => setAnswers((was) => ({ ...was, [key]: answer }))}
+            pages={programme === "affiliate" ? pages : null}
+            onPage={(key, page) => setPages((was) => ({ ...was, [key]: page }))}
             onRetry={() => {
               setState({ kind: "loading" });
               void load(programme).then(setState);
@@ -149,11 +155,14 @@ interface BodyProps {
   state: State;
   answers: Record<string, string>;
   onAnswer: (key: string, answer: string) => void;
+  /** Null for a programme that asks for a plain address. */
+  pages: Record<string, PageAnswer> | null;
+  onPage: (key: string, page: PageAnswer) => void;
   onRetry: () => void;
   onDone: (status: EducatorStatus) => void;
 }
 
-function Body({ words, state, answers, onAnswer, onRetry, onDone }: BodyProps) {
+function Body({ words, state, answers, onAnswer, pages, onPage, onRetry, onDone }: BodyProps) {
   if (state.kind === "loading") {
     return (
       <>
@@ -205,7 +214,7 @@ function Body({ words, state, answers, onAnswer, onRetry, onDone }: BodyProps) {
       <Head
         icon={<Clock />}
         title="We’ve got your application"
-        text="We’re reading it. Come back to this page to see your answer."
+        text={`We’ll read it and email our answer to ${email ?? "you"}.`}
       />
     );
   }
@@ -240,6 +249,8 @@ function Body({ words, state, answers, onAnswer, onRetry, onDone }: BodyProps) {
       email={email}
       answers={answers}
       onAnswer={onAnswer}
+      pages={pages}
+      onPage={onPage}
       onDone={onDone}
     />
   );
@@ -252,22 +263,41 @@ function ApplyForm({
   email,
   answers,
   onAnswer,
+  pages,
+  onPage,
   onDone,
-}: Pick<BodyProps, "words" | "answers" | "onAnswer" | "onDone"> & {
+}: Pick<BodyProps, "words" | "answers" | "onAnswer" | "pages" | "onPage" | "onDone"> & {
   program: EducatorProgram;
   programKey: string;
   email: string | null;
 }) {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [wrong, setWrong] = React.useState<string | null>(null);
   const again = program.status === "rejected";
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
+    const ready: Record<string, string> = {};
+    for (const { key, kind, required } of program.questions) {
+      const typed = (pages && kind === "link" ? pages[key]?.text : answers[key])?.trim() ?? "";
+      if (kind !== "link") {
+        ready[key] = typed;
+        continue;
+      }
+      if (typed === "" && !required) continue;
+      const link = pages ? pageAnswerLink(pages[key] ?? EMPTY_PAGE) : readPageLink(typed);
+      if (!link) {
+        setWrong(key);
+        document.getElementById(`educator-${key}`)?.focus();
+        return;
+      }
+      ready[key] = link.url;
+    }
     setBusy(true);
     setError(null);
-    const result = await applyAsEducator(programKey, answers);
+    const result = await applyAsEducator(programKey, ready);
     setBusy(false);
     if (result.ok) onDone(result.status);
     else setError(result.message);
@@ -293,16 +323,44 @@ function ApplyForm({
                 <span className="font-normal text-muted-foreground"> (optional)</span>
               )}
             </Label>
-            <Input
-              id={`educator-${question.key}`}
-              value={answers[question.key] ?? ""}
-              required={question.required}
-              maxLength={2000}
-              inputMode={question.kind === "link" ? "url" : undefined}
-              placeholder={question.kind === "link" ? "https://" : undefined}
-              className="h-12 text-base"
-              onChange={(e) => onAnswer(question.key, e.target.value)}
-            />
+            {pages && question.kind === "link" ? (
+              <PageField
+                id={`educator-${question.key}`}
+                value={pages[question.key] ?? EMPTY_PAGE}
+                invalid={wrong === question.key}
+                onChange={(page) => onPage(question.key, page)}
+              />
+            ) : pages ? (
+              <Textarea
+                id={`educator-${question.key}`}
+                value={answers[question.key] ?? ""}
+                required={question.required}
+                maxLength={2000}
+                className="text-base md:text-base"
+                onChange={(e) => onAnswer(question.key, e.target.value)}
+              />
+            ) : (
+              <>
+                <Input
+                  id={`educator-${question.key}`}
+                  value={answers[question.key] ?? ""}
+                  required={question.required}
+                  maxLength={2000}
+                  inputMode={question.kind === "link" ? "url" : undefined}
+                  placeholder={question.kind === "link" ? "yourschool.com" : undefined}
+                  className="h-12 text-base"
+                  onChange={(e) => {
+                    setWrong(null);
+                    onAnswer(question.key, e.target.value);
+                  }}
+                />
+                {wrong === question.key ? (
+                  <p role="alert" className="text-sm text-destructive-strong">
+                    That isn’t a web address. Try one like yourschool.com.
+                  </p>
+                ) : null}
+              </>
+            )}
           </div>
         ))}
         {error ? (

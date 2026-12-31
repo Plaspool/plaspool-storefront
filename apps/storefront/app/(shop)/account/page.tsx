@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AccountHomePage, AccountHomeSkeleton, getRewardsProgram, printsVisible } from "@plaspool/shop";
+import { AccountHomePage, AccountHomeSkeleton, affiliatesOpen, getRewardsProgram, printsVisible } from "@plaspool/shop";
 
 /**
  * `/account` — the account area's front door.
@@ -19,11 +19,15 @@ import { AccountHomePage, AccountHomeSkeleton, getRewardsProgram, printsVisible 
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
-  const [program, showPrints] = await Promise.all([getRewardsProgram(), printsVisible()]);
+  const [program, showPrints, showAffiliates] = await Promise.all([
+    getRewardsProgram(),
+    printsVisible(),
+    affiliatesOpen(),
+  ]);
   const programName = program?.name ?? null;
   return (
     <Suspense fallback={<AccountHomeSkeleton programName={programName} showPrints={showPrints} />}>
-      <AccountHomePage programName={programName} showPrints={showPrints} />
+      <AccountHomePage programName={programName} showPrints={showPrints} showAffiliates={showAffiliates} />
     </Suspense>
   );
 }

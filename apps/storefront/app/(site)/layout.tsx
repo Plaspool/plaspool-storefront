@@ -1,4 +1,4 @@
-import { AnnouncementBar, AnnouncementPopup, printsVisible } from "@plaspool/shop";
+import { affiliatesOpen, AnnouncementBar, AnnouncementPopup, printsVisible } from "@plaspool/shop";
 import { Footer, Nav } from "@plaspool/web";
 
 /**
@@ -34,7 +34,7 @@ export default async function SiteLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const showPrints = await printsVisible();
+  const [showPrints, showAffiliates] = await Promise.all([printsVisible(), affiliatesOpen()]);
   return (
     <>
       <AnnouncementBar />
@@ -47,13 +47,13 @@ export default async function SiteLayout({
           that renders nothing until its own cookie-aware read resolves, so it
           adds no fetch to any `(site)` route's server render. */}
       <AnnouncementPopup />
-      <Nav showPrints={showPrints} />
+      <Nav showPrints={showPrints} showAffiliates={showAffiliates} />
       {/* tabIndex={-1}: programmatically focusable as the skip link's jump
           target, without joining the normal Tab order. */}
       <main id="content" tabIndex={-1} className="focus:outline-none">
         {children}
       </main>
-      <Footer showPrints={showPrints} />
+      <Footer showPrints={showPrints} showAffiliates={showAffiliates} />
     </>
   );
 }

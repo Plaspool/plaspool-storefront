@@ -47,9 +47,11 @@ export interface PlaspoolLandingProps {
    */
   bundle?: BundleOffer | null
   showPrints?: boolean
+  /** The affiliate offer in one line, or null while nobody can join. */
+  affiliateOffer?: string | null
 }
 
-export default function PlaspoolLanding({ program = null, featured = [], bundle = null, showPrints = false }: PlaspoolLandingProps) {
+export default function PlaspoolLanding({ program = null, featured = [], bundle = null, showPrints = false, affiliateOffer = null }: PlaspoolLandingProps) {
   return (
     <div className="min-h-screen bg-muted font-mono">
 
@@ -58,7 +60,7 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
       <section className="relative bg-gradient-to-br from-brand via-brand to-brand-hover text-white overflow-hidden">
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGZpbGw9IiMxMTEiIGQ9Ik0wIDBoNjB2NjBIMHoiLz48cGF0aCBkPSJNMzAgMzBoMzB2MzBIMzB6IiBzdHJva2U9IiMzMzMiIHN0cm9rZS13aWR0aD0iLjUiLz48cGF0aCBkPSJNMCAzMGgzMHYzMEgweiIgc3Ryb2tlPSIjMzMzIiBzdHJva2Utd2lkdGg9Ii41Ii8+PC9nPjwvc3ZnPg==')] bg-[size:60px_60px] opacity-10" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
+          <div className="mx-auto max-w-3xl text-center">
             <div className="space-y-8">
               <div className="space-y-4">
                 <Badge
@@ -78,7 +80,7 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
                   High-quality PLA filament for makers and professionals in Nigeria.
                 </p>
               </div>
-              <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex flex-col sm:flex-row sm:justify-center gap-4">
                 {/* `asChild` so this renders ONE anchor styled as a button.
                     It was a <Button> nested inside an <a>, which is invalid
                     HTML and breaks keyboard activation — the same trap
@@ -115,22 +117,6 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
                 )}
               </div>
               
-            </div>
-            <div className="relative">
-              <div className="aspect-square bg-gradient-to-br from-brand/20 to-brand-hover/20 rounded-3xl p-8 backdrop-blur-sm border border-white/10">
-                <Image
-                  src="/filament_cta2.jpg"
-                  alt="3D Printer Filament Spools"
-                  width={2000}
-                  height={1300}
-                  className="w-full h-full object-cover rounded-2xl"
-                />
-              </div>
-              <div className="absolute -top-4 -right-4 w-24 h-24 bg-brand-hover/30 rounded-full blur-xl" />
-              <div className="absolute -bottom-4 -left-4 w-32 h-32 bg-brand/30 rounded-full blur-xl" />
-
-              {/* Technical blueprint overlay */}
-              <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBzdHJva2U9IiM0QjgzRkYiIHN0cm9rZS13aWR0aD0iLjUiIG9wYWNpdHk9Ii4yIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIvPjxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjIwIi8+PGxpbmUgeDE9IjIwIiB5MT0iNTAiIHgyPSI4MCIgeTI9IjUwIi8+PGxpbmUgeDE9IjUwIiB5MT0iMjAiIHgyPSI1MCIgeTI9IjgwIi8+PC9nPjwvc3ZnPg==')] bg-no-repeat bg-center opacity-20" />
             </div>
           </div>
         </div>
@@ -418,6 +404,24 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
           </div>
         </div>
       </section>
+
+      {affiliateOffer ? (
+        <section id="affiliates" className="py-16 bg-brand text-brand-ink">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="text-3xl lg:text-4xl font-bold tracking-tight">Share PlaSpool. Earn filament.</h2>
+              <p className="mt-3 max-w-2xl text-lg text-brand-ink/70">
+                {affiliateOffer}
+              </p>
+            </div>
+            <Button asChild size="lg" tone="default" className="w-full shrink-0 font-mono md:w-auto">
+              <Link href="/affiliates">
+                Become an affiliate <ArrowRight className="ml-2 w-4 h-4" />
+              </Link>
+            </Button>
+          </div>
+        </section>
+      ) : null}
 
       {/* Global Reach */}
       <section id="global" className="py-24 bg-white">
