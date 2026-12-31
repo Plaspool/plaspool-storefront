@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "../components/link";
-import { Separator, cn } from "@plaspool/ui";
+import { cn } from "@plaspool/ui";
 import { BrandLogo } from "@plaspool/brand";
 
 import { listActiveCategories } from "../data/catalog";
@@ -34,7 +34,7 @@ function FooterColumn({ title, children }: { title: string; children: ReactNode 
       <h2 className="text-xs font-semibold uppercase tracking-wide text-white/50">
         {title}
       </h2>
-      <ul className="mt-3 space-y-2.5">{children}</ul>
+      <ul className="mt-2">{children}</ul>
     </div>
   );
 }
@@ -58,7 +58,7 @@ function FooterLink({
       <Link
         href={href}
         className={cn(
-          "text-sm text-white/70 underline-offset-4 transition-colors hover:text-white hover:underline motion-reduce:transition-none",
+          "inline-block py-1.5 text-sm text-white/70 underline-offset-4 transition-colors hover:text-white hover:underline motion-reduce:transition-none",
           FOOTER_LINK_FOCUS,
         )}
       >
@@ -74,9 +74,9 @@ export async function ShopFooter() {
 
   return (
     <footer data-print-hide className="bg-brand text-brand-ink">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
-          <div>
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
+          <div className="col-span-full lg:col-span-1">
             <Link
               href="/store"
               aria-label="PlaSpool store home"
@@ -92,6 +92,7 @@ export async function ShopFooter() {
                 {category.name}
               </FooterLink>
             ))}
+            {showPrints && <FooterLink href="/3d-printing">3D printing</FooterLink>}
           </FooterColumn>
 
           <FooterColumn title="Help">
@@ -101,10 +102,12 @@ export async function ShopFooter() {
             {/* <FooterLink href="/shipping">Delivery</FooterLink> */}
             {/* <FooterLink href="/shipping">Returns</FooterLink> */}
             <FooterLink href="/contact">Contact</FooterLink>
-            {showPrints && <FooterLink href="/3d-printing">3D printing</FooterLink>}
             <FooterLink href="/assistant">AI assistant</FooterLink>
-            <FooterLink href="/educators">For educators</FooterLink>
+          </FooterColumn>
+
+          <FooterColumn title="Join us">
             <FooterLink href="/affiliates">Affiliates</FooterLink>
+            <FooterLink href="/educators">Educators</FooterLink>
           </FooterColumn>
 
           <FooterColumn title="Company">
@@ -117,13 +120,8 @@ export async function ShopFooter() {
           </FooterColumn>
         </div>
 
-        <Separator className="my-10 bg-white/10" />
-
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-white/50">
-            Payment methods
-          </h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-8 flex flex-col gap-5 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <ul aria-label="Payment methods" className="flex flex-wrap gap-2 sm:order-last">
             {PAYMENT_METHODS.map((method) => (
               <li
                 key={method}
@@ -133,11 +131,7 @@ export async function ShopFooter() {
               </li>
             ))}
           </ul>
-        </div>
-
-        <div className="mt-10 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} PlaSpool</p>
-          <p>Made in Nigeria.</p>
+          <p className="text-xs text-white/60">© {year} PlaSpool. Made in Nigeria.</p>
         </div>
       </div>
     </footer>
