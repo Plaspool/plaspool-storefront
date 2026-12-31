@@ -185,6 +185,12 @@ export default function Nav({ showPrints = false }: { showPrints?: boolean }) {
                     >
                       Contact us
                     </Link>
+                    <Link onClick={() => setMobileMenuOpen(false)}
+                      href="/affiliates"
+                      className="block px-3 py-2 rounded-md text-base font-medium text-foreground hover:bg-muted"
+                    >
+                      Become an affiliate
+                    </Link>
                     {showPrints && (
                       <Link onClick={() => setMobileMenuOpen(false)}
                         href="/3d-printing"

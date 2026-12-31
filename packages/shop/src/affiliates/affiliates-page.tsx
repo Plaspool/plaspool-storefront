@@ -16,6 +16,17 @@ export async function affiliatesMetadata(): Promise<Metadata> {
 
 const naira = (minor: number) => formatMinor(minor, "NGN").replace(/\.00$/, "");
 
+/** "each paid order of ₦20,000 or more" */
+const earningOrder = ({ minOrderMinor = 0 }: AffiliateProgramme) =>
+  `each paid order${minOrderMinor > 0 ? ` of ${naira(minOrderMinor)} or more` : ""}`;
+
+/** The offer in one line, or null while nobody can join. */
+export async function affiliateOffer(): Promise<string | null> {
+  const programme = await getAffiliateProgramme();
+  if (!programme?.open || programme.pointsPerOrder < 1) return null;
+  return `Get ${naira(programme.pointsPerOrder * programme.pointValueMinor)} in points for ${earningOrder(programme)} from your link.`;
+}
+
 /** "5% off, or 10% off orders of ₦300,000 or more." */
 function discountWords({ tiers, minItems }: AffiliateProgramme): string | null {
   if (tiers.length === 0) return null;
@@ -33,7 +44,7 @@ export async function AffiliatesPage() {
       icon: Package,
       title: programme ? `${programme.pointsPerOrder} points an order` : "Points on every order",
       text: programme
-        ? `Each paid order from your link earns you ${naira(programme.pointsPerOrder * programme.pointValueMinor)} in points.`
+        ? `Get ${naira(programme.pointsPerOrder * programme.pointValueMinor)} in points for ${earningOrder(programme)} from your link.`
         : "You earn each time someone buys from your link.",
     },
     { icon: Banknote, title: "Filament or cash", text: "Swap your points for filament, or ask us to pay you." },

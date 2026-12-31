@@ -47,9 +47,11 @@ export interface PlaspoolLandingProps {
    */
   bundle?: BundleOffer | null
   showPrints?: boolean
+  /** The affiliate offer in one line, or null while nobody can join. */
+  affiliateOffer?: string | null
 }
 
-export default function PlaspoolLanding({ program = null, featured = [], bundle = null, showPrints = false }: PlaspoolLandingProps) {
+export default function PlaspoolLanding({ program = null, featured = [], bundle = null, showPrints = false, affiliateOffer = null }: PlaspoolLandingProps) {
   return (
     <div className="min-h-screen bg-muted font-mono">
 
@@ -418,6 +420,24 @@ export default function PlaspoolLanding({ program = null, featured = [], bundle 
           </div>
         </div>
       </section>
+
+      {affiliateOffer ? (
+        <section id="affiliates" className="py-16 bg-brand text-brand-ink">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="text-3xl lg:text-4xl font-bold tracking-tight">Share PlaSpool. Earn filament.</h2>
+              <p className="mt-3 max-w-2xl text-lg text-brand-ink/70">
+                {affiliateOffer}
+              </p>
+            </div>
+            <Button asChild size="lg" tone="default" className="w-full shrink-0 font-mono md:w-auto">
+              <Link href="/affiliates">
+                Become an affiliate <ArrowRight className="ml-2 w-4 h-4" />
+              </Link>
+            </Button>
+          </div>
+        </section>
+      ) : null}
 
       {/* Global Reach */}
       <section id="global" className="py-24 bg-white">
