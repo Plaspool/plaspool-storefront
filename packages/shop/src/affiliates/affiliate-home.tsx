@@ -8,13 +8,13 @@ import { formatStamp } from "../account/stamp";
 import {
   askForPayout,
   readAffiliate,
+  rememberMyDevice,
   swapForFilament,
   type AffiliateAccount,
   type AffiliateEntry,
 } from "../data/affiliate-api";
-import { formatMinor } from "../data/format-money";
+import { earnExample, earnRules, earnWords, friendWords, naira } from "./words";
 
-const naira = (minor: number) => formatMinor(minor, "NGN").replace(/\.00$/, "");
 const count = (n: number) => n.toLocaleString("en-NG");
 
 /**
@@ -32,6 +32,7 @@ export function AffiliateHome({ children }: { children?: React.ReactNode }) {
       if (!live) return;
       setAccount(next);
       setChecked(true);
+      if (next) rememberMyDevice();
     });
     return () => {
       live = false;
@@ -49,6 +50,7 @@ export function AffiliateHome({ children }: { children?: React.ReactNode }) {
   }
 
   const { settings, affiliate, link, entries, payouts } = account;
+  const friend = friendWords(settings);
   const waitingPayout = payouts.find((p) => p.status === "requested");
   const short = settings.minPayoutPoints - affiliate.balance;
 
@@ -88,7 +90,14 @@ export function AffiliateHome({ children }: { children?: React.ReactNode }) {
         <h2 className="text-lg font-semibold text-foreground">Your link</h2>
         <p className="text-sm text-muted-foreground">
           {settings.open
-            ? `Earn ${count(settings.pointsPerOrder)} points for each paid order${settings.minOrderMinor > 0 ? ` of ${naira(settings.minOrderMinor)} or more` : ""}.`
+            ? [
+                `You get ${earnWords(settings)}.`,
+                ...earnRules(settings),
+                earnExample(settings),
+                friend ? `They get ${friend}.` : null,
+              ]
+                .filter(Boolean)
+                .join(" ")
             : "The programme is paused, so new orders don’t earn right now."}
         </p>
         <p className="mt-3 break-all border-y border-brand-line py-3 font-mono text-sm text-foreground">{link}</p>
@@ -137,8 +146,8 @@ function Entry({ entry }: { entry: AffiliateEntry }) {
         <p className="text-foreground">{entry.kind === "manual" && entry.note ? entry.note : ENTRY[entry.kind]}</p>
         <p className="text-sm text-muted-foreground">
           {formatStamp(entry.createdAt)}
-          {entry.state === "waiting" ? " · Waiting for the order to be sent" : ""}
-          {entry.state === "cancelled" ? " · Order cancelled" : ""}
+          {entry.state === "waiting" ? " · Waiting" : ""}
+          {entry.state === "cancelled" ? " · Not counted" : ""}
           {entry.voucherUsed ? " · Used" : ""}
         </p>
         {code ? (

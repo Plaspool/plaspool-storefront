@@ -27,6 +27,9 @@ import { useCart } from "../cart/cart-context";
 import { addOnRowsFor } from "./add-ons";
 import { HeardFromDialog } from "./heard-from";
 import { basketIsSpent } from "./basket-spent";
+import { percentFromBps } from "../data/bulk";
+import { markReferralUsed } from "../data/referral";
+import { bulkSavings } from "./bulk-savings";
 import { reportPurchase } from "./purchase-conversion";
 import {
   clearReceiptSnapshot,
@@ -277,6 +280,9 @@ export function CheckoutComplete({ lineImages }: { lineImages: LineImageIndex })
   const paidIntent = captured?.intent ?? null;
 
   React.useEffect(() => (paidIntent ? reportPurchase(paidIntent) : undefined), [paidIntent]);
+  React.useEffect(() => {
+    if (paidIntent) markReferralUsed();
+  }, [paidIntent]);
 
   /**
    * ═══ FINDING THE ORDER THIS PAYMENT BECAME, WITHOUT A JOIN TO FOLLOW ═══
@@ -737,7 +743,7 @@ function ItemsSection({
                       {" "}
                       <span className="line-through">{formatNaira(line.unitPrice)}</span>{" "}
                       <span className="text-brand">
-                        −{Math.round(line.bulkPercentBps / 100)}%
+                        −{percentFromBps(line.bulkPercentBps)}% bulk
                       </span>
                     </>
                   )}
@@ -792,6 +798,8 @@ function SummarySection({
   const { totals, currency } = snapshot;
   /** Minor units → naira, through the one function that owns the /100. */
   const naira = (amount: number) => formatNaira(majorUnits({ amount, currency }));
+  const bulk = bulkSavings(snapshot.lines.map((line) => ({ ...line, name: line.title, total: line.lineTotal })));
+  const bulkSaved = bulk.reduce((sum, saving) => sum + saving.saved, 0);
 
   return (
     <section aria-labelledby="receipt-summary-heading">
@@ -799,7 +807,15 @@ function SummarySection({
         {paid ? "Order summary" : "Basket summary"}
       </SectionHeading>
       <dl className="mt-3">
-        <TotalRow label="Subtotal" value={naira(totals.subtotal)} />
+        <TotalRow label="Items" value={formatNaira(majorUnits({ amount: totals.subtotal, currency }) + bulkSaved)} />
+        {bulk.map((saving) => (
+          <TotalRow
+            key={`${saving.name}:${saving.listEach}:${saving.percent}`}
+            label={`${saving.percent}% bulk discount, ${saving.qty} × ${saving.name}`}
+            value={formatNaira(-saving.saved)}
+          />
+        ))}
+        {totals.discount && <TotalRow label={totals.discount.label} value={naira(totals.discount.amount)} />}
 
         {/* Each of the three below is drawn only when it has something to say.
             A free-delivery order does not need a ₦0 row, and a shop that is
