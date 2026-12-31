@@ -15,6 +15,7 @@ import { ConnectionNotice, ReferralCapture } from "@plaspool/shop";
 import { siteConfig } from "@plaspool/brand";
 
 import { Inter as FontSans, JetBrains_Mono, Spectral } from "next/font/google";
+import { StyleGuard } from "../components/style-guard";
 import { VercelAnalytics } from "../components/vercel-analytics";
 import Script from "next/script";
 
@@ -163,6 +164,7 @@ export default function RootLayout({
           jetbrainsMono.variable,
         )}
       >
+        <StyleGuard />
         {/*
           * INSIDE `<body>`, NEVER WRAPPING `<html>`.
           *

@@ -299,3 +299,11 @@ html {
     break-inside: avoid;
   }
 }
+
+/* Undoes components/style-guard.tsx, which shows its panel whenever this file is missing. */
+html > body {
+  visibility: visible;
+}
+html > body > #style-guard {
+  display: none;
+}
