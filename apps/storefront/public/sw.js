@@ -2,6 +2,10 @@ const CACHE = 'plaspool-offline-v2';
 const PAGE = '/offline.html';
 const STYLES = 'plaspool-styles-v1';
 const STYLES_KEPT = 40;
+/* For a page saved before the style guard existed. A newer page shows the guard's own panel. */
+const BARE = `html:not(:has(#style-guard)){background:#fff}
+html:not(:has(#style-guard)) body{display:none}
+html:not(:has(#style-guard))::before{content:"Weak connection\\A Refresh this page to try again.";white-space:pre-line;display:block;padding:35vh 24px 0;color:#0a0a0a;font:18px/1.8 ui-monospace,Menlo,Consolas,monospace;text-align:center}`;
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -50,16 +54,28 @@ async function style(event) {
   if (kept) return kept;
   const response = await fetch(request.url).catch(
     () => new Promise((done) => setTimeout(done, 500)).then(() => fetch(request.url)),
-  );
-  if (response.ok) {
-    const copy = response.clone();
-    event.waitUntil(
-      cache
-        .put(request.url, copy)
-        .then(() => cache.keys())
-        .then((keys) => Promise.all(keys.slice(0, -STYLES_KEPT).map((key) => cache.delete(key))))
-        .catch(() => {}),
-    );
+  ).catch(() => new Response(BARE, { headers: { 'content-type': 'text/css', 'x-plaspool-style': 'dropped' } }));
+  if (response.headers.get('x-plaspool-style') === 'dropped') return response;
+  if (!response.ok || response.headers.get('x-plaspool-style') === 'gone') {
+    event.waitUntil(refresh(event.clientId));
+    return response;
   }
+  const copy = response.clone();
+  event.waitUntil(
+    cache
+      .put(request.url, copy)
+      .then(() => cache.keys())
+      .then((keys) => Promise.all(keys.slice(0, -STYLES_KEPT).map((key) => cache.delete(key))))
+      .catch(() => {}),
+  );
   return response;
+}
+
+/* The browser showed its saved copy of a page from an earlier release. Visiting again fetches today's. */
+const refreshed = new Map();
+async function refresh(id) {
+  const page = id && (await self.clients.get(id));
+  if (!page || Date.now() - (refreshed.get(page.url) ?? 0) < 15000) return;
+  refreshed.set(page.url, Date.now());
+  await page.navigate(page.url).catch(() => {});
 }
