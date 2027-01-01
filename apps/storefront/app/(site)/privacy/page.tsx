@@ -17,7 +17,7 @@ export default async function Page() {
         <Prose>
           <h1>Privacy policy</h1>
           <p>
-            <strong>Last updated:</strong> 31 December 2026
+            <strong>Last updated:</strong> 1 January 2027
           </p>
 
           <h2>Who we are</h2>
@@ -117,12 +117,26 @@ export default async function Page() {
           <h2 id="assistants">AI assistants you connect</h2>
           <p>
             You can connect an AI assistant such as Claude or ChatGPT to your
-            PlaSpool account. It is off until you sign in and allow it. While
-            connected, the assistant can read your basket, orders
-            {showPrints ? ", saved delivery addresses and 3D print requests" : " and saved delivery addresses"}, and
-            can add to your basket, set a delivery address
-            {showPrints ? ", request a 3D print" : ""} and prepare a payment link when you ask. It cannot
+            PlaSpool account. It is off until you sign in and allow it. It cannot
             pay, and it never receives your card details.
+          </p>
+          <p>While connected, the assistant can see:</p>
+          <ul>
+            <li>your basket, orders, delivery tracking and saved delivery addresses;</li>
+            <li>your points, spool returns and the items you have not reviewed yet;</li>
+            {showPrints ? <li>your 3D print requests;</li> : null}
+            <li>your programme applications, and your affiliate link, points and payouts if you have them.</li>
+          </ul>
+          <p>When you ask, it can also:</p>
+          <ul>
+            <li>change your basket, delivery address, discount and extras, and prepare a payment link;</li>
+            <li>send an application, a review, a spool pickup request or how you heard about us;</li>
+            {showPrints ? <li>request, price or cancel a 3D print;</li> : null}
+            <li>swap affiliate points for a discount code.</li>
+          </ul>
+          <p>
+            Anything it sends us this way is saved and used just as if you had
+            entered it on this website.
           </p>
           <p>
             We send it only what it needs to answer you. We do not see the rest of
