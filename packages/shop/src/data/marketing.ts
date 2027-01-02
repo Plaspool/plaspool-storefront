@@ -237,6 +237,23 @@ export function programOffer(program: RewardsProgram): string {
   );
 }
 
+export interface ProductOffer {
+  id: string;
+  key: string | null;
+  title: string;
+  line: string;
+  state: "auto" | "claim" | "choose";
+  percentBps: number | null;
+  endsAt: number | null;
+}
+
+export async function listProductOffers(slug: string): Promise<ProductOffer[]> {
+  const body = await getJson<{ offers: ProductOffer[] }>(
+    `/api/public/marketing/offers?product=${encodeURIComponent(slug)}`,
+  );
+  return body?.offers ?? [];
+}
+
 export function getAffiliateProgramme(): Promise<AffiliateProgramme | null> {
   return getJson<AffiliateProgramme>("/api/public/marketing/affiliates");
 }

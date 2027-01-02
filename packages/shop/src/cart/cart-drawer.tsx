@@ -26,6 +26,7 @@ import { ProductPhoto } from "../components/product-photo";
 import { formatNaira } from "../data/money";
 import { addOnAmountLabel, includedAddOns } from "../checkout/add-ons";
 import { CartBulkHint } from "./bulk-hint";
+import { GiftNote } from "./gift-note";
 import { FriendLinkNote } from "./friend-link-note";
 import { BulkLinePrice } from "./bulk-line-price";
 import { CartRemoveButton } from "./cart-remove-button";
@@ -384,6 +385,7 @@ export function CartDrawer() {
 
             <SheetFooter className="flex-col items-stretch gap-3 border-t border-brand-line px-6 py-6 sm:flex-col sm:space-x-0">
               <CartBulkHint />
+              <GiftNote />
               <FriendLinkNote />
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Subtotal</span>

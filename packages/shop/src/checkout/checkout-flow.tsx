@@ -2307,8 +2307,8 @@ export function CheckoutFlow() {
                     <SummaryRow
                       key={adjustment.code}
                       label={adjustment.label}
-                      value={formatNaira(majorUnits(adjustment.amount))}
-                      saving={adjustment.amount.amount < 0}
+                      value={adjustment.amount.amount === 0 ? "Free" : formatNaira(majorUnits(adjustment.amount))}
+                      saving={adjustment.amount.amount <= 0}
                     />
                   ))}
                   <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-brand-line/60 pt-5">

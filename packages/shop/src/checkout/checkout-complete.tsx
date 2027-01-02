@@ -853,7 +853,7 @@ function SummarySection({
           <TotalRow
             key={adjustment.code}
             label={adjustment.label}
-            value={naira(adjustment.amount)}
+            value={adjustment.amount === 0 ? "Free" : naira(adjustment.amount)}
           />
         ))}
 
