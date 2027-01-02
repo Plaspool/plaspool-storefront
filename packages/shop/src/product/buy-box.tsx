@@ -20,6 +20,8 @@ import { BoxCues, BoxHowItWorks, BoxItemCountLine, BoxSizePicker, MysteryBoxLabe
 import type { BoxSizeChoice } from "./mystery-box";
 import { MixAddButton, MixPicker, MixToggle, type Mix } from "./mix-picker";
 import { totalOf } from "./mix";
+import { OfferNotice } from "./offer-notice";
+import type { ProductOffer } from "../data/marketing";
 import { FeatureList } from "./feature-list";
 import { mysteryBoxOf } from "../data/mystery-box";
 import type { BoxCue } from "../data/mystery-box";
@@ -116,6 +118,8 @@ export interface BuyBoxProps {
   quantity: number;
   /** Approved-review summary from the API; draws the stars under the name. */
   reviewAggregate: ReviewAggregate;
+  offers?: ProductOffer[];
+  onOfferClaimed?: () => Promise<void>;
   onColourChange: (id: string) => void;
   onSizeChange: (id: string) => void;
   onQuantityChange: (n: number) => void;
@@ -179,6 +183,8 @@ export function BuyBox({
   size,
   quantity,
   reviewAggregate,
+  offers,
+  onOfferClaimed,
   onColourChange,
   onSizeChange,
   onQuantityChange,
@@ -269,6 +275,10 @@ export function BuyBox({
         bulkQty={rung?.minQty ?? null}
         size="lg"
       />
+
+      {offers && onOfferClaimed && (
+        <OfferNotice offers={offers} unitMinor={unit} currency={size.currency} onClaimed={onOfferClaimed} />
+      )}
 
       {mix && <MixToggle mix={mix} />}
 

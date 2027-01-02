@@ -22,6 +22,8 @@ import {
 import { useBoxAvailability } from "../components/use-box-availability";
 import { Gallery } from "./gallery";
 import { BuyBox } from "./buy-box";
+import { useProductOffers } from "./offer-notice";
+import type { ProductOffer } from "../data/marketing";
 import { fillTo, mixRows, totalOf, type Picks } from "./mix";
 import { AddOnOptOut, AddOnRequired } from "./add-on-opt-out";
 import { StickyBuyBar } from "./sticky-buy-bar";
@@ -55,6 +57,7 @@ export interface ProductBuySectionProps {
    * why that is a re-fetch and not a multiplication.
    */
   initialAddOns?: AddOnOffer[];
+  offers?: ProductOffer[];
   className?: string;
 }
 
@@ -62,8 +65,10 @@ export function ProductBuySection({
   product,
   reviewAggregate,
   initialAddOns,
+  offers: publicOffers,
   className,
 }: ProductBuySectionProps) {
+  const [productOffers, reloadOffers] = useProductOffers(product.slug, publicOffers ?? []);
   const [colourId, setColourId] = React.useState(() => firstInStockColour(product).id);
   const isBox = isMysteryBox(product);
   /* THE OWNER'S ORDER DECIDES THE DEFAULT on a box — their first size, not the
@@ -342,6 +347,8 @@ export function ProductBuySection({
             size={size}
             quantity={quantity}
             reviewAggregate={reviewAggregate}
+            offers={productOffers}
+            onOfferClaimed={reloadOffers}
             onColourChange={setColourId}
             onSizeChange={setSizeId}
             onQuantityChange={setQuantity}

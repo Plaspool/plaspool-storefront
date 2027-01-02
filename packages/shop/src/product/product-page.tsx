@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCategory, getProduct, productPaths } from "../data/catalog";
 import { getReviewAggregate, listReviews } from "../data/reviews";
 import { getProductAddOns } from "../data/add-ons-api";
+import { listProductOffers } from "../data/marketing";
 import { Breadcrumb } from "../components/breadcrumb";
 import { ProductBuySection } from "./buy-section";
 import { ProductTabs } from "./product-tabs";
@@ -90,10 +91,11 @@ export async function ProductPage({
      moves. Like the review calls it cannot throw, and `null` means "draw no
      control", so an add-on service having a bad day cannot take a product page
      down either. */
-  const [reviewAggregate, reviewPage, addOns] = await Promise.all([
+  const [reviewAggregate, reviewPage, addOns, offers] = await Promise.all([
     getReviewAggregate(product.slug),
     listReviews(product.slug),
     getProductAddOns(product.slug, 1),
+    listProductOffers(product.slug),
   ]);
 
   return (
@@ -117,6 +119,7 @@ export async function ProductPage({
         product={product}
         reviewAggregate={reviewAggregate}
         initialAddOns={addOns?.offers ?? []}
+        offers={offers}
         className="mt-6"
       />
 
